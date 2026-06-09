@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Eric Gorokhovsky — Maker Portfolio</title>
+  <meta name="description" content="Eric Gorokhovsky's maker portfolio — Science and Engineering Learning Community at Glenbrook South High School. Arduino, wind tunnels, penny hockey, and the Maker Faire 2026 Multi-Purpose Chemistry Test Station.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚙️</text></svg>">
+</head>
+<body>
+
+  <div class="progress" aria-hidden="true"><span id="progressBar"></span></div>
+
+  <nav class="nav" id="nav">
+    <a class="nav-logo" href="#home">EG<span class="nav-logo-dot">.</span></a>
+    <button class="nav-toggle" id="navToggle" aria-label="Toggle menu" aria-expanded="false">
+      <span></span><span></span><span></span>
+    </button>
+    <ul class="nav-links" id="navLinks">
+      <li><a href="#home" data-spy>Home</a></li>
+      <li><a href="#about" data-spy>About Me</a></li>
+      <li><a href="#chem" data-spy>Maker Faire 2026</a></li>
+      <li><a href="#projects" data-spy>Projects</a></li>
+      <li><a href="#posts" data-spy>Posts</a></li>
+      <li><a href="#website" data-spy>This Website</a></li>
+    </ul>
+  </nav>
+
+  <!-- ============ HOME / HERO ============ -->
+  <header class="hero" id="home">
+    <div class="hero-grid" aria-hidden="true"></div>
+    <div class="hero-glow" aria-hidden="true"></div>
+    <div class="hero-inner">
+      <p class="hero-kicker" data-reveal>Glenbrook South High School · Science &amp; Engineering Learning Community</p>
+      <h1 class="hero-title">
+        <span class="hero-line"><span>Eric</span></span>
+        <span class="hero-line"><span>Gorokhovsky</span></span>
+      </h1>
+      <p class="hero-sub" data-reveal data-delay="2">
+        Welcome to my digital portfolio! Here, you can explore the projects I've worked on as part of
+        the Science and Engineering Learning Community at Glenbrook South High School. This includes my
+        work with Arduino, various builds I've created, and both past and upcoming projects for the
+        Glenbrook South Maker Faire.
+      </p>
+      <div class="hero-cta" data-reveal data-delay="3">
+        <a class="btn btn-solid" href="#chem">See what I'm building</a>
+        <a class="btn btn-ghost" href="#about">About me</a>
+      </div>
+    </div>
+    <a class="scroll-cue" href="#about" aria-label="Scroll down">
+      <span class="scroll-cue-track"><span class="scroll-cue-dot"></span></span>
+    </a>
+  </header>
+
+  <!-- ============ ABOUT ============ -->
+  <section class="section" id="about">
+    <div class="wrap">
+      <p class="eyebrow" data-reveal>01 · About Me</p>
+      <h2 class="section-title" data-reveal data-delay="1">Hi, I'm Eric.</h2>
+      <div class="about-grid">
+        <div class="about-text" data-reveal data-delay="2">
+          <p>
+            I am Eric Gorokhovsky, a Science and Engineering Learning Community student at Glenbrook
+            South High School, who will be posting projects we complete throughout the year. I am 15,
+            I enjoy swimming, and have two older brothers, 19 and 23 respectively. I like playing video
+            games and hanging out with my friends. I hope you enjoy what you see on my portfolio!
+          </p>
+        </div>
+        <ul class="about-facts">
+          <li data-reveal data-delay="2"><span class="fact-icon">🏫</span><div><strong>SELC @ GBS</strong><small>Science &amp; Engineering Learning Community</small></div></li>
+          <li data-reveal data-delay="3"><span class="fact-icon">🏊</span><div><strong>Swimmer</strong><small>In and out of the workshop</small></div></li>
+          <li data-reveal data-delay="4"><span class="fact-icon">🛠️</span><div><strong>Maker</strong><small>Fusion 360 · Arduino · laser cutting · 3D printing</small></div></li>
+          <li data-reveal data-delay="5"><span class="fact-icon">🎮</span><div><strong>Off hours</strong><small>Video games &amp; hanging out with friends</small></div></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ MAKER FAIRE 2026 — CHEMISTRY TEST STATION ============ -->
+  <section class="section section-chem" id="chem">
+    <div class="wrap">
+      <p class="eyebrow" data-reveal>02 · Maker Faire 2026 — In Progress</p>
+      <h2 class="section-title" data-reveal data-delay="1">Multi-Purpose<br>Chemistry Test Station</h2>
+      <p class="section-lead" data-reveal data-delay="2">
+        Four lab tools — a magnetic stirrer, a servo-controlled vial pourer, a load cell scale, and an
+        LCD display — combined into one 3D-printed station, coordinated by a single microcontroller in
+        real time.
+      </p>
+
+      <div class="chem-stage" data-reveal data-delay="2">
+        <div class="chem-scene" aria-hidden="true">
+          <!-- vial pourer -->
+          <div class="vial-arm">
+            <div class="vial">
+              <span class="vial-liquid"></span>
+            </div>
+            <div class="pour-stream"></div>
+            <span class="drop d1"></span><span class="drop d2"></span><span class="drop d3"></span>
+          </div>
+          <!-- beaker on stirrer -->
+          <div class="beaker">
+            <div class="beaker-liquid">
+              <span class="liquid-surface"></span>
+              <span class="bubble b1"></span><span class="bubble b2"></span><span class="bubble b3"></span>
+              <span class="bubble b4"></span><span class="bubble b5"></span><span class="bubble b6"></span>
+              <div class="stir-bar"></div>
+            </div>
+          </div>
+          <!-- stirrer base / scale -->
+          <div class="stirrer-base">
+            <span class="base-light"></span>
+            <span class="base-dial"></span>
+          </div>
+          <!-- LCD -->
+          <div class="lcd">
+            <span class="lcd-line">CHEM STATION v1.0</span>
+            <span class="lcd-line">MASS: <em id="lcdMass">0.00</em> g</span>
+            <span class="lcd-line">STIR: 320 RPM</span>
+            <span class="lcd-line">POUR: ARMED<i class="lcd-cursor">_</i></span>
+          </div>
+        </div>
+
+        <ul class="chem-specs">
+          <li data-reveal><strong>4-in-1</strong><small>stirrer · pourer · scale · display</small></li>
+          <li data-reveal data-delay="1"><strong>&lt;12V</strong><small>no open flames, no pressurized systems</small></li>
+          <li data-reveal data-delay="2"><strong>16.5 wks</strong><small>late January → May 13, 2026</small></li>
+        </ul>
+      </div>
+
+      <div class="edp" data-reveal>
+        <h3 class="edp-title">The Engineering Design Process</h3>
+        <ol class="edp-steps">
+          <li class="edp-step" data-reveal>
+            <span class="edp-num">1</span>
+            <h4>Define the Problem</h4>
+            <p>Modern chemistry experiments mean juggling multiple separate tools at once — inefficient,
+            inaccurate, and cluttered. Each component exists commercially on its own, but no integrated
+            product combines all four functions. The advantage of this design is consolidation:
+            everything you need in a single station.</p>
+          </li>
+          <li class="edp-step" data-reveal data-delay="1">
+            <span class="edp-num">2</span>
+            <h4>Generate Concepts</h4>
+            <p>Concept sketches explored how to arrange the stirrer, pourer, scale, and screen into one
+            3D-printed structure that stays compact on a lab bench.</p>
+          </li>
+          <li class="edp-step" data-reveal data-delay="2">
+            <span class="edp-num">3</span>
+            <h4>Develop a Solution</h4>
+            <p>A central microcontroller coordinates every component in real time — rotating magnetic
+            fields for the stirrer, pulse-width modulation for the servo pourer, and analog-to-digital
+            conversion for the load cells.</p>
+          </li>
+          <li class="edp-step" data-reveal data-delay="3">
+            <span class="edp-num">4</span>
+            <h4>Construct &amp; Test a Prototype</h4>
+            <p>Modeled in CAD as five printable parts: the magnetic stirrer base, a holder for the PTFE
+            magnets on the motor, the scale, the vial pourer, and an insert for the top of the pourer to
+            change the servo's direction. The code uses premade load cell calibration plus custom code
+            for the servo and the LCD.</p>
+          </li>
+          <li class="edp-step" data-reveal data-delay="4">
+            <span class="edp-num">5</span>
+            <h4>Evaluate the Solution</h4>
+            <p>The project spans electronics, microcontroller programming, mechanical engineering for the
+            3D-printed chassis, and chemistry principles like stoichiometry and liquid transfer accuracy.
+            What makes it distinct isn't any one component — it's their integration into one cohesive,
+            calibrated, user-friendly station. It could serve as a model for affordable, compact lab
+            automation at the student and hobbyist level.</p>
+          </li>
+          <li class="edp-step" data-reveal data-delay="5">
+            <span class="edp-num">6</span>
+            <h4>Present the Solution</h4>
+            <p>Coming to the Glenbrook South Maker Faire — May 13, 2026. 🧪</p>
+          </li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ PROJECTS ============ -->
+  <section class="section" id="projects">
+    <div class="wrap">
+      <p class="eyebrow" data-reveal>03 · Projects</p>
+      <h2 class="section-title" data-reveal data-delay="1">Built, tested, shipped.</h2>
+    </div>
+
+    <!-- WIND TUNNEL -->
+    <article class="project project-wind">
+      <div class="wrap project-grid">
+        <div class="project-info">
+          <p class="project-tag" data-reveal>Maker Faire 2025 · Aerodynamics</p>
+          <h3 class="project-name" data-reveal data-delay="1">Wind Tunnel</h3>
+          <div data-reveal data-delay="2">
+            <p>Many people don't have access to a portable, affordable way to learn and study
+            aerodynamics — especially aerodynamic forces and airflow around objects. So we built one:
+            an accessible tool for learning aerodynamics intuitively, with uncomplicated operation.</p>
+            <p>The tunnel is foam board with acrylic windows and a 3D-printed fan adapter. Straws channel
+            the airflow to minimize turbulence. Two perpendicular load cells separately measure lift and
+            drag, a servo motor adjusts the test object's angle of attack, and an Arduino plots the
+            forces live. A smoke generator makes the airflow visible — flow separation, right in front
+            of you.</p>
+            <p><strong>What I learned:</strong> load cells, plotting Arduino data, laser-cutting, and 3D
+            modeling &amp; printing. <strong>Next time:</strong> a honeycomb mesh instead of straws and a
+            better smoke generator — gluing hundreds of straws takes a while, and too much airflow speed
+            disperses the smoke.</p>
+          </div>
+        </div>
+        <div class="project-visual" data-reveal data-delay="2">
+          <div class="wind-scene" aria-hidden="true">
+            <svg viewBox="0 0 400 240" class="wind-svg">
+              <rect x="8" y="20" width="384" height="200" rx="10" class="tunnel-wall"/>
+              <path class="streamline s1" d="M20,60  C120,60 160,52 196,62 C240,74 300,60 384,60"/>
+              <path class="streamline s2" d="M20,90  C120,90 150,80 192,92 C236,104 300,90 384,90"/>
+              <path class="streamline s3" d="M20,120 C120,120 150,120 200,120 C260,120 300,120 384,120"/>
+              <path class="streamline s4" d="M20,150 C120,150 150,160 192,148 C236,138 300,150 384,150"/>
+              <path class="streamline s5" d="M20,180 C120,180 160,188 196,178 C240,168 300,180 384,180"/>
+              <g class="airfoil-group">
+                <ellipse cx="200" cy="120" rx="46" ry="11" class="airfoil"/>
+                <line x1="200" y1="131" x2="200" y2="166" class="airfoil-mount"/>
+              </g>
+              <circle class="smoke sm1" cx="0" cy="88" r="3"/>
+              <circle class="smoke sm2" cx="0" cy="120" r="2.5"/>
+              <circle class="smoke sm3" cx="0" cy="152" r="3"/>
+            </svg>
+            <div class="wind-readout">
+              <div class="gauge">
+                <label>LIFT</label>
+                <div class="gauge-track"><span class="gauge-fill lift"></span></div>
+              </div>
+              <div class="gauge">
+                <label>DRAG</label>
+                <div class="gauge-track"><span class="gauge-fill drag"></span></div>
+              </div>
+              <div class="gauge-angle">AoA <em>12°</em></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <!-- PENNY HOCKEY -->
+    <article class="project project-penny">
+      <div class="wrap project-grid flip">
+        <div class="project-info">
+          <p class="project-tag" data-reveal>Design Brief · Client: Amazon</p>
+          <h3 class="project-name" data-reveal data-delay="1">Penny Hockey</h3>
+          <div data-reveal data-delay="2">
+            <p>Kids are spending too much time on screens — hurting attention, social interaction, and
+            physical activity. The brief: <em>create a fun and engaging board game that encourages kids
+            ages 5+ to play instead of using digital devices</em>, with bright colors, lights, and
+            engaging gameplay.</p>
+            <p>My board has a swim logo laser-engraved into clear plexiglass, sitting on a wooden frame I
+            built with dado cuts and miter joints, cut on the table saw and miter saw, then nailed
+            together. The corner goals were drilled out and shaped with a jigsaw. 3D-printed parts keep
+            the penny moving smoothly, form the feet, and house the electronics — 3D printing made it
+            easy to design exact shapes so everything fit neatly in a small space.</p>
+            <p>Inside: soldered LEDs, an LCD screen with pushbuttons for scorekeeping, all wired with
+            solid-core wire and driven by an Arduino managing every component at once.</p>
+          </div>
+          <ul class="constraint-chips" data-reveal data-delay="3">
+            <li>9″ × 12″ surface</li>
+            <li>Walls ¾″ × 1¼″</li>
+            <li>$30 budget</li>
+            <li>Built solo</li>
+          </ul>
+        </div>
+        <div class="project-visual" data-reveal data-delay="2">
+          <div class="penny-scene" aria-hidden="true">
+            <div class="penny-board">
+              <span class="goal g-tl"></span><span class="goal g-tr"></span>
+              <span class="goal g-bl"></span><span class="goal g-br"></span>
+              <div class="board-logo">〰️</div>
+              <div class="penny-track"><div class="penny"></div></div>
+              <span class="led-glow glow-a"></span>
+              <span class="led-glow glow-b"></span>
+            </div>
+            <div class="penny-score">
+              <span>P1 <em id="scoreP1">0</em></span>
+              <span class="score-divider">·</span>
+              <span>P2 <em id="scoreP2">0</em></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <!-- LEGO PROJECT -->
+    <article class="project project-lego">
+      <div class="wrap project-grid">
+        <div class="project-info">
+          <p class="project-tag" data-reveal>Team Build · Fusion 360</p>
+          <h3 class="project-name" data-reveal data-delay="1">Lego Football Field</h3>
+          <div data-reveal data-delay="2">
+            <p>I really liked this project, as I like 3D printing and have always enjoyed building Legos.
+            I was able to use my Fusion 360 skills and helped make a great project — we ended up
+            designing and 3D-printing a football field, brick by brick.</p>
+            <p>We started with a concept sketch, modeled the full assembly in Fusion 360, and broke the
+            build down into a printable parts list so every brick snapped together like the real thing.</p>
+          </div>
+        </div>
+        <div class="project-visual" data-reveal data-delay="2">
+          <div class="lego-scene" aria-hidden="true">
+            <div class="lego-field">
+              <span class="yard-lines"></span>
+              <span class="brick bk1"><i></i><i></i></span>
+              <span class="brick bk2"><i></i><i></i></span>
+              <span class="brick bk3"><i></i><i></i></span>
+              <span class="brick bk4"><i></i><i></i></span>
+              <span class="brick bk5"><i></i><i></i></span>
+              <span class="brick bk6"><i></i><i></i></span>
+              <span class="goalpost gp-l"></span>
+              <span class="goalpost gp-r"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </article>
+  </section>
+
+  <!-- ============ POSTS ============ -->
+  <section class="section section-posts" id="posts">
+    <div class="wrap">
+      <p class="eyebrow" data-reveal>04 · Posts</p>
+      <h2 class="section-title" data-reveal data-delay="1">Field notes from SELC.</h2>
+      <p class="section-lead" data-reveal data-delay="2">Everything I've written up this year, newest first.</p>
+
+      <ol class="timeline">
+        <li class="post" data-reveal>
+          <div class="post-icon icon-laser" aria-hidden="true">
+            <svg viewBox="0 0 48 48"><path class="laser-path" d="M14 40 L14 18 L24 8 L34 18 L34 40 Z M14 26 H34"/><circle class="laser-dot" r="2.5"/></svg>
+          </div>
+          <div class="post-body">
+            <time>January 8, 2025</time>
+            <h3>Laser Engraved Lantern</h3>
+            <p>The laser-engraved lantern was the first big project that I completed in SELC. It took two
+            weeks and I modeled it in Fusion 360. I designed silhouettes in Adobe Illustrator, laser-cut
+            the images into wood, assembled the pieces with a nail gun, spray-painted the structure, and
+            put a candle inside to light it up.</p>
+          </div>
+        </li>
+        <li class="post" data-reveal>
+          <div class="post-icon icon-venn" aria-hidden="true">
+            <svg viewBox="0 0 48 48"><circle class="venn-a" cx="19" cy="24" r="12"/><circle class="venn-b" cx="29" cy="24" r="12"/></svg>
+          </div>
+          <div class="post-body">
+            <time>January 8, 2025</time>
+            <h3>Engineering Design Process vs. Scientific Method</h3>
+            <p>Both are key approaches in their fields. The Engineering Design Process is all about coming
+            up with a solution to a problem — making sure the product is well-made and meets customer
+            needs — while the Scientific Method is used to observe and make conclusions about how things
+            work in the world. I made a Venn diagram comparing the two.</p>
+          </div>
+        </li>
+        <li class="post" data-reveal>
+          <div class="post-icon icon-xray" aria-hidden="true">
+            <svg viewBox="0 0 48 48"><path class="xray-wave" d="M4 24 Q10 12 16 24 T28 24 T40 24"/><circle class="xray-source" cx="42" cy="24" r="3"/></svg>
+          </div>
+          <div class="post-body">
+            <time>January 8, 2025</time>
+            <h3>Hispanic Heritage Month</h3>
+            <p>Albert Vinicio Baez was a pioneer in X-ray optics and co-developer of the X-ray reflection
+            microscope. In 1951 he went to Iraq for a year under the auspices of UNESCO to help establish
+            the departments of physics, chemistry, and biology at Baghdad University.</p>
+            <small class="post-cite">Al Thompson, George Castro; Albert Vinicio Baez. <em>Physics Today</em>, 1 Nov 2007; 60 (11): 75–76.</small>
+          </div>
+        </li>
+        <li class="post" data-reveal>
+          <div class="post-icon icon-penny" aria-hidden="true">
+            <svg viewBox="0 0 48 48"><rect x="6" y="10" width="36" height="28" rx="4" class="mini-rink"/><circle class="mini-penny" cx="16" cy="24" r="4"/></svg>
+          </div>
+          <div class="post-body">
+            <time>December 5, 2024</time>
+            <h3>Penny Hockey</h3>
+            <p>The Penny Hockey Project was a fun and exciting experience that helped me use many skills I
+            learned this year — woodworking with dado cuts and miter joints, 3D design and printing,
+            soldering LEDs and an LCD, and Arduino programming to manage multiple components at the same
+            time. Full build details up in the Projects section.</p>
+          </div>
+        </li>
+        <li class="post" data-reveal>
+          <div class="post-icon icon-led" aria-hidden="true">
+            <svg viewBox="0 0 48 48"><path class="led-legs" d="M19 38 V44 M29 38 V42"/><path class="led-body" d="M16 38 V22 a8 8 0 0 1 16 0 V38 Z"/><circle class="led-shine" cx="24" cy="22" r="13"/></svg>
+          </div>
+          <div class="post-body">
+            <time>November 22, 2024</time>
+            <h3>Introduction to Arduino</h3>
+            <p>Our first SELC unit, built around the Arduino R4. We made a blink circuit, a photoresistor
+            project, an RGB nightlight, a buzzer, a digital trumpet, a Simon Says game, a distance sensor,
+            and LCD displays. My favorite used an ultrasonic sensor to set an RGB LED's color by distance —
+            red within 10 inches, yellow from 10–20, green past 20. Code credit to SparkFun's tutorials.
+            Excited for what's next.</p>
+          </div>
+        </li>
+        <li class="post" data-reveal>
+          <div class="post-icon icon-target" aria-hidden="true">
+            <svg viewBox="0 0 48 48"><circle class="ring r1" cx="24" cy="24" r="16"/><circle class="ring r2" cx="24" cy="24" r="10"/><circle class="ring r3" cx="24" cy="24" r="4"/></svg>
+          </div>
+          <div class="post-body">
+            <time>November 22, 2024</time>
+            <h3>SMART Goals</h3>
+            <p>My SMART goals! Where this whole portfolio started.</p>
+          </div>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- ============ THIS WEBSITE ============ -->
+  <section class="section section-site" id="website">
+    <div class="wrap">
+      <p class="eyebrow" data-reveal>05 · Bonus Project</p>
+      <h2 class="section-title" data-reveal data-delay="1">This Website</h2>
+      <p class="section-lead" data-reveal data-delay="2">
+        A portfolio site is an engineering project too — so I treated it like one and ran it through the
+        same design process as everything else here.
+      </p>
+
+      <div class="site-grid">
+        <div class="terminal" data-reveal data-delay="2">
+          <div class="terminal-bar"><span></span><span></span><span></span><em>eric@maker-portfolio</em></div>
+          <pre class="terminal-body" id="terminal" aria-label="Build log"></pre>
+        </div>
+
+        <ol class="site-steps">
+          <li data-reveal><strong>1 · Define the problem.</strong> My WordPress site held all my work, but
+          it looked like a template — every project deserved its own personality, and the pages didn't
+          feel connected.</li>
+          <li data-reveal data-delay="1"><strong>2 · Research.</strong> I went through every page and post
+          on the old site and made a content inventory: 3 projects, 6 posts, the Maker Faire 2026 plan,
+          and my about page. Nothing gets left behind.</li>
+          <li data-reveal data-delay="2"><strong>3 · Design.</strong> One page, dark "workshop at night"
+          theme, with a custom animation for each project built from its own materials — smoke for the
+          wind tunnel, a sliding penny for penny hockey, stacking bricks for Lego, a stirring beaker for
+          the chem station.</li>
+          <li data-reveal data-delay="3"><strong>4 · Build.</strong> Hand-written HTML, CSS, and
+          JavaScript. Zero frameworks, zero libraries — three files you can read top to bottom.</li>
+          <li data-reveal data-delay="4"><strong>5 · Test.</strong> Every animation uses only
+          <code>transform</code> and <code>opacity</code> so the GPU does the work, animations pause when
+          they scroll off-screen, and the whole site respects reduced-motion settings. Smooth 60fps was
+          the constraint, like the $30 budget on penny hockey.</li>
+          <li data-reveal data-delay="5"><strong>6 · Ship.</strong> Version-controlled with git, published
+          on GitHub Pages. The source is public — view it like a parts list.</li>
+        </ol>
+      </div>
+
+      <ul class="site-stats">
+        <li data-reveal><em data-count="0">0</em><small>frameworks</small></li>
+        <li data-reveal data-delay="1"><em data-count="3">0</em><small>hand-written files</small></li>
+        <li data-reveal data-delay="2"><em data-count="60">0</em><small>fps, everywhere</small></li>
+        <li data-reveal data-delay="3"><em data-count="10">0</em><small>custom animations</small></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ============ FOOTER ============ -->
+  <footer class="footer">
+    <div class="wrap footer-grid">
+      <div>
+        <p class="footer-name">Eric Gorokhovsky</p>
+        <p class="footer-tag">SELC · Glenbrook South High School</p>
+      </div>
+      <ul class="footer-links">
+        <li><a href="#home">Home</a></li>
+        <li><a href="#about">About Me</a></li>
+        <li><a href="#chem">Maker Faire 2026</a></li>
+        <li><a href="#projects">Projects</a></li>
+        <li><a href="#posts">Posts</a></li>
+        <li><a href="https://ericgorokhovsky.wordpress.com/" target="_blank" rel="noopener">Original blog ↗</a></li>
+      </ul>
+      <p class="footer-note">Designed &amp; built by hand. No frameworks were harmed.</p>
+    </div>
+  </footer>
+
+  <script src="js/main.js" defer></script>
+</body>
+</html>
