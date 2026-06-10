@@ -231,6 +231,7 @@
   uniform float uDpr;
   varying float vMix;
   varying float vAlpha;
+  varying float vGlow;
 
   vec3 shape(float i) {
     if (i < 0.5) return aP0;
@@ -270,33 +271,42 @@
     float ct = cos(tilt), st = sin(tilt);
     p = vec3(p.x, p.y * ct - p.z * st, p.y * st + p.z * ct);
 
+    /* cursor: the whole object tilts to face the pointer — rigid, intact */
+    float yaw = uMouse.x * 0.085;
+    float cy = cos(yaw), sy = sin(yaw);
+    p = vec3(p.x * cy + p.z * sy, p.y, -p.x * sy + p.z * cy);
+    float pit = -uMouse.y * 0.065;
+    float cp = cos(pit), sp = sin(pit);
+    p = vec3(p.x, p.y * cp - p.z * sp, p.y * sp + p.z * cp);
+
     /* camera + composition shift */
     vec3 mv = p + vec3(uShiftX, 0.0, -3.1);
 
-    /* cursor repulsion on the view plane */
-    vec2 d = mv.xy - uMouse;
-    float dist = length(d);
-    mv.xy += (d / max(dist, 0.0001)) * exp(-dist * dist * 3.6) * 0.5;
+    /* cursor light sweep: nearby particles brighten and swell, never move */
+    float dist = length(mv.xy - uMouse);
+    float glow = exp(-dist * dist * 3.0);
 
     gl_Position = uProj * vec4(mv, 1.0);
-    float size = mix(1.6, 3.6, aSeed.w) * uDpr * (3.2 / -mv.z);
-    gl_PointSize = clamp(size, 1.0, 7.0);
+    float size = mix(1.6, 3.6, aSeed.w) * (1.0 + glow * 0.9) * uDpr * (3.2 / -mv.z);
+    gl_PointSize = clamp(size, 1.0, 9.0);
     vMix = aSeed.x;
+    vGlow = glow;
     vAlpha = mix(0.4, 1.0, aSeed.w) * smoothstep(-6.0, -1.4, mv.z)
-           * (0.35 + 0.65 * uBoot) * uDim;
+           * (0.35 + 0.65 * uBoot) * uDim * (1.0 + glow * 0.7);
   }`;
 
   const FS = `
   precision mediump float;
   uniform vec3 uColA; uniform vec3 uColB;
-  varying float vMix; varying float vAlpha;
+  varying float vMix; varying float vAlpha; varying float vGlow;
   void main() {
     float d = length(gl_PointCoord - 0.5);
     float a = smoothstep(0.5, 0.12, d) * vAlpha;
     if (a < 0.004) discard;
     vec3 col = mix(uColA, uColB, vMix);
     col += (1.0 - smoothstep(0.0, 0.22, d)) * 0.35;  /* hot core */
-    gl_FragColor = vec4(col, a);
+    col += vGlow * 0.5;                              /* cursor light sweep */
+    gl_FragColor = vec4(col, min(a, 1.0));
   }`;
 
   const compile = (type, src) => {
@@ -432,8 +442,8 @@
     state.dim = lerp(state.dim, dimGoal, 0.05);
     state.shiftX = lerp(state.shiftX, shiftGoal, 0.05);
     state.boot = lerp(state.boot, state.bootTarget, 0.025);
-    state.mouse[0] = lerp(state.mouse[0], state.mouseTarget[0], 0.08);
-    state.mouse[1] = lerp(state.mouse[1], state.mouseTarget[1], 0.08);
+    state.mouse[0] = lerp(state.mouse[0], state.mouseTarget[0], 0.12);
+    state.mouse[1] = lerp(state.mouse[1], state.mouseTarget[1], 0.12);
     for (let i = 0; i < 3; i++) {
       state.colA[i] = lerp(state.colA[i], state.colATarget[i], 0.04);
       state.colB[i] = lerp(state.colB[i], state.colBTarget[i], 0.04);
