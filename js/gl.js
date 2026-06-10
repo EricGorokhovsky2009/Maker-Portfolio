@@ -14,15 +14,18 @@
      5 — wireframe globe     (this website)
      6 — padlock             (personal — the locked vault)
 
-   Intro choreography, all rendered live in-engine: a tessellated seed
-   crystal spins behind the preloader counter; when the count completes
-   its facets SPLIT apart and the freed pieces become the swarm, which
-   swirls into the gear and locks with a flash. Scroll retargets every
-   particle and dips the swarm along a downward path between sections —
-   it streams to its next station instead of morphing in place. Feature
-   edges of every model carry concentrated, brighter particles so each
-   machine reads at a glance. The cursor makes the swarm CONVERGE: under
-   the pointer the springs stiffen and the form snaps crisp and bright.
+   Intro choreography, all rendered live in-engine: while the counter
+   runs, the swarm assembles a PID CONTROL-LOOP DIAGRAM — input line
+   splitting into P / I / D blocks that converge on a summing junction,
+   each branch in its own color. When the count completes the diagram
+   dissolves in character: P particles break away instantly, I particles
+   pool before committing, D particles zip ahead — and the streams swirl
+   into the gear, locking with a flash. Scroll retargets every particle
+   and dips the swarm along a downward path between sections — it streams
+   to its next station instead of morphing in place. Feature edges of
+   every model carry concentrated, brighter particles so each machine
+   reads at a glance. The cursor makes the swarm CONVERGE: under the
+   pointer the springs stiffen and the form snaps crisp and bright.
 
    app.js feeds morph/override/colors through the same EGGL API as before.
    ════════════════════════════════════════════════════════════════════════ */
@@ -65,17 +68,17 @@
       (Math.atan2(a[0][2], a[0][0]) - Math.atan2(b[0][2], b[0][0])) ||
       (a[0][1] - b[0][1]));
     const pos = new Float32Array(N * 3), nor = new Float32Array(N * 3);
-    const bright = new Float32Array(N);
+    const bright = new Float32Array(N), grp = new Float32Array(N);
     for (let i = 0; i < N; i++) {
-      const [p, n, b] = items[i];
+      const [p, n, b, g] = items[i];
       pos[i * 3] = p[0]; pos[i * 3 + 1] = p[1]; pos[i * 3 + 2] = p[2];
       nor[i * 3] = n[0]; nor[i * 3 + 1] = n[1]; nor[i * 3 + 2] = n[2];
-      bright[i] = b || 0;
+      bright[i] = b || 0; grp[i] = g || 0;
     }
     const norBuf = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, norBuf);
     gl.bufferData(gl.ARRAY_BUFFER, nor, gl.STATIC_DRAW);
-    return { pos, norBuf, bright };
+    return { pos, norBuf, bright, grp };
   }
 
   // concentrated line of luminous particles — the feature edges that make
@@ -214,13 +217,12 @@
   function shapeWing() {
     const NACA = (x) => 0.6 * (0.2969 * Math.sqrt(Math.max(x, 0)) - 0.126 * x
       - 0.3516 * x * x + 0.2843 * x ** 3 - 0.1015 * x ** 4);
-    const pt = (s, xc, side) => {
-      const chord = 0.92 * (1 - 0.3 * Math.abs(s));
-      const sweep = 0.24 * Math.abs(s);
-      return [s * 1.16, side * NACA(xc) * chord, (xc - 0.42) * chord + sweep];
-    };
+    // straight constant-chord airfoil — the test article in the tunnel —
+    // with streamlines of flow bending over and under it
+    const SPAN = 0.95, CH = 1.05;
+    const pt = (s, xc, side) => [s * SPAN, side * NACA(xc) * CH, (xc - 0.45) * CH];
     const surf = (side) => ({
-      A: 2.2,
+      A: 2.0,
       fn: () => {
         const s = rnd() * 2 - 1, xc = rnd();
         const slope = (NACA(Math.min(xc + 0.01, 1)) - NACA(Math.max(xc - 0.01, 0))) / 0.02;
@@ -244,11 +246,23 @@
         return [p, [0, side, 0], 0.6];
       },
     });
-    return makeShape([
+    const stream = (sx, h, side, w) => ({ // a flow line arcing past the foil
+      A: w,
+      fn: () => {
+        const z = -1.05 + rnd() * 2.1, j = () => (rnd() - 0.5) * 0.014;
+        const bump = Math.exp(-(z * z) / 0.32) * 0.13;
+        return [[sx + j(), side * (h + bump) + j(), z + j()], [0, side, 0], 0.45];
+      },
+    });
+    const prims = [
       surf(1), surf(-1),
       spanEdge(0.001, 0.85), spanEdge(1, 0.7),
       rib(-1, 0.5), rib(-0.5, 0.4), rib(0, 0.4), rib(0.5, 0.4), rib(1, 0.5),
-    ]);
+    ];
+    for (const sx of [-0.55, 0, 0.55]) for (const h of [0.16, 0.30]) {
+      prims.push(stream(sx, h, 1, 0.22), stream(sx, h, -1, 0.22));
+    }
+    return makeShape(prims);
   }
 
   /* ── 3 · penny hockey board — deck, walls, goal gaps, penny ────────── */
@@ -350,43 +364,81 @@
     shapeBoard(), shapeBrick(), shapeGlobe(), shapePadlock(),
   ];
 
-  /* ── the seed crystal — a tessellated icosphere that hangs behind the
-     preloader, then SPLITS: its facets fly apart and the freed particles
-     become the swarm ─────────────────────────────────────────────────── */
-  const CRYSTAL = (() => {
-    const t = (1 + Math.sqrt(5)) / 2;
-    const nm = (v) => { const l = Math.hypot(v[0], v[1], v[2]); return [v[0] / l, v[1] / l, v[2] / l]; };
-    const verts = [
-      [-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0],
-      [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t],
-      [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1],
-    ].map(nm);
-    const F = [
-      [0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11],
-      [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8],
-      [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9],
-      [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1],
-    ];
-    const mid = (a, b) => nm([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2]);
-    const data = [];
-    const BARY = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
-    for (const [i, j, k] of F) {
-      const A = verts[i], B = verts[j], C = verts[k];
-      const ab = mid(A, B), bc = mid(B, C), ca = mid(C, A);
-      for (const tris of [[A, ab, ca], [B, bc, ab], [C, ca, bc], [ab, bc, ca]]) {
-        const n = nm([
-          tris[0][0] + tris[1][0] + tris[2][0],
-          tris[0][1] + tris[1][1] + tris[2][1],
-          tris[0][2] + tris[1][2] + tris[2][2]]);
-        const fr = rnd();
-        tris.forEach((v, vi) => data.push(v[0], v[1], v[2], n[0], n[1], n[2], ...BARY[vi], fr));
+  /* ── the PID block diagram — the swarm's opening formation ──────────
+     input ─→ split rail ─→ P / I / D blocks ─→ summing junction ─→ out.
+     Block + label particles carry a group tag (1=P, 2=I, 3=D): when the
+     diagram dissolves into the gear, each branch leaves in character —
+     P breaks away instantly, I pools before committing, D zips ahead. */
+  const DIAGRAM = (() => {
+    const glyph = (ch) => {
+      const G = 44, cv = document.createElement('canvas');
+      cv.width = G; cv.height = G;
+      const c2 = cv.getContext('2d', { willReadFrequently: true });
+      c2.fillStyle = '#000'; c2.fillRect(0, 0, G, G);
+      c2.fillStyle = '#fff';
+      c2.font = `900 ${Math.round(G * 0.82)}px "Arial Black", Arial, sans-serif`;
+      c2.textAlign = 'center'; c2.textBaseline = 'middle';
+      c2.fillText(ch, G / 2, G * 0.54);
+      const img = c2.getImageData(0, 0, G, G).data;
+      const pts = [];
+      for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) {
+        if (img[(j * G + i) * 4] > 120) pts.push([(i + 0.5) / G - 0.5, 0.5 - (j + 0.5) / G]);
       }
-    }
-    const buf = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STATIC_DRAW);
-    return { buf, count: data.length / 10 };
+      return pts;
+    };
+    const Z = () => (rnd() - 0.5) * 0.05;
+    const NORM = [0, 0, 1];
+    const seg = (a, b, w, br, g) => ({
+      A: w,
+      fn: () => {
+        const t = rnd(), j = () => (rnd() - 0.5) * 0.012;
+        return [[a[0] + (b[0] - a[0]) * t + j(), a[1] + (b[1] - a[1]) * t + j(), Z()], NORM, br, g];
+      },
+    });
+    const sq = (cx, cy, h, w, br, g) => [
+      seg([cx - h, cy - h], [cx + h, cy - h], w / 4, br, g),
+      seg([cx + h, cy - h], [cx + h, cy + h], w / 4, br, g),
+      seg([cx + h, cy + h], [cx - h, cy + h], w / 4, br, g),
+      seg([cx - h, cy + h], [cx - h, cy - h], w / 4, br, g),
+    ];
+    const letter = (ch, cx, cy, s, w, g) => {
+      const pts = glyph(ch);
+      return {
+        A: w,
+        fn: () => {
+          const p = pts[Math.floor(rnd() * pts.length)];
+          const j = () => (rnd() - 0.5) * 0.016;
+          return [[cx + p[0] * s + j(), cy + p[1] * s + j(), Z()], NORM, 0.45, g];
+        },
+      };
+    };
+    const ring = (cx, cy, r, w, br) => ({
+      A: w,
+      fn: () => {
+        const a = rnd() * TAU, j = () => (rnd() - 0.5) * 0.012;
+        return [[cx + Math.cos(a) * r + j(), cy + Math.sin(a) * r + j(), Z()], NORM, br, 0];
+      },
+    });
+    const BY = [0.62, 0, -0.62];   // branch heights: P, I, D
+    const prims = [
+      seg([-1.42, 0], [-1.02, 0], 0.5, 0.6, 0),          // input
+      seg([-1.02, BY[0]], [-1.02, BY[2]], 0.5, 0.55, 0), // split rail
+    ];
+    'PID'.split('').forEach((ch, bi) => {
+      const y = BY[bi], g = bi + 1;
+      prims.push(seg([-1.02, y], [-0.62, y], 0.3, 0.5, g));   // into the block
+      prims.push(...sq(-0.34, y, 0.27, 1.4, 0.62, g));        // the block
+      prims.push(letter(ch, -0.34, y, 0.38, 2.6, g));         // the label
+      prims.push(seg([-0.06, y], [0.5, y], 0.3, 0.5, g));     // out of the block
+      prims.push(seg([0.5, y], [0.84, 0], 0.3, 0.5, g));      // converge
+    });
+    prims.push(ring(1.02, 0, 0.17, 0.9, 0.65));               // summing junction
+    prims.push(seg([1.2, 0], [1.5, 0], 0.4, 0.6, 0));         // output
+    return makeShape(prims);
   })();
+  const grpBuf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, grpBuf);
+  gl.bufferData(gl.ARRAY_BUFFER, DIAGRAM.grp, gl.STATIC_DRAW);
   // presentation pitch per shape — how far it tips toward the camera
   const PITCH = [0.52, 0.55, 0.40, 0.62, 0.50, 0.16, 0.10];
   const SECTION_SHAPE = [0, 1, 2, 6, 0];          // per scroll section
@@ -446,10 +498,12 @@
   precision mediump float;
   attribute vec4 aPos;    // xyz + glow
   attribute vec3 aNor;
+  attribute float aGrp;   // 0 none · 1 P · 2 I · 3 D
   uniform float uRotY, uRotX, uScale, uShiftX, uAspect, uSize;
   varying vec3 vNor;
-  varying float vGlow, vFade;
+  varying float vGlow, vFade, vGrp;
   void main() {
+    vGrp = aGrp;
     float cy = cos(uRotY), sy = sin(uRotY), cx = cos(uRotX), sx = sin(uRotX);
     mat3 R = mat3(1.,0.,0., 0.,cx,sx, 0.,-sx,cx)
            * mat3(cy,0.,-sy, 0.,1.,0., sy,0.,cy);
@@ -468,9 +522,9 @@
   const PT_FS = `
   precision mediump float;
   uniform vec3 uColA, uColB;
-  uniform float uDim, uBoot, uFlash;
+  uniform float uDim, uBoot, uFlash, uPid;
   varying vec3 vNor;
-  varying float vGlow, vFade;
+  varying float vGlow, vFade, vGrp;
   void main() {
     vec2 q = gl_PointCoord * 2.0 - 1.0;
     float d2 = dot(q, q);
@@ -479,50 +533,17 @@
     vec3 Nn = normalize(vNor);
     float lit = 0.22 + 0.78 * max(dot(Nn, normalize(vec3(0.45, 0.75, 0.55))), 0.0);
     vec3 col = mix(uColA * 0.5, mix(uColA, vec3(1.0), 0.42), lit) * vFade;
+    if (uPid > 0.001 && vGrp > 0.5) {
+      // the three control branches run their own colors while the
+      // diagram holds and as its streams fly to the gear
+      vec3 pc = vGrp < 1.5 ? vec3(1.0, 0.42, 0.30)
+              : vGrp < 2.5 ? vec3(0.38, 0.95, 0.55)
+              : vec3(0.55, 0.58, 1.0);
+      col = mix(col, pc * (0.45 + lit * 0.75), uPid);
+    }
     col += uColB * vGlow;
     col += (uColB * 0.6 + uColA * 0.4) * uFlash;    // the lock-in pulse
     gl_FragColor = vec4(col * soft * uDim * uBoot * 0.50, 1.0);
-  }`;
-
-  const derivExt = gl.getExtension('OES_standard_derivatives');
-
-  const CR_VS = `
-  precision mediump float;
-  attribute vec3 aPos, aNor, aBary;
-  attribute float aRand;
-  uniform float uRotY, uRotX, uScale, uSplit, uAspect;
-  varying vec3 vNor, vBary;
-  varying float vRand;
-  void main() {
-    vec3 pos = aPos + aNor * uSplit * (1.4 + aRand * 1.1);   // facets fly apart
-    float cy = cos(uRotY), sy = sin(uRotY), cx = cos(uRotX), sx = sin(uRotX);
-    mat3 R = mat3(1.,0.,0., 0.,cx,sx, 0.,-sx,cx)
-           * mat3(cy,0.,-sy, 0.,1.,0., sy,0.,cy);
-    vec3 pv = R * (pos * uScale) + vec3(0.0, -0.05, -2.55);
-    vNor = R * aNor; vBary = aBary; vRand = aRand;
-    const float F = 2.3, zn = 0.5, zf = 12.0;
-    gl_Position = vec4(pv.x * F / uAspect, pv.y * F,
-      (-pv.z * (zf + zn) - 2.0 * zf * zn) / (zf - zn), -pv.z);
-  }`;
-
-  const CR_FS = `
-  ${derivExt ? '#extension GL_OES_standard_derivatives : enable' : ''}
-  precision mediump float;
-  uniform vec3 uColA, uColB;
-  uniform float uSplit, uPre, uTime;
-  varying vec3 vNor, vBary;
-  varying float vRand;
-  void main() {
-    vec3 Nn = normalize(vNor);
-    float lit = 0.30 + 0.70 * max(dot(Nn, normalize(vec3(0.45, 0.75, 0.55))), 0.0);
-    ${derivExt
-      ? 'vec3 dB = fwidth(vBary); vec3 a3 = smoothstep(vec3(0.0), dB * 1.5, vBary);'
-      : 'vec3 a3 = smoothstep(vec3(0.0), vec3(0.05), vBary);'}
-    float wire = 1.0 - min(min(a3.x, a3.y), a3.z);
-    float glint = 0.55 + 0.45 * sin(uTime * 2.1 + vRand * 9.0);
-    vec3 col = uColA * lit * 0.16
-      + mix(uColA, uColB, 0.5) * wire * glint * 0.9;
-    gl_FragColor = vec4(col * (1.0 - uSplit) * uPre, 1.0);
   }`;
 
   function compile(type, src) {
@@ -547,8 +568,8 @@
     };
   }
 
-  let PBG, PPT, PCR;
-  try { PBG = program(BG_VS, BG_FS); PPT = program(PT_VS, PT_FS); PCR = program(CR_VS, CR_FS); }
+  let PBG, PPT;
+  try { PBG = program(BG_VS, BG_FS); PPT = program(PT_VS, PT_FS); }
   catch (e) {
     document.documentElement.classList.add('no-gl');
     console.warn('EGGL:', e);
@@ -567,34 +588,23 @@
   };
 
   const S = {
-    mode: 'pre',                          // pre (crystal) → intro (split, form) → run
-    introT: 0, flash: 0, preFade: 0,
+    mode: 'pre',                          // pre (PID diagram) → intro (dissolve) → run
+    introT: 0, flash: 0, spin: 0,
     boot: 0.0, settle: 0,                 // settle: 0→1 after a retarget
     cur: 0, morph: 0, morphC: 0, override: null,
     dim: 1, dimC: 1, shiftX: 0, shiftXC: 0,
-    pitchC: 0.45,
+    pitchC: 0,
     mx: 0, my: 0, mxC: 0, myC: 0,
     colA: hex('#62d9ff'), colB: hex('#e8f4ff'),
     colAC: hex('#62d9ff'), colBC: hex('#e8f4ff'),
-    dolly: 1.12,
+    dolly: 0.85,
   };
 
   window.EGGL = {
+    _diagram: DIAGRAM,                  // exposed for layout checks
     boot() {
       if (S.mode !== 'pre') return;
-      S.mode = 'intro'; S.introT = 0;
-      // the swarm is born ON the crystal's surface, bursting outward —
-      // the facets split and these are the pieces
-      for (let i = 0; i < N; i++) {
-        const a = rnd() * TAU, c = rnd() * 2 - 1, s = Math.sqrt(1 - c * c);
-        const dx = Math.cos(a) * s, dy = c, dz = Math.sin(a) * s;
-        const r = 0.40 + rnd() * 0.06;
-        P[i * 3] = dx * r; P[i * 3 + 1] = dy * r; P[i * 3 + 2] = dz * r;
-        const sp = 2.1 + rnd() * 1.7;
-        V[i * 3] = dx * sp - dz * 1.3;
-        V[i * 3 + 1] = dy * sp + (rnd() - 0.5) * 0.5;
-        V[i * 3 + 2] = dz * sp + dx * 1.3;
-      }
+      S.mode = 'intro'; S.introT = 0;   // the diagram dissolves into the gear
     },
     setMorph(m) { S.morph = Math.max(0, Math.min(4, m)); },
     setOverride(s) { S.override = s == null ? null : (OVERRIDE_SHAPE[s] ?? null); },
@@ -627,24 +637,18 @@
     const time = now / 1000;
     const aspect = W / H || 1;
 
-    /* ── choreography: crystal → split into the swarm → gear → run ── */
+    /* ── choreography: PID diagram → branch streams → gear → run ── */
     let T, norBuf, swirl, dollyGoal, bootGoal, pitchGoal;
-    let burst = false;
     if (S.mode === 'pre') {
-      // the seed crystal spins behind the counter; no particles yet
-      S.preFade = Math.min(1, S.preFade + dt * 1.4);
-      T = SHAPES[0].pos; norBuf = SHAPES[0].norBuf;
-      swirl = 0; dollyGoal = 1.12; bootGoal = 0.6; pitchGoal = 0.45;
+      // the swarm assembles the control-loop diagram behind the counter
+      T = DIAGRAM.pos; norBuf = DIAGRAM.norBuf;
+      swirl = 0; dollyGoal = 0.85; bootGoal = 0.8; pitchGoal = 0;
     } else if (S.mode === 'intro') {
       S.introT += dt; bootGoal = 1;
       T = SHAPES[0].pos; norBuf = SHAPES[0].norBuf; pitchGoal = PITCH[0];
-      if (S.introT < 0.55) {            // beat 1 — the crystal splits, pieces fly
-        burst = true; swirl = 0.4; dollyGoal = 1.22;
-      } else {                          // beat 2 — the debris swirls into the gear
-        swirl = Math.max(0, 3.6 * (1 - (S.introT - 0.55) / 1.35));
-        dollyGoal = 1.0;
-      }
-      if (S.introT >= 1.95) {           // lock-in — flash, hand over to scroll
+      swirl = Math.max(0, 3.2 * (1 - S.introT / 1.5));
+      dollyGoal = 1.0;
+      if (S.introT >= 1.9) {            // lock-in — flash, hand over to scroll
         S.mode = 'run'; S.flash = 1; S.cur = 0; S.settle = 0.5;
       }
     } else {
@@ -676,9 +680,14 @@
       S.colBC[i] = lerp(S.colBC[i], S.colB[i], 0.06);
     }
 
-    const rotY = time * 0.22 + S.mxC * 0.35;
+    // the diagram holds face-on with a gentle sway; spin starts at zero
+    // the moment it dissolves, so there's no jump
+    if (S.mode !== 'pre') S.spin += dt * 0.22;
+    const rotY = (S.mode === 'pre' ? Math.sin(time * 0.5) * 0.05 : S.spin) + S.mxC * 0.35;
     const rotX = S.pitchC - S.myC * 0.22;
     const scale = 0.78 * S.dolly;
+    const pid = S.mode === 'pre' ? 1
+      : S.mode === 'intro' ? Math.max(0, 1 - S.introT / 1.3) : 0;
 
     // cursor → object space (undo shift, scale, then rotations)
     let mvx = (S.mxC * aspect * 2.55) / 2.3 - S.shiftXC;
@@ -693,11 +702,19 @@
       mvx = x2 / scale; mvy /= scale; mvz = z3 / scale;
     }
 
-    // ── spring simulation (skipped while the crystal holds the stage) ──
-    if (S.mode !== 'pre') {
-      const kMul = burst ? 0.04 : 1;              // during the split: ballistic
-      const damp = burst ? 1.1 : 5.2, R2 = 0.20;  // cursor radius² (~0.45)
-      const BR = SHAPES[S.cur].bright;
+    // ── spring simulation ──
+    {
+      // PID personalities while the diagram dissolves: P breaks away
+      // instantly and hard, I pools before committing, D zips ahead
+      const intro = S.mode === 'intro';
+      const KG = [1,
+        intro ? 1.8 : 1,
+        intro ? (S.introT < 0.7 ? 0.05 : 1.25) : 1,
+        intro ? 2.6 : 1];
+      const DG = [1, 1, 1, intro ? 0.72 : 1];
+      const GRP = DIAGRAM.grp;
+      const damp = 5.2, R2 = 0.20;                // cursor radius² (~0.45)
+      const BR = S.mode === 'pre' ? DIAGRAM.bright : SHAPES[S.cur].bright;
       for (let i = 0; i < N; i++) {
         const i3 = i * 3, i4 = i * 4;
         const px = P[i3], py = P[i3 + 1], pz = P[i3 + 2];
@@ -706,10 +723,11 @@
         const cr2 = cx * cx + cy * cy + cz * cz;
         let prox = 0;
         if (cr2 < R2) prox = 1 - cr2 / R2;
+        const g = GRP[i];
         // under the cursor the swarm CONVERGES into the form — stiffer
         // springs and heavier damping snap it crisp where you point
-        const k = STIFF[i] * kMul * (1 + prox * 5.0);
-        const dampL = damp * (1 + prox * 1.6);
+        const k = STIFF[i] * KG[g] * (1 + prox * 5.0);
+        const dampL = damp * DG[g] * (1 + prox * 1.6);
         const ax = dx * k - V[i3] * dampL - dz * swirl;
         const ay = dy * k - V[i3 + 1] * dampL;
         const az = dz * k - V[i3 + 2] * dampL + dx * swirl;
@@ -741,34 +759,7 @@
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.disableVertexAttribArray(aBg);
 
-    // the seed crystal — spinning whole, or mid-split
-    if (S.mode === 'pre' || (S.mode === 'intro' && S.introT < 0.55)) {
-      const split = S.mode === 'pre' ? 0 : S.introT / 0.55;
-      gl.enable(gl.BLEND);
-      gl.blendFunc(gl.ONE, gl.ONE);
-      gl.useProgram(PCR.p);
-      PCR.f('uRotY', rotY); PCR.f('uRotX', rotX);
-      PCR.f('uScale', scale * 0.42);
-      PCR.f('uSplit', split * split * (3 - 2 * split));
-      PCR.f('uPre', S.preFade); PCR.f('uTime', time);
-      PCR.f('uAspect', aspect);
-      PCR.v3('uColA', S.colAC[0], S.colAC[1], S.colAC[2]);
-      PCR.v3('uColB', S.colBC[0], S.colBC[1], S.colBC[2]);
-      gl.bindBuffer(gl.ARRAY_BUFFER, CRYSTAL.buf);
-      const cl = [
-        [PCR.a('aPos'), 3, 0], [PCR.a('aNor'), 3, 12],
-        [PCR.a('aBary'), 3, 24], [PCR.a('aRand'), 1, 36],
-      ];
-      for (const [l, sz, off] of cl) {
-        if (l < 0) continue;
-        gl.enableVertexAttribArray(l);
-        gl.vertexAttribPointer(l, sz, gl.FLOAT, false, 40, off);
-      }
-      gl.drawArrays(gl.TRIANGLES, 0, CRYSTAL.count);
-      for (const [l] of cl) if (l >= 0) gl.disableVertexAttribArray(l);
-    }
-
-    if (S.mode !== 'pre' && S.boot > 0.01) {
+    if (S.boot > 0.01) {
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE);               // additive — the swarm glows
       gl.useProgram(PPT.p);
@@ -776,19 +767,25 @@
       PPT.f('uScale', scale); PPT.f('uShiftX', S.shiftXC * 0.55);
       PPT.f('uAspect', aspect); PPT.f('uSize', S.size);
       PPT.f('uDim', 0.35 + 0.65 * S.dimC); PPT.f('uBoot', S.boot);
-      PPT.f('uFlash', S.flash);
+      PPT.f('uFlash', S.flash); PPT.f('uPid', pid);
       PPT.v3('uColA', S.colAC[0], S.colAC[1], S.colAC[2]);
       PPT.v3('uColB', S.colBC[0], S.colBC[1], S.colBC[2]);
-      const aP = PPT.a('aPos'), aN = PPT.a('aNor');
+      const aP = PPT.a('aPos'), aN = PPT.a('aNor'), aG = PPT.a('aGrp');
       gl.bindBuffer(gl.ARRAY_BUFFER, posBuf);
       gl.enableVertexAttribArray(aP);
       gl.vertexAttribPointer(aP, 4, gl.FLOAT, false, 16, 0);
       gl.bindBuffer(gl.ARRAY_BUFFER, norBuf);
       gl.enableVertexAttribArray(aN);
       gl.vertexAttribPointer(aN, 3, gl.FLOAT, false, 0, 0);
+      if (aG >= 0) {
+        gl.bindBuffer(gl.ARRAY_BUFFER, grpBuf);
+        gl.enableVertexAttribArray(aG);
+        gl.vertexAttribPointer(aG, 1, gl.FLOAT, false, 0, 0);
+      }
       gl.drawArrays(gl.POINTS, 0, N);
       gl.disableVertexAttribArray(aP);
       gl.disableVertexAttribArray(aN);
+      if (aG >= 0) gl.disableVertexAttribArray(aG);
     }
   }
   requestAnimationFrame(frame);

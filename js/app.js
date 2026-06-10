@@ -99,10 +99,10 @@
   const preLine = document.querySelector('.pre-line span');
   const preStatus = document.querySelector('.pre-status');
   const PRE_MSGS = [
-    'GROWING SEED CRYSTAL…',
-    'SAMPLING 7 GEOMETRIES…',
+    'PLOTTING CONTROL LOOP…',
+    'TUNING P · I · D GAINS…',
     'CHARGING 26,000 PARTICLES…',
-    'CALIBRATING SPRING FIELD…',
+    'CLOSING THE LOOP…',
   ];
 
   const finishBoot = () => {

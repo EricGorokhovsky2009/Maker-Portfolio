@@ -6,8 +6,10 @@ Glenbrook South High School — rebuilt from scratch, version 3.
 **Live site:** https://ericgorokhovsky2009.github.io/
 
 Behind the page lives **one swarm of 26,000 particles, spring-simulated on the CPU
-every frame** in a hand-written WebGL engine. On load the swarm spirals in from deep
-space and assembles into a gear. Scroll or hover and every particle gets a new target
+every frame** in a hand-written WebGL engine. While the page loads, the swarm forms a
+PID control-loop diagram — P, I and D blocks in their own colors — then dissolves it in
+character: P breaks away instantly, I pools before committing, D zips ahead, and the
+streams converge into a gear. Scroll or hover and every particle gets a new target
 and flies — into an Arduino board, an airfoil, the penny hockey board, a Lego brick, a
 globe, a padlock — **each particle glowing hotter the faster it moves**, cooling as the
 machine settles. All seven shapes are sampled procedurally in code, point by point.
