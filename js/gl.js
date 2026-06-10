@@ -18,11 +18,11 @@
    runs, the swarm assembles a PID CONTROL-LOOP DIAGRAM — input line
    splitting into three PHYSICAL blocks labeled P / I / D that converge
    on a summing junction, each block in its own color. When the count
-   completes, each block transforms the way its controller behaves:
-   P is pulled upward and bursts apart; I drips like a droplet, lowest
-   particles letting go first; D redraws itself as a response curve on a
-   little graph — then every stream swirls into the gear, locking with a
-   flash. Scroll retargets every particle
+   completes, each block redraws itself as the GRAPH of its own math,
+   penned left to right: P a step (output jumps with input, instantly),
+   I a ramp whose underside fills in (the accumulated area), D a response
+   curve (the trend, read ahead) — then every stream swirls into the
+   gear, locking with a flash. Scroll retargets every particle
    and dips the swarm along a downward path between sections — it streams
    to its next station instead of morphing in place. Feature edges of
    every model carry concentrated, brighter particles so each machine
@@ -506,24 +506,41 @@
   gl.bindBuffer(gl.ARRAY_BUFFER, grpBuf);
   gl.bufferData(gl.ARRAY_BUFFER, DIAGRAM.grp, gl.STATIC_DRAW);
 
-  // intermediate targets for the dissolve beat: same as the diagram,
-  // except D-block particles redraw themselves as a response curve on a
-  // little graph — axes and all — before joining the swarm
+  // intermediate targets for the dissolve beat: every block redraws as
+  // the GRAPH of its own behavior — P a step (output jumps with the
+  // input, instantly), I a ramp whose underside FILLS (the accumulated
+  // area), D a response curve (the trend, read ahead). Each has axes.
+  const PEN0 = [0, -1.48, -0.53, 0.55];   // graph zone left edge per branch
+  const PENW = [0, 1.18, 1.19, 1.30];     // pen sweep width (gates the draw)
   const DISSOLVE = DIAGRAM.pos.slice();
   for (let i = 0; i < N; i++) {
-    if (DIAGRAM.grp[i] !== 3) continue;
+    const g = DIAGRAM.grp[i];
+    if (!g) continue;
+    const zone = [null, [-1.48, 1.05], [-0.53, 1.06], [0.55, 1.17]][g];
+    const x0 = zone[0], w = zone[1];
     const i3 = i * 3, j = () => (rnd() - 0.5) * 0.016;
     const r = rnd();
-    if (r < 0.12) {        // x axis — graph grows where the D block stood
-      DISSOLVE[i3] = 0.62 + rnd() * 1.13; DISSOLVE[i3 + 1] = -0.30;
-    } else if (r < 0.22) { // y axis
-      DISSOLVE[i3] = 0.62; DISSOLVE[i3 + 1] = -0.30 + rnd() * 1.05;
-    } else {               // the derivative response curve
+    let x, y;
+    if (r < 0.10) { x = x0 + rnd() * w; y = -0.30; }          // x axis
+    else if (r < 0.18) { x = x0; y = -0.30 + rnd() * 1.0; }   // y axis
+    else if (g === 1) {
+      // P — the step: low shelf, instant vertical jump, high shelf
+      if (rnd() < 0.16) { x = x0 + 0.42 * w; y = -0.23 + rnd() * 0.63; }
+      else { const t = rnd(); x = x0 + t * w; y = t < 0.42 ? -0.23 : 0.40; }
+    } else if (g === 2) {
+      // I — the ramp, and the area beneath it accumulating
       const t = rnd();
-      DISSOLVE[i3] = 0.62 + t * 1.1;
-      DISSOLVE[i3 + 1] = -0.30 + 0.92 * (1 - Math.exp(-3.4 * t));
+      x = x0 + t * w;
+      y = rnd() < 0.42
+        ? -0.30 + t * 0.78                 // the ramp line
+        : -0.30 + rnd() * t * 0.78;        // the area filling under it
+    } else {
+      // D — the response curve
+      const t = rnd();
+      x = x0 + t * w;
+      y = -0.30 + 0.92 * (1 - Math.exp(-3.4 * t));
     }
-    DISSOLVE[i3] += j(); DISSOLVE[i3 + 1] += j();
+    DISSOLVE[i3] = x + j(); DISSOLVE[i3 + 1] = y + j();
     DISSOLVE[i3 + 2] = j() * 2;
   }
 
@@ -776,12 +793,11 @@
   precision mediump float;
   attribute vec3 aPos, aNor, aBary;
   uniform float uRotY, uRotX, uScale, uShiftX, uAspect, uDipY, uMaskR;
-  uniform vec3 uCursor;
+  uniform vec2 uMouseN;
   varying vec3 vNor, vBary;
   varying float vMask;
   void main() {
     vec3 pos = aPos + vec3(0.0, uDipY, 0.0);
-    vMask = 1.0 - smoothstep(uMaskR * 0.45, uMaskR, distance(pos, uCursor));
     float cy = cos(uRotY), sy = sin(uRotY), cx = cos(uRotX), sx = sin(uRotX);
     mat3 R = mat3(1.,0.,0., 0.,cx,sx, 0.,-sx,cx)
            * mat3(cy,0.,-sy, 0.,1.,0., sy,0.,cy);
@@ -790,6 +806,10 @@
     const float F = 2.3, zn = 0.5, zf = 12.0;
     gl_Position = vec4(pv.x * F / uAspect, pv.y * F,
       (-pv.z * (zf + zn) - 2.0 * zf * zn) / (zf - zn), -pv.z);
+    // mask in SCREEN space so the solid patch sits exactly on the cursor
+    vec2 scr = vec2(gl_Position.x / gl_Position.w * uAspect, gl_Position.y / gl_Position.w);
+    vec2 m = vec2(uMouseN.x * uAspect, uMouseN.y);
+    vMask = 1.0 - smoothstep(uMaskR * 0.5, uMaskR, distance(scr, m));
   }`;
 
   const MESH_FS = `
@@ -807,8 +827,9 @@
       ? 'vec3 dB = fwidth(vBary); vec3 a3 = smoothstep(vec3(0.0), dB * 1.4, vBary);'
       : 'vec3 a3 = smoothstep(vec3(0.0), vec3(0.06), vBary);'}
     float wire = 1.0 - min(min(a3.x, a3.y), a3.z);
-    vec3 col = uColA * lit * 0.10
-      + mix(uColA, uColB, 0.4) * wire * (0.45 + 0.55 * lit);
+    // fully solid facets, tessellation lines on top
+    vec3 col = uColA * lit * 0.42
+      + mix(uColA, uColB, 0.5) * wire * (0.5 + 0.5 * lit);
     gl_FragColor = vec4(col * vMask * uDim * uBoot, 1.0);
   }`;
 
@@ -829,6 +850,7 @@
     return {
       p,
       f: (n, v) => { const l = loc(n); if (l) gl.uniform1f(l, v); },
+      v2: (n, a, b) => { const l = loc(n); if (l) gl.uniform2f(l, a, b); },
       v3: (n, a, b, c) => { const l = loc(n); if (l) gl.uniform3f(l, a, b, c); },
       a: (n) => gl.getAttribLocation(p, n),
     };
@@ -867,7 +889,7 @@
   };
 
   window.EGGL = {
-    _diagram: DIAGRAM,                  // exposed for layout checks
+    _diagram: DIAGRAM, _dissolve: DISSOLVE,   // exposed for layout checks
     boot() {
       if (S.mode !== 'pre') return;
       S.mode = 'intro'; S.introT = 0;   // the diagram dissolves into the gear
@@ -965,7 +987,7 @@
       : S.mode === 'intro' ? Math.max(0, 1 - Math.max(0, S.introT - INTRO_A) / 1.4) : 0;
 
     // cursor → object space (undo shift, scale, then rotations)
-    let mvx = (S.mxC * aspect * 2.55) / 2.3 - S.shiftXC;
+    let mvx = (S.mxC * aspect * 2.55) / 2.3 - S.shiftXC * 0.55;
     let mvy = (S.myC * 2.55) / 2.3 + 0.05;
     let mvz = 0;
     { // inverse pitch, then inverse yaw
@@ -984,7 +1006,7 @@
       const intro = S.mode === 'intro';
       const tA = S.introT;
       const phaseA = intro && tA < INTRO_A;
-      const KG = phaseA ? [1, 1, 1, 3.0]
+      const KG = phaseA ? [1, 3.0, 2.2, 2.6]
         : intro ? [1, 1.7, 1.1, 2.4] : [1, 1, 1, 1];
       const DG = [1, 1, 1, intro ? 0.72 : 1];
       const GRP = DIAGRAM.grp;
@@ -1002,28 +1024,17 @@
         // springs and heavier damping snap it crisp where you point
         let k = STIFF[i] * KG[g] * (1 + prox * 5.0);
         const dampL = damp * DG[g] * (1 + prox * 1.6);
-        let tx = T[i3], ty = T[i3 + 1] + dipY, tz = T[i3 + 2], fx = 0, fy = 0;
-        if (phaseA && g === 1) {
-          // P — the block is PULLED UP, then its particles break apart
-          if (tA < 0.9) ty += Math.min(tA, 0.9) * 0.8;
-          else { k = 0; fx = (px + 0.95) * 5.0; fy = (py - 0.72) * 5.0 - 1.4; }
-        } else if (phaseA && g === 2) {
-          // I — the block DRIPS: lowest particles let go first, necking
-          // toward the center like a droplet, then POOLING on the rail
-          if (py < -0.27 + tA * 0.46) {
-            k = 0; fy = -3.8; fx = -px * 8.0;
-            if (py < -0.50) fy += (-0.50 - py) * 30.0;   // the pool
-          }
-        } else if (phaseA && g === 3) {
-          // D — DRAWS its response curve left to right; points past the
-          // pen stay in the block until the trace reaches them
-          if (tx > 0.55 + (tA / INTRO_A) * 1.45) {
+        let tx = T[i3], ty = T[i3 + 1] + dipY, tz = T[i3 + 2];
+        if (phaseA && g > 0) {
+          // every graph DRAWS left → right like a pen plotter; points
+          // ahead of the pen wait in their block until the trace arrives
+          if (tx > PEN0[g] + (tA / INTRO_A) * PENW[g]) {
             tx = DIAGRAM.pos[i3]; ty = DIAGRAM.pos[i3 + 1]; tz = DIAGRAM.pos[i3 + 2];
           }
         }
         const dx = tx - px, dy = ty - py, dz = tz - pz;
-        const ax = dx * k - V[i3] * dampL - dz * swirl + fx;
-        const ay = dy * k - V[i3 + 1] * dampL + fy;
+        const ax = dx * k - V[i3] * dampL - dz * swirl;
+        const ay = dy * k - V[i3 + 1] * dampL;
         const az = dz * k - V[i3 + 2] * dampL + dx * swirl;
         const vx = V[i3] + ax * dt, vy = V[i3 + 1] + ay * dt, vz = V[i3 + 2] + az * dt;
         V[i3] = vx; V[i3 + 1] = vy; V[i3 + 2] = vz;
@@ -1089,8 +1100,8 @@
         PMS.f('uRotY', rotY); PMS.f('uRotX', rotX);
         PMS.f('uScale', scale); PMS.f('uShiftX', S.shiftXC * 0.55);
         PMS.f('uAspect', aspect); PMS.f('uDipY', dipY);
-        PMS.f('uMaskR', 0.52);
-        PMS.v3('uCursor', mvx, mvy, mvz);
+        PMS.f('uMaskR', 0.36);
+        PMS.v2('uMouseN', S.mxC, S.myC);
         PMS.f('uDim', 0.35 + 0.65 * S.dimC); PMS.f('uBoot', S.boot);
         PMS.v3('uColA', S.colAC[0], S.colAC[1], S.colAC[2]);
         PMS.v3('uColB', S.colBC[0], S.colBC[1], S.colBC[2]);
