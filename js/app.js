@@ -95,24 +95,15 @@
 
   /* ── preloader / boot — quiet counter, then the screen lifts away ───── */
   const pre = document.querySelector('.preloader');
-  const preNum = document.querySelector('.pre-num');
-  const preLine = document.querySelector('.pre-line span');
-  const preStatus = document.querySelector('.pre-status');
-  const PRE_MSGS = [
-    'PLOTTING CONTROL LOOP…',
-    'TUNING P · I · D GAINS…',
-    'CHARGING 26,000 PARTICLES…',
-    'CLOSING THE LOOP…',
-  ];
 
   const finishBoot = () => {
     pre.classList.add('done');
     document.body.classList.remove('loading');
     if (window.EGGL) window.EGGL.boot();
-    // intro choreography: the P/I/D blocks transform for ~0.95s, then the
-    // streams swirl in and the gear locks at ~2.6s — the name lands as it
+    // intro choreography: the P/I/D blocks transform for ~2s, then the
+    // streams swirl in and the gear locks at ~4.2s — the name lands as it
     // snaps into place
-    const heroDelay = reduced ? 0 : 2200;
+    const heroDelay = reduced ? 0 : 3800;
     setTimeout(() => {
       document.querySelectorAll('.s-hero [data-split]').forEach((el) => el.classList.add('in'));
       document.querySelectorAll('.s-hero [data-reveal]').forEach((el) => el.classList.add('in'));
@@ -124,22 +115,11 @@
     pre.classList.add('lift');
     finishBoot();
   } else {
-    const t0 = performance.now(), DUR = 2300;
-    let msgIdx = -1;
+    // no counter — the diagram assembling IS the loading screen; hold it
+    // long enough to read, then hand over to the transformations
+    const t0 = performance.now(), DUR = 3000;
     const tick = (nowT) => {
-      const p = clamp((nowT - t0) / DUR, 0, 1);
-      const eased = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
-      let txt = String(Math.floor(eased * 100));
-      // an occasional glitched digit while the swarm charges
-      if (p < 0.96 && Math.random() < 0.14) {
-        txt = txt.slice(0, -1) + GLYPHS[Math.floor(Math.random() * GLYPHS.length)];
-      }
-      preNum.textContent = txt;
-      preLine.style.transform = `scaleX(${eased})`;
-      const mi = Math.min(PRE_MSGS.length - 1, Math.floor(p * PRE_MSGS.length));
-      if (mi !== msgIdx) { msgIdx = mi; preStatus.textContent = PRE_MSGS[mi]; }
-      if (p < 1) { requestAnimationFrame(tick); return; }
-      preNum.textContent = '100';
+      if (nowT - t0 < DUR) { requestAnimationFrame(tick); return; }
       pre.classList.add('lift');
       setTimeout(finishBoot, 380);
     };

@@ -70,28 +70,12 @@ html.fine, html.fine a, html.fine button { cursor: none; }
 }
 .preloader.done { opacity: 0; visibility: hidden; }
 .pre-core {
+  position: absolute; left: 0; right: 0; bottom: 11%;
   text-align: center;
   transition: opacity 0.45s var(--ease), transform 0.45s var(--ease);
 }
 .preloader.lift .pre-core { opacity: 0; transform: translateY(-26px); }
-.pre-num {
-  font-family: var(--f-display); font-weight: 400;
-  font-size: clamp(4.5rem, 11vw, 8rem); line-height: 1; letter-spacing: -0.03em;
-  color: var(--ink); font-variant-numeric: tabular-nums;
-}
-.pre-line {
-  width: min(220px, 40vw); height: 1px; background: var(--line);
-  margin: 1.8rem auto 1.4rem; overflow: hidden;
-}
-.pre-line span {
-  display: block; height: 100%; background: var(--ink);
-  transform: scaleX(0); transform-origin: left;
-}
-.pre-status {
-  color: var(--ac); font-size: 0.68rem; letter-spacing: 0.16em;
-  margin-bottom: 0.55rem; min-height: 1em;
-}
-.pre-tag { color: var(--muted); }
+.pre-tag { color: var(--muted); letter-spacing: 0.18em; }
 
 /* content hidden until boot */
 .loading #scroll-wrap, .loading .hud, .loading .menu { opacity: 0; }

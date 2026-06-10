@@ -430,21 +430,24 @@
           (rnd() - 0.5) * 0.05], NORM, br, 0];
       },
     });
-    const BY = [0.62, 0, -0.62];   // branch heights: P, I, D
+    // P, I, D SIDE BY SIDE so all three transformations play in view:
+    // feed rail across the top, a drop into each block, collection rail
+    // below, summing junction, output
+    const BX = [-0.95, 0, 0.95];
     const prims = [
-      seg([-1.42, 0], [-1.02, 0], 0.5, 0.6, 0),          // input
-      seg([-1.02, BY[0]], [-1.02, BY[2]], 0.5, 0.55, 0), // split rail
+      seg([-1.7, 0.55], [0.95, 0.55], 0.95, 0.58, 0),         // feed rail
+      seg([-0.95, -0.55], [0.95, -0.55], 0.6, 0.55, 0),       // collection rail
+      seg([0, -0.55], [0, -0.61], 0.12, 0.5, 0),              // into the junction
     ];
     'PID'.split('').forEach((ch, bi) => {
-      const y = BY[bi], g = bi + 1;
-      prims.push(seg([-1.02, y], [-0.62, y], 0.3, 0.5, 0));   // into the block
-      prims.push(...block(-0.34, y, g));                      // the physical block
-      prims.push(letter(ch, -0.34, y, 0.38, 2.6, g));         // the label
-      prims.push(seg([-0.06, y], [0.5, y], 0.3, 0.5, 0));     // out of the block
-      prims.push(seg([0.5, y], [0.84, 0], 0.3, 0.5, 0));      // converge
+      const x = BX[bi], g = bi + 1;
+      prims.push(seg([x, 0.55], [x, 0.29], 0.22, 0.5, 0));    // drop in
+      prims.push(...block(x, 0, g));                          // the physical block
+      prims.push(letter(ch, x, 0, 0.38, 2.6, g));             // the label
+      prims.push(seg([x, -0.29], [x, -0.55], 0.22, 0.5, 0));  // drop out
     });
-    prims.push(ring(1.02, 0, 0.17, 0.9, 0.65));               // summing junction
-    prims.push(seg([1.2, 0], [1.5, 0], 0.4, 0.6, 0));         // output
+    prims.push(ring(0, -0.79, 0.17, 0.9, 0.65));              // summing junction
+    prims.push(seg([0.18, -0.79], [1.6, -0.79], 0.45, 0.6, 0)); // output
     return makeShape(prims);
   })();
   const grpBuf = gl.createBuffer();
@@ -459,14 +462,14 @@
     if (DIAGRAM.grp[i] !== 3) continue;
     const i3 = i * 3, j = () => (rnd() - 0.5) * 0.016;
     const r = rnd();
-    if (r < 0.12) {        // x axis
-      DISSOLVE[i3] = -0.25 + rnd() * 1.65; DISSOLVE[i3 + 1] = -0.78;
+    if (r < 0.12) {        // x axis — graph grows where the D block stood
+      DISSOLVE[i3] = 0.62 + rnd() * 1.13; DISSOLVE[i3 + 1] = -0.30;
     } else if (r < 0.22) { // y axis
-      DISSOLVE[i3] = -0.25; DISSOLVE[i3 + 1] = -0.78 + rnd() * 1.05;
+      DISSOLVE[i3] = 0.62; DISSOLVE[i3 + 1] = -0.30 + rnd() * 1.05;
     } else {               // the derivative response curve
       const t = rnd();
-      DISSOLVE[i3] = -0.25 + t * 1.65;
-      DISSOLVE[i3 + 1] = -0.78 + 0.95 * (1 - Math.exp(-3.4 * t));
+      DISSOLVE[i3] = 0.62 + t * 1.1;
+      DISSOLVE[i3 + 1] = -0.30 + 0.92 * (1 - Math.exp(-3.4 * t));
     }
     DISSOLVE[i3] += j(); DISSOLVE[i3 + 1] += j();
     DISSOLVE[i3 + 2] = j() * 2;
@@ -475,7 +478,7 @@
   const PITCH = [0.52, 0.55, 0.40, 0.62, 0.50, 0.16, 0.10];
   const SECTION_SHAPE = [0, 1, 2, 6, 0];          // per scroll section
   const OVERRIDE_SHAPE = { 5: 2, 6: 3, 7: 4, 8: 5 }; // per hovered project
-  const INTRO_A = 0.95;                           // beat 1 length: the transformations
+  const INTRO_A = 2.0;                            // beat 1 length: the transformations
 
   /* ══════════════ SIMULATION STATE ═════════════════════════════════════ */
 
@@ -686,10 +689,10 @@
       } else {
         // beat 2 — every stream swirls into the gear
         T = SHAPES[0].pos; norBuf = SHAPES[0].norBuf; pitchGoal = PITCH[0];
-        swirl = Math.max(0, 3.2 * (1 - (S.introT - INTRO_A) / 1.6));
+        swirl = Math.max(0, 3.2 * (1 - (S.introT - INTRO_A) / 1.8));
         dollyGoal = 1.0;
       }
-      if (S.introT >= 2.6) {            // lock-in — flash, hand over to scroll
+      if (S.introT >= 4.2) {            // lock-in — flash, hand over to scroll
         S.mode = 'run'; S.flash = 1; S.cur = 0; S.settle = 0.5;
       }
     } else {
@@ -729,7 +732,7 @@
     const rotX = S.pitchC - S.myC * 0.22;
     const scale = 0.78 * S.dolly;
     const pid = S.mode === 'pre' ? 1
-      : S.mode === 'intro' ? Math.max(0, 1 - Math.max(0, S.introT - INTRO_A) / 1.1) : 0;
+      : S.mode === 'intro' ? Math.max(0, 1 - Math.max(0, S.introT - INTRO_A) / 1.4) : 0;
 
     // cursor → object space (undo shift, scale, then rotations)
     let mvx = (S.mxC * aspect * 2.55) / 2.3 - S.shiftXC;
@@ -772,12 +775,12 @@
         let ty = T[i3 + 1] + dipY, fx = 0, fy = 0;
         if (phaseA && g === 1) {
           // P — the block is PULLED UP, then its particles break apart
-          if (tA < 0.45) ty += tA * 1.3;
-          else { k = 0; fx = (px + 0.34) * 6.5; fy = (py - 1.2) * 6.5 - 1.6; }
+          if (tA < 0.8) ty += Math.min(tA, 0.8) * 0.85;
+          else { k = 0; fx = (px + 0.95) * 5.5; fy = (py - 0.68) * 5.5 - 1.5; }
         } else if (phaseA && g === 2) {
           // I — the block DRIPS: lowest particles let go first, necking
           // toward the center like a droplet, pooling as they fall
-          if (py < -0.27 + tA * 1.1) { k = 0; fy = -5.2; fx = (-0.34 - px) * 7.0; }
+          if (py < -0.27 + tA * 0.55) { k = 0; fy = -4.6; fx = -px * 7.0; }
         }
         const dx = T[i3] - px, dy = ty - py, dz = T[i3 + 2] - pz;
         const ax = dx * k - V[i3] * dampL - dz * swirl + fx;
