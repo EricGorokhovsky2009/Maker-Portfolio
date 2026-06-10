@@ -23,6 +23,18 @@
   const content = document.getElementById('content');
   const sections = [...document.querySelectorAll('.s')];
   const ACCENTS = ['#62d9ff', '#7ae582', '#ffb454', '#b388ff', '#62d9ff'];
+  const PSHAPE_ACCENT = { 5: '#62d9ff', 6: '#ffb454', 7: '#f0625d', 8: '#b388ff' };
+
+  /* ── age, computed from 2009-09-24 so it never goes stale ───────────── */
+  const AGE_WORDS = ['Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen',
+    'Eighteen', 'Nineteen', 'Twenty', 'Twenty-one', 'Twenty-two'];
+  const now = new Date();
+  let age = now.getFullYear() - 2009 - ((now.getMonth() < 8 || (now.getMonth() === 8 && now.getDate() < 24)) ? 1 : 0);
+  const ageWord = AGE_WORDS[age - 13] || String(age);
+  const ageTitle = document.getElementById('age-title');
+  if (ageTitle) ageTitle.textContent = `${ageWord} years old. Builder of working things.`;
+  const ageDd = document.getElementById('age-dd');
+  if (ageDd) ageDd.textContent = String(age);
 
   /* ── split text ─────────────────────────────────────────────────────── */
   const offsets = new Map();   // shared parent → running char offset
@@ -55,7 +67,7 @@
   });
 
   /* ── scramble text ──────────────────────────────────────────────────── */
-  const GLYPHS = '!<>-_\\/[]{}—=+*^?#01';
+  const GLYPHS = '01<>/—·';
   const scramble = (el, finalText, dur = 600) => {
     if (reduced) { el.textContent = finalText; return; }
     const from = performance.now();
@@ -78,17 +90,14 @@
     el.addEventListener('pointerenter', () => scramble(el, orig, 450));
   });
 
-  /* ── preloader / boot ───────────────────────────────────────────────── */
+  /* ── preloader / boot — quiet counter, then the screen lifts away ───── */
   const pre = document.querySelector('.preloader');
-  const preCount = document.querySelector('.pre-count');
-  const preBar = document.querySelector('.pre-bar span');
-  const preStatus = document.querySelector('.pre-status');
-  const STATUSES = ['compiling shaders…', 'seeding 15,000 particles…',
-    'calibrating load cells…', 'locking 60fps…'];
+  const preNum = document.querySelector('.pre-num');
+  const preLine = document.querySelector('.pre-line span');
 
   const finishBoot = () => {
-    document.body.classList.remove('loading');
     pre.classList.add('done');
+    document.body.classList.remove('loading');
     if (window.EGGL) window.EGGL.boot();
     document.querySelectorAll('.s-hero [data-split]').forEach((el) => el.classList.add('in'));
     document.querySelectorAll('.s-hero [data-reveal]').forEach((el) => el.classList.add('in'));
@@ -96,19 +105,18 @@
     openFromHash();
   };
   if (reduced) {
+    pre.classList.add('lift');
     finishBoot();
   } else {
-    const t0 = performance.now(), DUR = 2100;
-    let si = -1;
-    const tick = (now) => {
-      const p = clamp((now - t0) / DUR, 0, 1);
-      const eased = 1 - Math.pow(1 - p, 3);
-      preCount.textContent = String(Math.round(eased * 100)).padStart(3, '0');
-      preBar.style.transform = `scaleX(${eased})`;
-      const s = Math.min(((p * STATUSES.length) | 0), STATUSES.length - 1);
-      if (s !== si) { si = s; scramble(preStatus, STATUSES[s], 300); }
-      if (p < 1) requestAnimationFrame(tick);
-      else finishBoot();
+    const t0 = performance.now(), DUR = 2300;
+    const tick = (nowT) => {
+      const p = clamp((nowT - t0) / DUR, 0, 1);
+      const eased = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+      preNum.textContent = String(Math.floor(eased * 100));
+      preLine.style.transform = `scaleX(${eased})`;
+      if (p < 1) { requestAnimationFrame(tick); return; }
+      pre.classList.add('lift');
+      setTimeout(finishBoot, 380);
     };
     requestAnimationFrame(tick);
   }
@@ -183,9 +191,11 @@
         }
       }
       window.EGGL.setMorph(m);
-      const a = clamp(Math.round(m), 0, 4);
-      const b = clamp(Math.ceil(m), 0, 4);
-      window.EGGL.setColors(ACCENTS[a], ACCENTS[b]);
+      if (heldShape() == null) {
+        const a = clamp(Math.round(m), 0, 4);
+        const b = clamp(Math.ceil(m), 0, 4);
+        window.EGGL.setColors(ACCENTS[a], ACCENTS[b]);
+      }
     }
   };
 
@@ -205,6 +215,17 @@
     }
   }, { passive: true });
 
+  /* hover state → particle override (project rows reshape the field) */
+  let hoverShape = null;   // from hovering a project row
+  let caseShape = null;    // from an open case study
+  const heldShape = () => (caseShape != null ? caseShape : hoverShape);
+  const applyShape = () => {
+    if (!window.EGGL) return;
+    const s = heldShape();
+    window.EGGL.setOverride(s);
+    if (s != null) window.EGGL.setColors(PSHAPE_ACCENT[s] || '#62d9ff', '#e8f4ff');
+  };
+
   if (fine) {
     document.addEventListener('pointerover', (e) => {
       const link = e.target.closest('a, button, .proj, .log');
@@ -216,6 +237,12 @@
       } else {
         preview.classList.remove('show');
       }
+      const shapeEl = e.target.closest('.proj[data-pshape]');
+      const ns = shapeEl ? +shapeEl.dataset.pshape : null;
+      if (ns !== hoverShape) { hoverShape = ns; applyShape(); }
+    });
+    document.documentElement.addEventListener('pointerleave', () => {
+      if (hoverShape != null) { hoverShape = null; applyShape(); }
     });
   }
 
@@ -296,6 +323,8 @@
       const route = Object.keys(ROUTES).find((r) => ROUTES[r] === caseId);
       if (route) history.pushState({ eg: caseId }, '', `#/${route}`);
     }
+    caseShape = el.dataset.pshape ? +el.dataset.pshape : null;
+    applyShape();
     caseClose.focus({ preventScroll: true });
   };
   const closeCase = (fromPop) => {
@@ -305,6 +334,9 @@
     document.body.style.overflow = '';
     const el = activeCase;
     activeCase = null;
+    caseShape = null;
+    hoverShape = null;
+    applyShape();
     setTimeout(() => el.classList.remove('active'), 450);
     if (!fromPop && location.hash.startsWith('#/')) {
       history.pushState(null, '', location.pathname + location.search);

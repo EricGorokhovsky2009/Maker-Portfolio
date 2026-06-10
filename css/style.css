@@ -12,7 +12,7 @@
   --muted: #8a93a0;
   --line: rgba(138, 147, 160, 0.16);
   --ac: #62d9ff;                /* global accent — cases override locally */
-  --ac-chem: #7ae582;
+  --ac-live: #7ae582;
   --ac-wind: #62d9ff;
   --ac-penny: #ffb454;
   --ac-lego: #f0625d;
@@ -61,28 +61,38 @@ html.fine, html.fine a, html.fine button { cursor: none; }
   opacity: 0.05;
 }
 
-/* ── PRELOADER ────────────────────────────────────────────────────────── */
+/* ── PRELOADER — minimal counter, then the whole screen lifts away ────── */
 .preloader {
   position: fixed; inset: 0; z-index: 100;
   display: flex; align-items: center; justify-content: center;
   background: var(--bg);
-  transition: opacity 0.7s var(--ease), visibility 0.7s;
+  transition: transform 1.05s cubic-bezier(0.76, 0, 0.24, 1), visibility 1.05s;
+  will-change: transform;
 }
-.preloader.done { opacity: 0; visibility: hidden; }
-.pre-core { width: min(420px, 78vw); }
-.pre-label { color: var(--ac); margin-bottom: 2.2rem; }
-.pre-count {
-  font-size: clamp(4rem, 14vw, 8rem); font-weight: 500; line-height: 1;
-  letter-spacing: -0.02em; color: var(--ink); margin-bottom: 1.6rem;
-  font-variant-numeric: tabular-nums;
+.preloader::after {            /* soft lip trailing the curtain */
+  content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 16vh;
+  background: linear-gradient(180deg, var(--bg), transparent);
 }
-.pre-bar { height: 1px; background: var(--line); overflow: hidden; }
-.pre-bar span {
-  display: block; height: 100%; background: var(--ac);
+.preloader.done { transform: translateY(-116%); visibility: hidden; }
+.pre-core {
+  text-align: center;
+  transition: opacity 0.45s var(--ease), transform 0.45s var(--ease);
+}
+.preloader.lift .pre-core { opacity: 0; transform: translateY(-26px); }
+.pre-num {
+  font-family: var(--f-display); font-weight: 400;
+  font-size: clamp(4.5rem, 11vw, 8rem); line-height: 1; letter-spacing: -0.03em;
+  color: var(--ink); font-variant-numeric: tabular-nums;
+}
+.pre-line {
+  width: min(220px, 40vw); height: 1px; background: var(--line);
+  margin: 1.8rem auto 1.4rem; overflow: hidden;
+}
+.pre-line span {
+  display: block; height: 100%; background: var(--ink);
   transform: scaleX(0); transform-origin: left;
-  transition: transform 0.2s linear;
 }
-.pre-status { color: var(--muted); margin-top: 1.2rem; min-height: 1em; }
+.pre-tag { color: var(--muted); }
 
 /* content hidden until boot */
 .loading #scroll-wrap, .loading .hud, .loading .menu { opacity: 0; }
@@ -234,7 +244,7 @@ html.vscroll #content { position: fixed; top: 0; left: 0; width: 100%; will-chan
 .dossier div:last-child { border-bottom: 0; }
 .dossier dt { color: var(--muted); }
 .dossier dd { color: var(--ink); text-align: right; }
-.dossier .ok { color: var(--ac-chem); }
+.dossier .ok { color: var(--ac-live); }
 
 .skills-marquee {
   margin-top: clamp(3rem, 7vh, 5rem); border-block: 1px solid var(--line);
@@ -276,7 +286,7 @@ html.vscroll #content { position: fixed; top: 0; left: 0; width: 100%; will-chan
 }
 .proj:hover .proj-title { color: var(--ac); }
 .proj-meta { color: var(--muted); text-align: right; display: grid; gap: 0.2rem; }
-.proj-meta .live { color: var(--ac-chem); font-style: normal; }
+.proj-meta .live { color: var(--ac-live); font-style: normal; }
 .proj-arrow {
   font-size: 1.3rem; color: var(--muted);
   transition: transform 0.4s var(--ease), color 0.3s;
@@ -324,7 +334,7 @@ html.vscroll #content { position: fixed; top: 0; left: 0; width: 100%; will-chan
 .vault-scramble { font-size: 1.05rem; color: var(--ink); letter-spacing: 0.14em; min-height: 1.4em; }
 .vault-note { color: var(--muted); font-size: 0.9rem; line-height: 1.6; }
 .vault-status { margin-top: auto; color: var(--muted); }
-.vault-status .live { color: var(--ac-chem); font-style: normal; }
+.vault-status .live { color: var(--ac-live); font-style: normal; }
 .vault.locked { opacity: 0.62; }
 
 /* ── CONTACT ──────────────────────────────────────────────────────────── */
@@ -359,11 +369,14 @@ html.vscroll #content { position: fixed; top: 0; left: 0; width: 100%; will-chan
   -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
   opacity: 0; transition: opacity 0.5s var(--ease);
 }
-.case-layer.open::before { opacity: 1; }
+.case-layer.open::before { opacity: 1; transition-duration: 0.65s; }
 .case-scroll {
   position: absolute; inset: 0; overflow-y: auto;
   overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+  opacity: 0; transform: translateY(3.5vh);
+  transition: opacity 0.55s var(--ease), transform 0.75s var(--ease);
 }
+.case-layer.open .case-scroll { opacity: 1; transform: none; }
 .case {
   display: none; position: relative;
   max-width: 880px; margin: 0 auto;
@@ -421,6 +434,11 @@ html.vscroll #content { position: fixed; top: 0; left: 0; width: 100%; will-chan
 .case-body h3:first-child { margin-top: 0; }
 .case-body p { color: var(--muted); margin-bottom: 1.2rem; max-width: 62ch; }
 .case-body p strong { color: var(--ink); }
+.case-body a {
+  color: var(--ac); border-bottom: 1px solid transparent;
+  transition: border-color 0.3s;
+}
+.case-body a:hover { border-bottom-color: var(--ac); }
 .case-stats {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: 1px; background: var(--line); border: 1px solid var(--line);

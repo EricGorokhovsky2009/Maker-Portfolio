@@ -4,14 +4,15 @@ My maker portfolio as a Science & Engineering Learning Community (SELC) student 
 Glenbrook South High School — rebuilt from scratch, version 3.
 
 The background is a **hand-written WebGL particle engine**: thousands of GPU particles
-morph between five mathematical shapes (spiral galaxy → torus knot → vortex tunnel →
-brick lattice → ring) as you scroll. No Three.js, no GSAP, no frameworks — every line
+morph between nine shapes — five tied to scroll (spiral galaxy → torus knot → vortex
+tunnel → brick lattice → ring) and one per project on hover (airfoil, penny-hockey
+board, Lego brick, EG monogram). No Three.js, no GSAP, no frameworks — every line
 is mine.
 
 ## Sections
 
-- **School Projects** — the SELC builds: the Maker Faire 2026 chemistry test station,
-  the wind tunnel, penny hockey, the Lego football field, and this website itself
+- **School Projects** — the SELC builds: the wind tunnel, penny hockey, the Lego
+  football field, and this website itself
 - **Personal** — under construction; personal builds land here next
 - **Field Log** — journal entries from the program
 
@@ -19,7 +20,7 @@ is mine.
 
 | Module | File | What it does |
 |--------|------|--------------|
-| Particle engine | `js/gl.js` | Raw WebGL, one draw call, 5 morph targets in a custom vertex shader |
+| Particle engine | `js/gl.js` | Raw WebGL, one draw call, 9 morph targets in a custom vertex shader |
 | Interaction layer | `js/app.js` | Inertia scroll, scramble text, split-char reveals, custom cursor, case-study router |
 | Design system | `css/style.css` | Dark instrument-panel theme, transform/opacity-only animation |
 
