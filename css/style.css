@@ -77,6 +77,26 @@ html.fine, html.fine a, html.fine button { cursor: none; }
 .preloader.lift .pre-core { opacity: 0; transform: translateY(-26px); }
 .pre-tag { color: var(--muted); letter-spacing: 0.18em; }
 
+/* PID intro captions — one under each block while it transforms */
+.pid-tags {
+  position: fixed; inset: 0; z-index: 99; pointer-events: none;
+  opacity: 0; transition: opacity 0.7s var(--ease);
+}
+.pid-tags.in { opacity: 1; }
+.pid-tags span {
+  position: absolute; top: 62%; left: var(--x); transform: translateX(-50%);
+  font-size: 0.62rem; letter-spacing: 0.16em; color: var(--muted);
+  text-align: center; white-space: nowrap;
+}
+.pid-tags em {
+  display: block; font-style: normal; font-size: 1.05rem; font-weight: 500;
+  margin-bottom: 0.35rem;
+}
+.pt-p em { color: #ff6b4d; }
+.pt-i em { color: #61f28c; }
+.pt-d em { color: #8d94ff; }
+@media (max-width: 880px) { .pid-tags { display: none; } }
+
 /* content hidden until boot */
 .loading #scroll-wrap, .loading .hud, .loading .menu { opacity: 0; }
 #scroll-wrap, .hud { transition: opacity 0.8s var(--ease) 0.1s; }

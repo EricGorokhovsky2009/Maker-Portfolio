@@ -11,9 +11,11 @@ PID control-loop diagram — P, I and D blocks in their own colors — then diss
 character: P breaks away instantly, I pools before committing, D zips ahead, and the
 streams converge into a gear. Scroll or hover and every particle gets a new target
 and flies — into an Arduino board, an airfoil, the penny hockey board, a Lego brick, a
-globe, a padlock — **each particle glowing hotter the faster it moves**, cooling as the
-machine settles. All seven shapes are sampled procedurally in code, point by point.
-No Three.js, no GSAP, no frameworks — every line is mine.
+globe, a padlock, a chemistry flask — **each particle glowing hotter the faster it
+moves**, cooling as the machine settles. Park the cursor on a shape and that area
+crystallizes into a **solid tessellated surface**, melting back to particles as you
+move. All eight shapes are sampled procedurally in code, point by point. No Three.js,
+no GSAP, no frameworks — every line is mine.
 
 ## Sections
 

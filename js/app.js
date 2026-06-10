@@ -23,7 +23,7 @@
   const content = document.getElementById('content');
   const sections = [...document.querySelectorAll('.s')];
   const ACCENTS = ['#62d9ff', '#7ae582', '#ffb454', '#b388ff', '#62d9ff'];
-  const PSHAPE_ACCENT = { 5: '#62d9ff', 6: '#ffb454', 7: '#f0625d', 8: '#b388ff' };
+  const PSHAPE_ACCENT = { 5: '#62d9ff', 6: '#ffb454', 7: '#f0625d', 8: '#b388ff', 9: '#7ae582' };
   /* per-section field presence: full in hero/contact, receded behind copy */
   const DIMS = [1, 0.55, 0.85, 0.6, 1];
   const SHIFTS = [0, 1.05, 0.9, -1.05, 0];
@@ -100,10 +100,10 @@
     pre.classList.add('done');
     document.body.classList.remove('loading');
     if (window.EGGL) window.EGGL.boot();
-    // intro choreography: the P/I/D blocks transform for ~2s, then the
-    // streams swirl in and the gear locks at ~4.2s — the name lands as it
+    // intro choreography: the P/I/D blocks transform for ~2.4s, then the
+    // streams swirl in and the gear locks at ~4.6s — the name lands as it
     // snaps into place
-    const heroDelay = reduced ? 0 : 3800;
+    const heroDelay = reduced ? 0 : 4200;
     setTimeout(() => {
       document.querySelectorAll('.s-hero [data-split]').forEach((el) => el.classList.add('in'));
       document.querySelectorAll('.s-hero [data-reveal]').forEach((el) => el.classList.add('in'));
@@ -118,10 +118,16 @@
     // no counter — the diagram assembling IS the loading screen; hold it
     // long enough to read, then hand over to the transformations
     const t0 = performance.now(), DUR = 3000;
+    const pidTags = document.querySelector('.pid-tags');
+    setTimeout(() => pidTags && pidTags.classList.add('in'), 1100);
     const tick = (nowT) => {
       if (nowT - t0 < DUR) { requestAnimationFrame(tick); return; }
       pre.classList.add('lift');
-      setTimeout(finishBoot, 380);
+      setTimeout(() => {
+        finishBoot();
+        // captions stay through the transformations, leave with the streams
+        setTimeout(() => pidTags && pidTags.classList.remove('in'), 2500);
+      }, 380);
     };
     requestAnimationFrame(tick);
   }

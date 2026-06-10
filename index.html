@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Eric Gorokhovsky — Maker Portfolio</title>
-  <meta name="description" content="Eric Gorokhovsky builds instruments that measure, games that glow, and machines that move air. Maker portfolio — wind tunnel, penny hockey, Lego football field, and a hand-written WebGL engine running this page.">
+  <meta name="description" content="Eric Gorokhovsky builds instruments that measure, games that glow, and machines that move air. Maker portfolio — the Maker Faire 2026 chemistry test station, wind tunnel, penny hockey, Lego football field, and a hand-written WebGL engine running this page.">
   <meta name="theme-color" content="#050608">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -23,6 +23,13 @@
     <div class="pre-core">
       <p class="pre-tag mono">ERIC GOROKHOVSKY — MAKER PORTFOLIO</p>
     </div>
+  </div>
+
+  <!-- ████ PID INTRO CAPTIONS — name what each block is doing ████ -->
+  <div class="pid-tags mono" aria-hidden="true">
+    <span class="pt-p" style="--x:33%"><em>P</em>REACTS INSTANTLY</span>
+    <span class="pt-i" style="--x:50%"><em>I</em>ACCUMULATES OVER TIME</span>
+    <span class="pt-d" style="--x:67%"><em>D</em>PREDICTS THE TREND</span>
   </div>
 
   <!-- ████ HUD ████ -->
@@ -108,31 +115,37 @@
       <section class="s s-school" id="school" data-name="SCHOOL PROJECTS" data-shape="2">
         <p class="sec-label mono" data-reveal>[ 02 / SCHOOL PROJECTS ]</p>
         <h2 class="sec-title" data-split-words>Built, wired, tested, shipped.</h2>
-        <p class="sec-lead" data-reveal>Four builds from the SELC program. Hover a row and the
+        <p class="sec-lead" data-reveal>Five builds from the SELC program. Hover a row and the
         swarm behind the page flies into that machine — every particle glowing with its own speed.
         Open it for the full story: sketches, CAD, budgets, honest failure notes.</p>
 
         <div class="proj-list">
-          <a class="proj" href="#/p/wind" data-case="case-wind" data-pshape="5" data-img="assets/img/wind-hero.png" data-reveal>
+          <a class="proj" href="#/p/chem" data-case="case-chem" data-pshape="9" data-img="" data-reveal>
             <span class="proj-idx mono">01</span>
+            <span class="proj-title">Chemistry Test Station</span>
+            <span class="proj-meta mono">MAKER FAIRE 2026 · 4-IN-1 · IN PROGRESS</span>
+            <span class="proj-arrow" aria-hidden="true">↗</span>
+          </a>
+          <a class="proj" href="#/p/wind" data-case="case-wind" data-pshape="5" data-img="assets/img/wind-hero.png" data-reveal>
+            <span class="proj-idx mono">02</span>
             <span class="proj-title">Wind Tunnel</span>
             <span class="proj-meta mono">MAKER FAIRE 2025 · AERODYNAMICS</span>
             <span class="proj-arrow" aria-hidden="true">↗</span>
           </a>
           <a class="proj" href="#/p/penny" data-case="case-penny" data-pshape="6" data-img="assets/img/penny-1.jpg" data-reveal>
-            <span class="proj-idx mono">02</span>
+            <span class="proj-idx mono">03</span>
             <span class="proj-title">Penny Hockey</span>
             <span class="proj-meta mono">SOLO BUILD · $30 BUDGET · 2024</span>
             <span class="proj-arrow" aria-hidden="true">↗</span>
           </a>
           <a class="proj" href="#/p/lego" data-case="case-lego" data-pshape="7" data-img="assets/img/lego-assembly.png" data-reveal>
-            <span class="proj-idx mono">03</span>
+            <span class="proj-idx mono">04</span>
             <span class="proj-title">Lego Football Field</span>
             <span class="proj-meta mono">TEAM BUILD · FUSION 360</span>
             <span class="proj-arrow" aria-hidden="true">↗</span>
           </a>
           <a class="proj" href="#/p/site" data-case="case-site" data-pshape="8" data-img="" data-reveal>
-            <span class="proj-idx mono">04</span>
+            <span class="proj-idx mono">05</span>
             <span class="proj-title">This Website</span>
             <span class="proj-meta mono">CUSTOM WEBGL ENGINE · 0 DEPENDENCIES</span>
             <span class="proj-arrow" aria-hidden="true">↗</span>
@@ -206,10 +219,53 @@
     <button class="case-close mono" aria-label="Close case study">[ ESC ] CLOSE ✕</button>
     <div class="case-scroll">
 
+      <!-- CHEMISTRY TEST STATION -->
+      <article class="case" id="case-chem" data-pshape="9" style="--ac:#7ae582;">
+        <header class="case-head">
+          <p class="case-kicker mono">SCHOOL // 01 — MAKER FAIRE 2026 · IN PROGRESS</p>
+          <h2>Multi-Purpose Chemistry Test Station</h2>
+          <dl class="case-meta mono">
+            <div><dt>SYSTEM</dt><dd>4-in-1 lab station</dd></div>
+            <div><dt>TOOLS</dt><dd>Stirrer · pourer · scale · LCD</dd></div>
+            <div><dt>POWER</dt><dd>&lt;12V — no flames, no pressure</dd></div>
+            <div><dt>TIMELINE</dt><dd>16.5 wks → May 13, 2026</dd></div>
+          </dl>
+        </header>
+        <div class="case-body">
+          <h3>Four lab tools. One station. One microcontroller.</h3>
+          <p>Modern chemistry experiments mean juggling multiple separate tools at once —
+          inefficient, inaccurate, and cluttered. Each component exists commercially on its own,
+          but <strong>no integrated product combines all four functions</strong>. The advantage of
+          this design is consolidation: everything you need in a single station.</p>
+          <p>The build: a <strong>magnetic stirrer</strong>, a <strong>servo-controlled vial
+          pourer</strong>, a <strong>load-cell scale</strong>, and an <strong>LCD display</strong>,
+          combined into one 3D-printed station and coordinated by a single microcontroller in real
+          time — rotating magnetic fields for the stirrer, pulse-width modulation for the servo
+          pourer, and analog-to-digital conversion for the load cells.</p>
+          <div class="case-stats">
+            <div><em>4</em><small>tools in one station</small></div>
+            <div><em>1</em><small>microcontroller running it all</small></div>
+            <div><em>5</em><small>3D-printable parts</small></div>
+            <div><em>&lt;12V</em><small>no open flames, no pressurized systems</small></div>
+          </div>
+          <h3>Where it stands</h3>
+          <p>Modeled in CAD as <strong>five printable parts</strong>: the magnetic stirrer base, a
+          holder for the PTFE magnets on the motor, the scale, the vial pourer, and an insert that
+          changes the servo's direction. The code combines load-cell calibration with custom servo
+          and LCD control. The project spans electronics, microcontroller programming, mechanical
+          engineering, and chemistry principles like stoichiometry and liquid-transfer accuracy —
+          what makes it distinct isn't any one component, it's <strong>their integration into one
+          cohesive, calibrated, user-friendly station</strong>. A model for affordable, compact lab
+          automation at the student level.</p>
+          <p><strong>Presenting at the Glenbrook South Maker Faire — May 13, 2026.</strong></p>
+          <ul class="case-chips mono"><li>Magnetic stirring</li><li>Servo control</li><li>Load cells</li><li>LCD</li><li>3D printing</li><li>Engineering design process</li></ul>
+        </div>
+      </article>
+
       <!-- WIND TUNNEL -->
       <article class="case" id="case-wind" data-pshape="5" style="--ac:#62d9ff;">
         <header class="case-head">
-          <p class="case-kicker mono">SCHOOL // 01 — MAKER FAIRE 2025 · AERODYNAMICS</p>
+          <p class="case-kicker mono">SCHOOL // 02 — MAKER FAIRE 2025 · AERODYNAMICS</p>
           <h2>Wind Tunnel</h2>
           <dl class="case-meta mono">
             <div><dt>MEASURES</dt><dd>Lift &amp; drag, live</dd></div>
@@ -250,7 +306,7 @@
       <!-- PENNY HOCKEY -->
       <article class="case" id="case-penny" data-pshape="6" style="--ac:#ffb454;">
         <header class="case-head">
-          <p class="case-kicker mono">SCHOOL // 02 — DESIGN BRIEF · SOLO BUILD · DEC 2024</p>
+          <p class="case-kicker mono">SCHOOL // 03 — DESIGN BRIEF · SOLO BUILD · DEC 2024</p>
           <h2>Penny Hockey</h2>
           <dl class="case-meta mono">
             <div><dt>FOR</dt><dd>Kids ages 5+</dd></div>
@@ -298,7 +354,7 @@
       <!-- LEGO FIELD -->
       <article class="case" id="case-lego" data-pshape="7" style="--ac:#f0625d;">
         <header class="case-head">
-          <p class="case-kicker mono">SCHOOL // 03 — TEAM BUILD · FUSION 360</p>
+          <p class="case-kicker mono">SCHOOL // 04 — TEAM BUILD · FUSION 360</p>
           <h2>Lego Football Field</h2>
           <dl class="case-meta mono">
             <div><dt>DESIGNED IN</dt><dd>Autodesk Fusion 360</dd></div>
@@ -327,7 +383,7 @@
       <!-- THIS WEBSITE -->
       <article class="case" id="case-site" data-pshape="8" style="--ac:#b388ff;">
         <header class="case-head">
-          <p class="case-kicker mono">SCHOOL // 04 — BONUS BUILD · WEB ENGINEERING</p>
+          <p class="case-kicker mono">SCHOOL // 05 — BONUS BUILD · WEB ENGINEERING</p>
           <h2>This Website</h2>
           <dl class="case-meta mono">
             <div><dt>STACK</dt><dd>HTML · CSS · JS · raw WebGL</dd></div>
@@ -344,8 +400,8 @@
           <p>What lives behind the page isn't a video or a library — it's <strong>one swarm of
           26,000 particles, simulated with spring physics on every single frame</strong> in a
           hand-written WebGL engine. The shapes it forms — a gear, an Arduino, an airfoil, the
-          hockey board, a Lego brick, a globe, a padlock — are <strong>sampled procedurally in
-          code</strong>, point by point. Scroll or hover and every particle gets a new target and
+          hockey board, a Lego brick, a globe, a padlock, a chemistry flask — are <strong>sampled
+          procedurally in code</strong>, point by point. Scroll or hover and every particle gets a new target and
           flies: <strong>each one glows hotter the faster it's moving</strong>, then cools as the
           machine settles. The cursor is a gentle force field — particles near it brighten and
           drift aside. No Three.js. No GSAP. No frameworks at all.</p>
