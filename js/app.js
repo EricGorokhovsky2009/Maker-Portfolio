@@ -99,7 +99,7 @@
   const preLine = document.querySelector('.pre-line span');
   const preStatus = document.querySelector('.pre-status');
   const PRE_MSGS = [
-    'WAKING THE SWARM…',
+    'GROWING SEED CRYSTAL…',
     'SAMPLING 7 GEOMETRIES…',
     'CHARGING 26,000 PARTICLES…',
     'CALIBRATING SPRING FIELD…',
@@ -109,9 +109,9 @@
     pre.classList.add('done');
     document.body.classList.remove('loading');
     if (window.EGGL) window.EGGL.boot();
-    // intro choreography: vortex ring ~1s, gear lock ~2.3s — the name
-    // lands just as the gear snaps into place
-    const heroDelay = reduced ? 0 : 1900;
+    // intro choreography: crystal splits ~0.55s, gear lock ~1.95s — the
+    // name lands just as the gear snaps into place
+    const heroDelay = reduced ? 0 : 1600;
     setTimeout(() => {
       document.querySelectorAll('.s-hero [data-split]').forEach((el) => el.classList.add('in'));
       document.querySelectorAll('.s-hero [data-reveal]').forEach((el) => el.classList.add('in'));
