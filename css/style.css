@@ -421,6 +421,23 @@ html.vscroll #content { position: fixed; top: 0; left: 0; width: 100%; will-chan
 .case-meta dt { color: var(--muted); margin-bottom: 0.15rem; }
 .case-meta dd { color: var(--ink); font-size: 0.78rem; }
 
+.case-links { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.9rem; }
+.case-links a {
+  display: inline-block; padding: 0.55rem 0.95rem;
+  font-size: 0.68rem; letter-spacing: 0.12em;
+  color: var(--ac); border: 1px solid var(--line);
+  transition: border-color 0.3s, background 0.3s, color 0.3s;
+}
+.case-links a:hover { border-color: var(--ac); background: rgba(255, 255, 255, 0.04); }
+
+.case-hero figcaption a, .case-wide figcaption a, .case-gallery figcaption a {
+  color: var(--muted); border-bottom: 1px dotted var(--muted);
+  transition: color 0.3s, border-color 0.3s;
+}
+.case-hero figcaption a:hover, .case-wide figcaption a:hover, .case-gallery figcaption a:hover {
+  color: var(--ac); border-bottom-color: var(--ac);
+}
+
 .case-hero { border: 1px solid var(--line); margin-bottom: 2.4rem; }
 .case-hero img { width: 100%; max-height: 56vh; object-fit: cover; }
 .case-hero figcaption, .case-wide figcaption, .case-gallery figcaption {

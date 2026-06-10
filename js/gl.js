@@ -1,15 +1,26 @@
 /* ════════════════════════════════════════════════════════════════════════
-   EG/v3 — LIQUID GLASS + TESSELLATION ENGINE
-   Raw WebGL, no libraries. Two layers:
-     1. A liquid-glass field — water-caustic refraction computed per pixel,
-        flowing behind the page; pattern scale, drift and tint follow the
-        scroll so every section reads differently. No particles.
-     2. Tessellated solids — hover a project and a triangulated wireframe
-        of that machine (airfoil / penny board / Lego brick / EG monogram)
-        forms, facets catching a moving light, edges glowing near the
-        cursor. The cursor tilts the object rigidly; nothing distorts.
+   EG/v3 — PARTICLE-MORPH ENGINE
+   Raw WebGL1, zero dependencies. Inspired by igloo.inc's particle
+   simulation: one swarm of ~26,000 particles, simulated with spring
+   physics on the CPU every frame, that forms a different machine per
+   section — and glows hotter the faster it moves.
+
+   Shapes the swarm can form (all sampled procedurally in code):
+     0 — gear                (home / contact — the maker mark)
+     1 — arduino board       (profile)
+     2 — NACA 0012 wing      (school default · wind tunnel)
+     3 — penny hockey board  (penny hockey)
+     4 — 2×4 lego brick      (lego field)
+     5 — wireframe globe     (this website)
+     6 — padlock             (personal — the locked vault)
+
+   Boot: the swarm spirals in from a far sphere with tangential velocity;
+   the springs pull it into the gear — the entrance is rendered live, in
+   engine. Scroll/hover retargets every particle; transit speed drives a
+   hot glow that cools as the new shape settles. The cursor is a gentle
+   local force: particles near it brighten and drift, nothing shatters.
+
    app.js feeds morph/override/colors through the same EGGL API as before.
-   (Engine lineage: particles 920a0cb · smoke bg 76ff992 · glass solids 56584fa.)
    ════════════════════════════════════════════════════════════════════════ */
 (() => {
   'use strict';
@@ -18,7 +29,10 @@
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (!canvas || reduced) { document.documentElement.classList.add('no-gl'); return; }
 
-  const gl = canvas.getContext('webgl', { antialias: true, alpha: true, powerPreference: 'high-performance' });
+  const gl = canvas.getContext('webgl', {
+    antialias: false, alpha: false, depth: false,
+    powerPreference: 'high-performance',
+  });
   if (!gl) { document.documentElement.classList.add('no-gl'); return; }
 
   const rnd = (() => {            // deterministic, so reloads look identical
@@ -27,499 +41,522 @@
   })();
   const TAU = Math.PI * 2;
 
-  /* ══════════════ MESH BUILDING — triangle soup + edge lines ══════════ */
-  const fillVerts = [];   // x y z  nx ny nz  rand   (7 floats)
-  const lineVerts = [];   // x y z  rand              (4 floats)
-  const meshes = [];      // {f0, fn, l0, ln} vertex ranges per shape
+  const N = 26000;                // particles in the swarm
 
-  const pushEdge = (a, b, fr) => {
-    lineVerts.push(a[0], a[1], a[2], fr, b[0], b[1], b[2], fr);
-  };
-  const pushTri = (a, b, c) => {
-    const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
-    const vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
-    let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
-    const len = Math.hypot(nx, ny, nz) || 1;
-    nx /= len; ny /= len; nz /= len;
-    const fr = rnd();
-    for (const v of [a, b, c]) fillVerts.push(v[0], v[1], v[2], nx, ny, nz, fr);
-    pushEdge(a, b, fr); pushEdge(b, c, fr); pushEdge(c, a, fr);
-  };
-  const pushQuad = (a, b, c, d) => { pushTri(a, b, c); pushTri(a, c, d); };
-  const beginMesh = () => ({ f0: fillVerts.length / 7, l0: lineVerts.length / 4 });
-  const endMesh = (m) => {
-    meshes.push({
-      f0: m.f0, fn: fillVerts.length / 7 - m.f0,
-      l0: m.l0, ln: lineVerts.length / 4 - m.l0,
-    });
-  };
-  const cylinder = (cx, cy, z0, z1, r, seg) => {  // axis along z
-    let prev = null;
-    for (let i = 0; i <= seg; i++) {
-      const th = (i / seg) * TAU;
-      const p = [cx + Math.cos(th) * r, cy + Math.sin(th) * r];
-      if (prev) {
-        pushQuad([prev[0], prev[1], z0], [p[0], p[1], z0], [p[0], p[1], z1], [prev[0], prev[1], z1]);
-        pushTri([cx, cy, z1], [prev[0], prev[1], z1], [p[0], p[1], z1]);
-      }
-      prev = p;
+  /* ══════════════ SHAPE SAMPLING ═══════════════════════════════════════
+     Each shape is a list of primitives with surface areas; N points are
+     scattered across them proportionally, each with a surface normal.
+     Points are sorted by angle around Y so that when the swarm retargets,
+     neighbours travel together and the morph reads as a sweep, not noise. */
+
+  function makeShape(prims) {
+    const total = prims.reduce((s, pr) => s + pr.A, 0);
+    const items = [];
+    for (let i = 0; i < N; i++) {
+      let r = rnd() * total, k = 0;
+      while (k < prims.length - 1 && r > prims[k].A) { r -= prims[k].A; k++; }
+      items.push(prims[k].fn());
     }
-  };
-
-  /* — 0 · airfoil in a wind stream — */
-  (() => {
-    const m = beginMesh();
-    const naca = (t) =>
-      (0.2969 * Math.sqrt(t) - 0.126 * t - 0.3516 * t * t + 0.2843 * t ** 3 - 0.1015 * t ** 4) * 5 * 0.12 * 2.3;
-    const SEG = 16, ring = [];
-    for (let i = 0; i <= SEG; i++) { const t = i / SEG; ring.push([-1.15 + 2.3 * t, naca(t)]); }
-    for (let i = SEG - 1; i > 0; i--) { const t = i / SEG; ring.push([-1.15 + 2.3 * t, -naca(t)]); }
-    const M = ring.length, z0 = -0.5, z1 = 0.5;
-    for (let i = 0; i < M; i++) {
-      const a = ring[i], b = ring[(i + 1) % M];
-      pushQuad([a[0], a[1], z0], [b[0], b[1], z0], [b[0], b[1], z1], [a[0], a[1], z1]);
-      pushTri([0, 0, z0], [b[0], b[1], z0], [a[0], a[1], z0]);   // caps
-      pushTri([0, 0, z1], [a[0], a[1], z1], [b[0], b[1], z1]);
+    items.sort((a, b) =>
+      (Math.atan2(a[0][2], a[0][0]) - Math.atan2(b[0][2], b[0][0])) ||
+      (a[0][1] - b[0][1]));
+    const pos = new Float32Array(N * 3), nor = new Float32Array(N * 3);
+    for (let i = 0; i < N; i++) {
+      const [p, n] = items[i];
+      pos[i * 3] = p[0]; pos[i * 3 + 1] = p[1]; pos[i * 3 + 2] = p[2];
+      nor[i * 3] = n[0]; nor[i * 3 + 1] = n[1]; nor[i * 3 + 2] = n[2];
     }
-    for (const lane of [-0.72, -0.45, 0.45, 0.72]) {            // streamlines
-      const fr = rnd(); let prev = null;
-      for (let i = 0; i <= 26; i++) {
-        const x = -1.7 + (i / 26) * 3.4;
-        const y = lane + Math.exp(-x * x * 1.1) * 0.26 * Math.sign(lane);
-        const p = [x, y, (lane > 0.5 || lane < -0.5) ? 0.25 : -0.25];
-        if (prev) pushEdge(prev, p, fr);
-        prev = p;
-      }
+    const norBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, norBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, nor, gl.STATIC_DRAW);
+    return { pos, norBuf };
+  }
+
+  // rectangle face: origin o, edges e1/e2, fixed normal n
+  const quad = (o, e1, e2, n) => ({
+    A: Math.hypot(e1[0], e1[1], e1[2]) * Math.hypot(e2[0], e2[1], e2[2]),
+    fn: () => {
+      const u = rnd(), v = rnd();
+      return [[o[0] + e1[0] * u + e2[0] * v, o[1] + e1[1] * u + e2[1] * v, o[2] + e1[2] * u + e2[2] * v], n];
+    },
+  });
+
+  // axis-aligned box: center c, half-extents h → 6 face primitives
+  function boxPrims(c, h) {
+    const [cx, cy, cz] = c, [hx, hy, hz] = h;
+    return [
+      quad([cx - hx, cy + hy, cz - hz], [2 * hx, 0, 0], [0, 0, 2 * hz], [0, 1, 0]),
+      quad([cx - hx, cy - hy, cz - hz], [2 * hx, 0, 0], [0, 0, 2 * hz], [0, -1, 0]),
+      quad([cx - hx, cy - hy, cz + hz], [2 * hx, 0, 0], [0, 2 * hy, 0], [0, 0, 1]),
+      quad([cx - hx, cy - hy, cz - hz], [2 * hx, 0, 0], [0, 2 * hy, 0], [0, 0, -1]),
+      quad([cx + hx, cy - hy, cz - hz], [0, 0, 2 * hz], [0, 2 * hy, 0], [1, 0, 0]),
+      quad([cx - hx, cy - hy, cz - hz], [0, 0, 2 * hz], [0, 2 * hy, 0], [-1, 0, 0]),
+    ];
+  }
+
+  // upright cylinder: side + caps
+  function cylPrims(c, r, h, capTop = true, capBot = true) {
+    const [cx, cy, cz] = c;
+    const prims = [{
+      A: TAU * r * h,
+      fn: () => {
+        const a = rnd() * TAU, ca = Math.cos(a), sa = Math.sin(a);
+        return [[cx + ca * r, cy + (rnd() - 0.5) * h, cz + sa * r], [ca, 0, sa]];
+      },
+    }];
+    for (const [on, s] of [[capTop, 1], [capBot, -1]]) {
+      if (!on) continue;
+      prims.push({
+        A: Math.PI * r * r,
+        fn: () => {
+          const a = rnd() * TAU, rr = Math.sqrt(rnd()) * r;
+          return [[cx + Math.cos(a) * rr, cy + s * h / 2, cz + Math.sin(a) * rr], [0, s, 0]];
+        },
+      });
     }
-    endMesh(m);
-  })();
+    return prims;
+  }
 
-  /* — 1 · penny hockey board — */
-  (() => {
-    const m = beginMesh();
-    const W = 1.3, H = 0.8, WALL = 0.2;
-    const NX = 8, NY = 5;
-    for (let i = 0; i < NX; i++) {                               // playing surface
-      for (let j = 0; j < NY; j++) {
-        const x0 = -W + (i / NX) * 2 * W, x1 = -W + ((i + 1) / NX) * 2 * W;
-        const y0 = -H + (j / NY) * 2 * H, y1 = -H + ((j + 1) / NY) * 2 * H;
-        pushQuad([x0, y0, 0], [x1, y0, 0], [x1, y1, 0], [x0, y1, 0]);
-      }
-    }
-    const wall = (ax, ay, bx, by) => {                           // perimeter walls
-      for (let i = 0; i < 8; i++) {
-        const t0 = i / 8, t1 = (i + 1) / 8;
-        const p0 = [ax + (bx - ax) * t0, ay + (by - ay) * t0];
-        const p1 = [ax + (bx - ax) * t1, ay + (by - ay) * t1];
-        pushQuad([p0[0], p0[1], 0], [p1[0], p1[1], 0], [p1[0], p1[1], WALL], [p0[0], p0[1], WALL]);
-      }
-    };
-    wall(-W, -H, W, -H); wall(W, -H, W, H); wall(W, H, -W, H); wall(-W, H, -W, -H);
-    cylinder(0.5, 0.16, 0, 0.09, 0.26, 12);                      // the penny
-    const frC = rnd();                                           // center line
-    for (let i = 0; i < 8; i++) {
-      pushEdge([0, -H + (i / 8) * 2 * H, 0.01], [0, -H + ((i + 0.7) / 8) * 2 * H, 0.01], frC);
-    }
-    endMesh(m);
-  })();
-
-  /* — 2 · 2×4 Lego brick — */
-  (() => {
-    const m = beginMesh();
-    const L = 1.1, Hh = 0.36, Wd = 0.55;
-    const gridFace = (o, du, dv, nu, nv) => {                    // o + u*du + v*dv
-      for (let i = 0; i < nu; i++) {
-        for (let j = 0; j < nv; j++) {
-          const p = (u, v) => [
-            o[0] + du[0] * u + dv[0] * v,
-            o[1] + du[1] * u + dv[1] * v,
-            o[2] + du[2] * u + dv[2] * v,
-          ];
-          pushQuad(p(i / nu, j / nv), p((i + 1) / nu, j / nv), p((i + 1) / nu, (j + 1) / nv), p(i / nu, (j + 1) / nv));
-        }
-      }
-    };
-    gridFace([-L, Hh, -Wd], [2 * L, 0, 0], [0, 0, 2 * Wd], 8, 4);     // top
-    gridFace([-L, -Hh, -Wd], [0, 0, 2 * Wd], [2 * L, 0, 0], 4, 8);    // bottom
-    gridFace([-L, -Hh, Wd], [2 * L, 0, 0], [0, 2 * Hh, 0], 8, 2);     // front
-    gridFace([-L, -Hh, -Wd], [0, 2 * Hh, 0], [2 * L, 0, 0], 2, 8);    // back
-    gridFace([L, -Hh, -Wd], [0, 2 * Hh, 0], [0, 0, 2 * Wd], 2, 2);    // +x end
-    gridFace([-L, -Hh, -Wd], [0, 0, 2 * Wd], [0, 2 * Hh, 0], 2, 2);   // -x end
-    for (const sx of [-0.825, -0.275, 0.275, 0.825]) {                // studs (axis y)
-      for (const sz of [-0.275, 0.275]) {
-        let prev = null;
-        for (let i = 0; i <= 8; i++) {
-          const th = (i / 8) * TAU;
-          const p = [sx + Math.cos(th) * 0.17, sz + Math.sin(th) * 0.17];
-          if (prev) {
-            pushQuad([prev[0], Hh, prev[1]], [p[0], Hh, p[1]], [p[0], Hh + 0.17, p[1]], [prev[0], Hh + 0.17, prev[1]]);
-            pushTri([sx, Hh + 0.17, sz], [prev[0], Hh + 0.17, prev[1]], [p[0], Hh + 0.17, p[1]]);
-          }
-          prev = p;
-        }
-      }
-    }
-    endMesh(m);
-  })();
-
-  /* — 3 · EG monogram, tessellated from a 2D canvas sample — */
-  (() => {
-    const m = beginMesh();
-    let inside = null;
-    try {
-      const c = document.createElement('canvas');
-      c.width = 320; c.height = 160;
-      const x2 = c.getContext('2d', { willReadFrequently: true });
-      x2.fillStyle = '#fff';
-      x2.font = '900 124px "Arial Black", Arial, sans-serif';
-      x2.textAlign = 'center'; x2.textBaseline = 'middle';
-      x2.fillText('EG', 160, 86);
-      const d = x2.getImageData(0, 0, 320, 160).data;
-      inside = (x, y) => {   // world coords → glyph alpha
-        const px = Math.round((x / 3.1 + 0.5) * 320);
-        const py = Math.round((0.5 - y / 1.55) * 160);
-        if (px < 0 || px >= 320 || py < 0 || py >= 160) return false;
-        return d[(py * 320 + px) * 4 + 3] > 120;
-      };
-    } catch (e) { inside = null; }
-    if (inside) {
-      const COLS = 40, ROWS = 20, X0 = -1.55, Y0 = -0.78, CW = 3.1 / COLS, CH = 1.56 / ROWS;
-      const vert = [];                                            // jittered grid, stable per vertex
-      for (let j = 0; j <= ROWS; j++) {
-        for (let i = 0; i <= COLS; i++) {
-          vert.push([
-            X0 + i * CW + (rnd() - 0.5) * CW * 0.45,
-            Y0 + j * CH + (rnd() - 0.5) * CH * 0.45,
-            (rnd() - 0.5) * 0.05,
-          ]);
-        }
-      }
-      const V = (i, j) => vert[j * (COLS + 1) + i];
-      for (let j = 0; j < ROWS; j++) {
-        for (let i = 0; i < COLS; i++) {
-          const cx = X0 + (i + 0.5) * CW, cy = Y0 + (j + 0.5) * CH;
-          if (!inside(cx, cy)) continue;
-          pushTri(V(i, j), V(i + 1, j), V(i + 1, j + 1));
-          pushTri(V(i, j), V(i + 1, j + 1), V(i, j + 1));
-        }
-      }
-    } else {
-      cylinder(0, 0, -0.1, 0.1, 1.0, 24);                        // fallback ring
-    }
-    endMesh(m);
-  })();
-
-  /* ══════════════ SHADERS ══════════════ */
-  const FLUID_VS = `
-  precision mediump float;
-  attribute vec2 aClip;
-  varying vec2 vUv;
-  void main() { vUv = aClip; gl_Position = vec4(aClip, 0.0, 1.0); }`;
-
-  const FLUID_FS = `
-  precision mediump float;
-  uniform float uTime, uAspect, uDim, uBoot, uMorph, uShiftX;
-  uniform vec2 uMouseN;
-  uniform vec3 uColA, uColB;
-  varying vec2 vUv;
-  void main() {
-    /* liquid glass: light refracting through a slow water surface.
-       Pattern scale, drift and color all follow scroll (uMorph).
-       The -250 offset keeps p away from the 1/length singularity. */
-    vec2 uv01 = vec2(vUv.x * uAspect, vUv.y) * 0.5 + 0.5;
-    uv01.x -= uShiftX * 0.06;
-    float scale = 0.85 + uMorph * 0.16;
-    vec2 p = mod(uv01 * 6.28318 * scale, 6.28318) - 250.0;
-    vec2 i = p;
-    float c = 1.0;
-    const float inten = 0.005;
-    float t0 = uTime * 0.32 + 23.0 + uMorph * 4.0;
-    for (int n = 0; n < 4; n++) {
-      float t = t0 * (1.0 - 3.5 / float(n + 1));
-      i = p + vec2(cos(t - i.x) + sin(t + i.y), sin(t - i.y) + cos(t + i.x));
-      c += 1.0 / length(vec2(p.x / (sin(i.x + t) / inten), p.y / (cos(i.y + t) / inten)));
-    }
-    c /= 4.0;
-    c = 1.17 - pow(c, 1.4);
-    float caustic = clamp(pow(abs(c), 8.0), 0.0, 1.0);   /* sharp glass lines */
-    float body = clamp(pow(abs(c), 3.0), 0.0, 1.0) * 0.12;  /* watery interior */
-    vec2 uvc = vec2(vUv.x * uAspect, vUv.y);
-    vec2 muv = vec2(uMouseN.x * uAspect, uMouseN.y);
-    float glow = exp(-dot(uvc - muv, uvc - muv) * 1.1);
-    vec3 col = mix(uColA, uColB, clamp(caustic * 0.9, 0.0, 1.0));
-    col = col * (caustic * (0.38 + glow * 0.5) + body);
-    col *= uDim * uBoot;
-    gl_FragColor = vec4(col, 1.0);
-  }`;
-
-  const MESH_TRANSFORM = `
-  precision mediump float;
-  uniform float uTime, uYaw, uPitch;
-  uniform vec2 uMouse;
-  uniform mat4 uProj;
-  vec3 spinP(vec3 p) {
-    float ang = sin(uTime * 0.24) * 0.16 + uYaw;
-    float c = cos(ang), s = sin(ang);
-    p = vec3(p.x * c + p.z * s, p.y, -p.x * s + p.z * c);
-    float tx = 0.22 + uPitch;
-    float ct = cos(tx), st = sin(tx);
-    return vec3(p.x, p.y * ct - p.z * st, p.y * st + p.z * ct);
-  }`;
-
-  const FILL_VS = MESH_TRANSFORM + `
-  attribute vec3 aPos; attribute vec3 aNorm; attribute float aRand;
-  varying float vShade, vGlow, vRand;
-  void main() {
-    vec3 p = spinP(aPos);
-    vec3 n = normalize(spinP(aNorm));
-    vec3 mv = p + vec3(0.0, 0.0, -3.05);
-    float dist = length(mv.xy - uMouse);
-    vGlow = exp(-dist * dist * 2.6);
-    vec3 L = normalize(vec3(cos(uTime * 0.5), 0.65, sin(uTime * 0.5) + 0.7));
-    vShade = 0.3 + 0.7 * max(dot(n, L), 0.0);
-    vRand = aRand;
-    gl_Position = uProj * vec4(mv, 1.0);
-  }`;
-
-  const FILL_FS = `
-  precision mediump float;
-  uniform vec3 uCol; uniform float uMix, uTime;
-  varying float vShade, vGlow, vRand;
-  void main() {
-    float shimmer = 0.5 + 0.5 * sin(uTime * 1.7 + vRand * 40.0);
-    float a = uMix * (0.045 + 0.085 * vShade * shimmer + 0.2 * vGlow);
-    vec3 col = uCol * (0.5 + 0.5 * vShade) + vec3(0.9) * vGlow * 0.35;
-    gl_FragColor = vec4(col, a);
-  }`;
-
-  const LINE_VS = MESH_TRANSFORM + `
-  attribute vec3 aPos; attribute float aRand;
-  varying float vGlow, vRand;
-  void main() {
-    vec3 p = spinP(aPos);
-    vec3 mv = p + vec3(0.0, 0.0, -3.05);
-    float dist = length(mv.xy - uMouse);
-    vGlow = exp(-dist * dist * 2.6);
-    vRand = aRand;
-    gl_Position = uProj * vec4(mv, 1.0);
-  }`;
-
-  const LINE_FS = `
-  precision mediump float;
-  uniform vec3 uCol; uniform float uMix, uTime;
-  varying float vGlow, vRand;
-  void main() {
-    float shimmer = 0.5 + 0.5 * sin(uTime * 2.1 + vRand * 40.0);
-    float a = uMix * (0.16 + 0.2 * shimmer + 0.5 * vGlow);
-    vec3 col = mix(uCol, vec3(1.0), vGlow * 0.55 + 0.12);
-    gl_FragColor = vec4(col, a);
-  }`;
-
-  /* ══════════════ GL PLUMBING ══════════════ */
-  const compile = (type, src) => {
-    const sh = gl.createShader(type);
-    gl.shaderSource(sh, src);
-    gl.compileShader(sh);
-    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
-      console.error('EG/gl shader:', gl.getShaderInfoLog(sh));
-      return null;
-    }
-    return sh;
-  };
-  const program = (vsSrc, fsSrc, uniforms, attrs) => {
-    const vs = compile(gl.VERTEX_SHADER, vsSrc);
-    const fs = compile(gl.FRAGMENT_SHADER, fsSrc);
-    if (!vs || !fs) return null;
-    const p = gl.createProgram();
-    gl.attachShader(p, vs);
-    gl.attachShader(p, fs);
-    gl.linkProgram(p);
-    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
-      console.error('EG/gl link:', gl.getProgramInfoLog(p));
-      return null;
-    }
-    const out = { prog: p, u: {}, a: {} };
-    uniforms.forEach((n) => { out.u[n] = gl.getUniformLocation(p, n); });
-    attrs.forEach((n) => { out.a[n] = gl.getAttribLocation(p, n); });
-    return out;
-  };
-
-  const FLUID = program(FLUID_VS, FLUID_FS,
-    ['uTime', 'uAspect', 'uDim', 'uBoot', 'uMorph', 'uShiftX', 'uMouseN', 'uColA', 'uColB'], ['aClip']);
-  const FILL = program(FILL_VS, FILL_FS,
-    ['uTime', 'uYaw', 'uPitch', 'uMouse', 'uProj', 'uCol', 'uMix'], ['aPos', 'aNorm', 'aRand']);
-  const LINE = program(LINE_VS, LINE_FS,
-    ['uTime', 'uYaw', 'uPitch', 'uMouse', 'uProj', 'uCol', 'uMix'], ['aPos', 'aRand']);
-  if (!FLUID || !FILL || !LINE) { document.documentElement.classList.add('no-gl'); return; }
-
-  const makeBuf = (data) => {
-    const b = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, b);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STATIC_DRAW);
-    return b;
-  };
-  const quadBuf = makeBuf([-1, -1, 3, -1, -1, 3]);
-  const fillBuf = makeBuf(fillVerts);
-  const lineBuf = makeBuf(lineVerts);
-
-  gl.disable(gl.DEPTH_TEST);
-  gl.enable(gl.BLEND);
-  gl.clearColor(0, 0, 0, 0);
-
-  /* projection + resize */
-  const FOV = 50 * Math.PI / 180, NEAR = 0.1, FAR = 20;
-  let aspect = 1, halfH = Math.tan(FOV / 2) * 3.05;
-  const proj = new Float32Array(16);
-  const resize = () => {
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-    const w = Math.round(canvas.clientWidth * dpr);
-    const h = Math.round(canvas.clientHeight * dpr);
-    if (canvas.width !== w || canvas.height !== h) {
-      canvas.width = w; canvas.height = h;
-      gl.viewport(0, 0, w, h);
-    }
-    aspect = w / h;
-    const f = 1 / Math.tan(FOV / 2);
-    proj.set([
-      f / aspect, 0, 0, 0,
-      0, f, 0, 0,
-      0, 0, (FAR + NEAR) / (NEAR - FAR), -1,
-      0, 0, (2 * FAR * NEAR) / (NEAR - FAR), 0,
+  /* ── 0 · gear — the maker mark; teeth, faces, hub bore ─────────────── */
+  function shapeGear() {
+    const R0 = 0.74, T = 0.17, HOLE = 0.26, HH = 0.13, TEETH = 10;
+    const Rt = (a) => R0 + T * Math.max(-1, Math.min(1, Math.sin(a * TEETH) * 2.6));
+    return makeShape([
+      { // toothed rim
+        A: TAU * (R0 + T / 2) * (HH * 2) * 1.4,
+        fn: () => {
+          const a = rnd() * TAU, r = Rt(a);
+          return [[Math.cos(a) * r, (rnd() - 0.5) * 2 * HH, Math.sin(a) * r], [Math.cos(a), 0, Math.sin(a)]];
+        },
+      },
+      ...[1, -1].map((s) => ({ // faces
+        A: Math.PI * ((R0 + T / 2) ** 2 - HOLE ** 2),
+        fn: () => {
+          const a = rnd() * TAU;
+          const r = Math.sqrt(HOLE * HOLE + rnd() * (Rt(a) ** 2 - HOLE * HOLE));
+          return [[Math.cos(a) * r, s * HH, Math.sin(a) * r], [0, s, 0]];
+        },
+      })),
+      { // hub bore
+        A: TAU * HOLE * HH * 2,
+        fn: () => {
+          const a = rnd() * TAU;
+          return [[Math.cos(a) * HOLE, (rnd() - 0.5) * 2 * HH, Math.sin(a) * HOLE], [-Math.cos(a), 0, -Math.sin(a)]];
+        },
+      },
     ]);
-  };
-  resize();
-  window.addEventListener('resize', resize);
+  }
 
-  /* ══════════════ STATE + API (unchanged contract) ══════════════ */
-  const state = {
-    morph: 0, scrollMorph: 0,
-    override: null, overCurrent: 5, overMix: 0,
-    dim: 1, dimTarget: 1, shiftX: 0, shiftXTarget: 0,
-    boot: 0, bootTarget: 0,
-    mouse: [0, -10], mouseTarget: [0, -10],
-    mouseN: [0, -2], mouseNTarget: [0, -2],
-    colA: [0.384, 0.851, 1.0], colB: [0.384, 0.851, 1.0],
-    colATarget: [0.384, 0.851, 1.0], colBTarget: [0.384, 0.851, 1.0],
+  /* ── 1 · arduino — slab, MCU chip, USB, two pin headers ────────────── */
+  function shapeArduino() {
+    const prims = [
+      ...boxPrims([0, 0, 0], [0.80, 0.035, 0.55]),          // pcb
+      ...boxPrims([0.12, 0.085, 0.02], [0.17, 0.05, 0.17]), // mcu
+      ...boxPrims([-0.70, 0.10, -0.18], [0.13, 0.062, 0.12]), // usb
+      ...boxPrims([0.52, 0.085, 0.30], [0.05, 0.05, 0.05]), // capacitor
+      ...boxPrims([0.52, 0.085, 0.12], [0.05, 0.05, 0.05]),
+    ];
+    for (const zr of [0.47, -0.47]) prims.push({ // pin headers
+      A: 0.5,
+      fn: () => {
+        const k = Math.floor(rnd() * 16);
+        return [[-0.55 + k * 0.073 + (rnd() - 0.5) * 0.02,
+          0.035 + rnd() * 0.11, zr + (rnd() - 0.5) * 0.04], [0, 1, 0]];
+      },
+    });
+    return makeShape(prims);
+  }
+
+  /* ── 2 · wing — tapered, swept NACA 0012 ───────────────────────────── */
+  function shapeWing() {
+    const NACA = (x) => 0.6 * (0.2969 * Math.sqrt(Math.max(x, 0)) - 0.126 * x
+      - 0.3516 * x * x + 0.2843 * x ** 3 - 0.1015 * x ** 4);
+    const surf = (side) => ({
+      A: 2.2,
+      fn: () => {
+        const s = rnd() * 2 - 1, xc = rnd();
+        const chord = 0.92 * (1 - 0.3 * Math.abs(s));
+        const sweep = 0.24 * Math.abs(s);
+        const slope = (NACA(Math.min(xc + 0.01, 1)) - NACA(Math.max(xc - 0.01, 0))) / 0.02;
+        const nl = Math.hypot(slope, 1);
+        return [
+          [s * 1.16, side * NACA(xc) * chord, (xc - 0.42) * chord + sweep],
+          [0, side / nl, -side * slope / nl],
+        ];
+      },
+    });
+    return makeShape([surf(1), surf(-1)]);
+  }
+
+  /* ── 3 · penny hockey board — deck, walls, goal gaps, penny ────────── */
+  function shapeBoard() {
+    const prims = [
+      ...boxPrims([0, -0.01, 0], [1.0, 0.05, 0.68]),                    // deck
+      ...boxPrims([0, 0.12, -0.645], [1.0, 0.08, 0.035]),               // long walls
+      ...boxPrims([0, 0.12, 0.645], [1.0, 0.08, 0.035]),
+      ...boxPrims([-0.965, 0.12, -0.45], [0.035, 0.08, 0.19]),          // short walls
+      ...boxPrims([-0.965, 0.12, 0.45], [0.035, 0.08, 0.19]),           //  (goal gaps between)
+      ...boxPrims([0.965, 0.12, -0.45], [0.035, 0.08, 0.19]),
+      ...boxPrims([0.965, 0.12, 0.45], [0.035, 0.08, 0.19]),
+      ...boxPrims([0, 0.045, 0], [0.012, 0.006, 0.6]),                  // center line
+      ...cylPrims([0.34, 0.06, 0.17], 0.115, 0.04, true, false),        // the penny
+    ];
+    return makeShape(prims);
+  }
+
+  /* ── 4 · lego brick — 2×4 with 8 studs ─────────────────────────────── */
+  function shapeBrick() {
+    const prims = [...boxPrims([0, 0.14, 0], [1.0, 0.28, 0.5])];
+    for (const x of [-0.75, -0.25, 0.25, 0.75]) for (const z of [-0.25, 0.25]) {
+      prims.push(...cylPrims([x, 0.49, z], 0.155, 0.14, true, false));
+    }
+    return makeShape(prims);
+  }
+
+  /* ── 5 · globe — latitude + longitude rings (the web) ──────────────── */
+  function shapeGlobe() {
+    const R = 0.88, prims = [];
+    for (let k = -4; k <= 4; k++) {
+      const ph = (k / 5) * (Math.PI / 2), r = R * Math.cos(ph), y = R * Math.sin(ph);
+      prims.push({
+        A: TAU * r,
+        fn: () => {
+          const a = rnd() * TAU, j = () => (rnd() - 0.5) * 0.018;
+          const p = [Math.cos(a) * r + j(), y + j(), Math.sin(a) * r + j()];
+          const l = Math.hypot(p[0], p[1], p[2]) || 1;
+          return [p, [p[0] / l, p[1] / l, p[2] / l]];
+        },
+      });
+    }
+    for (let m = 0; m < 8; m++) {
+      const am = (m / 8) * Math.PI, ca = Math.cos(am), sa = Math.sin(am);
+      prims.push({
+        A: TAU * R,
+        fn: () => {
+          const t = rnd() * TAU, j = () => (rnd() - 0.5) * 0.018;
+          const x = Math.cos(t) * R, y = Math.sin(t) * R;
+          const p = [x * ca + j(), y + j(), x * sa + j()];
+          const l = Math.hypot(p[0], p[1], p[2]) || 1;
+          return [p, [p[0] / l, p[1] / l, p[2] / l]];
+        },
+      });
+    }
+    return makeShape(prims);
+  }
+
+  /* ── 6 · padlock — body + shackle, for the locked vault ────────────── */
+  function shapePadlock() {
+    const prims = [...boxPrims([0, -0.30, 0], [0.50, 0.42, 0.17])];
+    const R = 0.30, TUBE = 0.07, C = [0, 0.12, 0];
+    prims.push({ // shackle — torus arc through the top
+      A: Math.PI * R * TAU * TUBE * 2,
+      fn: () => {
+        const th = -0.5 + rnd() * (Math.PI + 1.0);  // legs reach into the body
+        const ph = rnd() * TAU;
+        const ring = [Math.cos(th), Math.sin(th), 0];
+        const p = [
+          C[0] + ring[0] * (R + TUBE * Math.cos(ph)),
+          C[1] + ring[1] * (R + TUBE * Math.cos(ph)),
+          C[2] + TUBE * Math.sin(ph),
+        ];
+        return [p, [Math.cos(ph) * ring[0], Math.cos(ph) * ring[1], Math.sin(ph)]];
+      },
+    });
+    return makeShape(prims);
+  }
+
+  const SHAPES = [
+    shapeGear(), shapeArduino(), shapeWing(),
+    shapeBoard(), shapeBrick(), shapeGlobe(), shapePadlock(),
+  ];
+  // presentation pitch per shape — how far it tips toward the camera
+  const PITCH = [0.52, 0.55, 0.40, 0.62, 0.50, 0.16, 0.10];
+  const SECTION_SHAPE = [0, 1, 2, 6, 0];          // per scroll section
+  const OVERRIDE_SHAPE = { 5: 2, 6: 3, 7: 4, 8: 5 }; // per hovered project
+
+  /* ══════════════ SIMULATION STATE ═════════════════════════════════════ */
+
+  const P = new Float32Array(N * 3);   // positions
+  const V = new Float32Array(N * 3);   // velocities
+  const STIFF = new Float32Array(N);   // per-particle spring stiffness
+  const OUT = new Float32Array(N * 4); // upload: xyz + glow
+
+  for (let i = 0; i < N; i++) {
+    STIFF[i] = 11 + rnd() * 9;
+    // spawn far out on a sphere shell, with tangential velocity — the
+    // springs will pull the swarm into a spiral assembly on boot
+    const a = rnd() * TAU, c = rnd() * 2 - 1, s = Math.sqrt(1 - c * c);
+    const r = 2.4 + rnd() * 1.2;
+    P[i * 3] = Math.cos(a) * s * r;
+    P[i * 3 + 1] = c * r;
+    P[i * 3 + 2] = Math.sin(a) * s * r;
+    V[i * 3] = -P[i * 3 + 2] * 0.9;
+    V[i * 3 + 1] = (rnd() - 0.5) * 0.6;
+    V[i * 3 + 2] = P[i * 3] * 0.9;
+  }
+
+  const posBuf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, posBuf);
+  gl.bufferData(gl.ARRAY_BUFFER, OUT, gl.DYNAMIC_DRAW);
+
+  /* ══════════════ SHADERS ══════════════════════════════════════════════ */
+
+  const BG_VS = `
+  precision mediump float;
+  attribute vec2 aPos;
+  varying vec2 vUv;
+  void main() { vUv = aPos; gl_Position = vec4(aPos, 0.0, 1.0); }`;
+
+  // deep field with a luminous halo where the swarm lives
+  const BG_FS = `
+  precision mediump float;
+  uniform float uAspect, uBoot, uDim, uShiftX;
+  uniform vec3 uColA;
+  varying vec2 vUv;
+  void main() {
+    vec2 p = vec2(vUv.x * uAspect, vUv.y);
+    float r = length(p * vec2(0.72, 1.0));
+    vec3 col = vec3(0.016, 0.020, 0.028) * (1.1 - 0.4 * r);
+    vec2 hc = vec2(uShiftX * 0.55, -0.05);
+    col += uColA * exp(-dot(p - hc, p - hc) * 1.3) * 0.085 * uDim;
+    float n = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
+    col += (n - 0.5) * 0.012;
+    gl_FragColor = vec4(col * uBoot, 1.0);
+  }`;
+
+  const PT_VS = `
+  precision mediump float;
+  attribute vec4 aPos;    // xyz + glow
+  attribute vec3 aNor;
+  uniform float uRotY, uRotX, uScale, uShiftX, uAspect, uSize;
+  varying vec3 vNor;
+  varying float vGlow;
+  void main() {
+    float cy = cos(uRotY), sy = sin(uRotY), cx = cos(uRotX), sx = sin(uRotX);
+    mat3 R = mat3(1.,0.,0., 0.,cx,sx, 0.,-sx,cx)
+           * mat3(cy,0.,-sy, 0.,1.,0., sy,0.,cy);
+    vec3 pv = R * (aPos.xyz * uScale) + vec3(uShiftX, -0.05, -2.55);
+    vNor = R * aNor;
+    vGlow = aPos.w;
+    const float F = 2.3, zn = 0.5, zf = 12.0;
+    gl_Position = vec4(pv.x * F / uAspect, pv.y * F,
+      (-pv.z * (zf + zn) - 2.0 * zf * zn) / (zf - zn), -pv.z);
+    gl_PointSize = clamp(uSize / -pv.z, 1.0, 14.0);
+  }`;
+
+  // soft luminous sprites, lit by their surface normal; glow runs hot
+  const PT_FS = `
+  precision mediump float;
+  uniform vec3 uColA, uColB;
+  uniform float uDim, uBoot;
+  varying vec3 vNor;
+  varying float vGlow;
+  void main() {
+    vec2 q = gl_PointCoord * 2.0 - 1.0;
+    float d2 = dot(q, q);
+    if (d2 > 1.0) discard;
+    float soft = exp(-d2 * 2.4);
+    vec3 Nn = normalize(vNor);
+    float lit = 0.32 + 0.68 * max(dot(Nn, normalize(vec3(0.45, 0.75, 0.55))), 0.0);
+    vec3 col = mix(uColA * 0.5, mix(uColA, vec3(1.0), 0.42), lit);
+    col += uColB * vGlow;
+    gl_FragColor = vec4(col * soft * uDim * uBoot * 0.42, 1.0);
+  }`;
+
+  function compile(type, src) {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+    return s;
+  }
+  function program(vs, fs) {
+    const p = gl.createProgram();
+    gl.attachShader(p, compile(gl.VERTEX_SHADER, vs));
+    gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fs));
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+    const u = {};
+    const loc = (n) => (n in u ? u[n] : (u[n] = gl.getUniformLocation(p, n)));
+    return {
+      p,
+      f: (n, v) => { const l = loc(n); if (l) gl.uniform1f(l, v); },
+      v3: (n, a, b, c) => { const l = loc(n); if (l) gl.uniform3f(l, a, b, c); },
+      a: (n) => gl.getAttribLocation(p, n),
+    };
+  }
+
+  let PBG, PPT;
+  try { PBG = program(BG_VS, BG_FS); PPT = program(PT_VS, PT_FS); }
+  catch (e) {
+    document.documentElement.classList.add('no-gl');
+    console.warn('EGGL:', e);
+    return;
+  }
+
+  const quadBuf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+
+  /* ══════════════ STATE + PUBLIC API ═══════════════════════════════════ */
+
+  const hex = (h) => {
+    const n = parseInt(h.slice(1), 16);
+    return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
   };
-  const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
+
+  const S = {
+    booted: false, boot: 0, settle: 0,    // settle: 0→1 after a retarget
+    cur: 0, morph: 0, override: null,
+    dim: 1, dimC: 1, shiftX: 0, shiftXC: 0,
+    pitchC: PITCH[0],
+    mx: 0, my: 0, mxC: 0, myC: 0,
+    colA: hex('#62d9ff'), colB: hex('#e8f4ff'),
+    colAC: hex('#62d9ff'), colBC: hex('#e8f4ff'),
+    dolly: 1.3,
+  };
+
   window.EGGL = {
-    boot() { state.bootTarget = 1; },
-    setMorph(m) { state.scrollMorph = Math.max(0, Math.min(4, m)); },
-    setOverride(s) { state.override = s == null ? null : Math.max(5, Math.min(8, s)); },
-    setMouse(nx, ny) {
-      state.mouseTarget[0] = nx * halfH * aspect;
-      state.mouseTarget[1] = ny * halfH;
-      state.mouseNTarget[0] = nx;
-      state.mouseNTarget[1] = ny;
-    },
-    setComposition(dim, shiftX) {
-      state.dimTarget = dim;
-      state.shiftXTarget = shiftX;
-    },
-    setColors(a, b) { state.colATarget = hex(a); state.colBTarget = hex(b); },
+    boot() { S.booted = true; },
+    setMorph(m) { S.morph = Math.max(0, Math.min(4, m)); },
+    setOverride(s) { S.override = s == null ? null : (OVERRIDE_SHAPE[s] ?? null); },
+    setMouse(nx, ny) { S.mx = nx; S.my = ny; },
+    setComposition(dim, shiftX) { S.dim = dim; S.shiftX = shiftX; },
+    setColors(a, b) { S.colA = hex(a); S.colB = hex(b); },
   };
 
-  /* ══════════════ RENDER LOOP ══════════════ */
-  const lerp = (a, b, t) => a + (b - a) * t;
-  let raf = 0;
-  const frame = (t) => {
-    raf = requestAnimationFrame(frame);
-    const time = t * 0.001;
-    state.morph = lerp(state.morph, state.scrollMorph, 0.06);
+  let W = 1, H = 1;
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = canvas.clientWidth || innerWidth; H = canvas.clientHeight || innerHeight;
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    S.size = 8.6 * dpr;
+  }
+  resize();
+  addEventListener('resize', resize);
 
-    /* override state machine: dissolve, swap target, reform */
-    const want = state.override;
-    if (want != null && want !== state.overCurrent && state.overMix > 0.04) {
-      state.overMix = lerp(state.overMix, 0, 0.2);
-    } else if (want != null) {
-      state.overCurrent = want;
-      state.overMix = lerp(state.overMix, 1, 0.08);
-    } else {
-      state.overMix = lerp(state.overMix, 0, 0.07);
+  /* ══════════════ FRAME LOOP — simulate, then draw ═════════════════════ */
+
+  const lerp = (a, b, k) => a + (b - a) * k;
+  let last = performance.now();
+
+  function frame(now) {
+    requestAnimationFrame(frame);
+    if (document.hidden) { last = now; return; }
+    const dt = Math.min((now - last) / 1000, 0.033);
+    last = now;
+    const time = now / 1000;
+    const aspect = W / H || 1;
+
+    // which shape does the swarm want?
+    const want = S.override != null
+      ? S.override
+      : SECTION_SHAPE[Math.max(0, Math.min(4, Math.round(S.morph)))];
+    if (want !== S.cur) { S.cur = want; S.settle = 0; }
+    S.settle = Math.min(1, S.settle + dt * 0.7);
+
+    if (S.booted) {
+      S.boot = Math.min(1, S.boot + dt * 0.7);
+      S.dolly = lerp(S.dolly, 1.0, 0.022);
     }
-    const dimGoal = want != null ? 0.5 : state.dimTarget;   // fluid recedes under a held solid
-    state.dim = lerp(state.dim, dimGoal, 0.05);
-    state.shiftX = lerp(state.shiftX, want != null ? 0 : state.shiftXTarget, 0.05);
-    state.boot = lerp(state.boot, state.bootTarget, 0.03);
-    state.mouse[0] = lerp(state.mouse[0], state.mouseTarget[0], 0.12);
-    state.mouse[1] = lerp(state.mouse[1], state.mouseTarget[1], 0.12);
-    state.mouseN[0] = lerp(state.mouseN[0], state.mouseNTarget[0], 0.12);
-    state.mouseN[1] = lerp(state.mouseN[1], state.mouseNTarget[1], 0.12);
+
+    S.dimC = lerp(S.dimC, S.dim, 0.05);
+    S.shiftXC = lerp(S.shiftXC, S.shiftX, 0.05);
+    S.mxC = lerp(S.mxC, S.mx, 0.1);
+    S.myC = lerp(S.myC, S.my, 0.1);
+    S.pitchC = lerp(S.pitchC, PITCH[S.cur], 0.04);
     for (let i = 0; i < 3; i++) {
-      state.colA[i] = lerp(state.colA[i], state.colATarget[i], 0.04);
-      state.colB[i] = lerp(state.colB[i], state.colBTarget[i], 0.04);
+      S.colAC[i] = lerp(S.colAC[i], S.colA[i], 0.06);
+      S.colBC[i] = lerp(S.colBC[i], S.colB[i], 0.06);
     }
 
+    const rotY = time * 0.22 + S.mxC * 0.35;
+    const rotX = S.pitchC - S.myC * 0.22;
+    const scale = 0.78 * S.dolly;
+
+    // cursor → object space (undo shift, scale, then rotations)
+    let mvx = (S.mxC * aspect * 2.55) / 2.3 - S.shiftXC;
+    let mvy = (S.myC * 2.55) / 2.3 + 0.05;
+    let mvz = 0;
+    { // inverse pitch, then inverse yaw
+      const c = Math.cos(-rotX), s = Math.sin(-rotX);
+      const y2 = mvy * c - mvz * s, z2 = mvy * s + mvz * c;
+      mvy = y2; mvz = z2;
+      const cy = Math.cos(-rotY), sy = Math.sin(-rotY);
+      const x2 = mvx * cy + mvz * sy, z3 = -mvx * sy + mvz * cy;
+      mvx = x2 / scale; mvy /= scale; mvz = z3 / scale;
+    }
+
+    // ── spring simulation ──
+    const T = SHAPES[S.cur].pos;
+    const swirl = (1 - S.settle) * 3.2;          // arcs while in transit
+    const damp = 4.4, R2 = 0.20;                  // cursor radius² (~0.45)
+    if (S.booted) {
+      for (let i = 0; i < N; i++) {
+        const i3 = i * 3, i4 = i * 4;
+        const px = P[i3], py = P[i3 + 1], pz = P[i3 + 2];
+        const dx = T[i3] - px, dy = T[i3 + 1] - py, dz = T[i3 + 2] - pz;
+        const k = STIFF[i];
+        let ax = dx * k - V[i3] * damp - dz * swirl;
+        let ay = dy * k - V[i3 + 1] * damp;
+        let az = dz * k - V[i3 + 2] * damp + dx * swirl;
+        const cx = px - mvx, cy = py - mvy, cz = pz - mvz;
+        const cr2 = cx * cx + cy * cy + cz * cz;
+        let prox = 0;
+        if (cr2 < R2) {
+          prox = 1 - cr2 / R2;
+          const f = prox * 3.0;
+          ax += cx * f; ay += cy * f; az += cz * f;
+        }
+        const vx = V[i3] + ax * dt, vy = V[i3 + 1] + ay * dt, vz = V[i3 + 2] + az * dt;
+        V[i3] = vx; V[i3 + 1] = vy; V[i3 + 2] = vz;
+        OUT[i4] = P[i3] = px + vx * dt;
+        OUT[i4 + 1] = P[i3 + 1] = py + vy * dt;
+        OUT[i4 + 2] = P[i3 + 2] = pz + vz * dt;
+        const sp2 = vx * vx + vy * vy + vz * vz;
+        OUT[i4 + 3] = Math.min(1.4, sp2 * 0.55) + prox * 0.9;
+      }
+      gl.bindBuffer(gl.ARRAY_BUFFER, posBuf);
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, OUT);
+    }
+
+    // ── draw ──
+    gl.disable(gl.BLEND);
+    gl.clearColor(0.016, 0.02, 0.028, 1);
     gl.clear(gl.COLOR_BUFFER_BIT);
 
-    /* 1 — fluid background */
-    gl.useProgram(FLUID.prog);
-    gl.blendFunc(gl.ONE, gl.ONE);
-    gl.uniform1f(FLUID.u.uTime, time);
-    gl.uniform1f(FLUID.u.uAspect, aspect);
-    gl.uniform1f(FLUID.u.uDim, state.dim);
-    gl.uniform1f(FLUID.u.uBoot, state.boot);
-    gl.uniform1f(FLUID.u.uMorph, state.morph);
-    gl.uniform1f(FLUID.u.uShiftX, state.shiftX);
-    gl.uniform2f(FLUID.u.uMouseN, state.mouseN[0], state.mouseN[1]);
-    gl.uniform3fv(FLUID.u.uColA, state.colA);
-    gl.uniform3fv(FLUID.u.uColB, state.colB);
+    gl.useProgram(PBG.p);
+    PBG.f('uAspect', aspect); PBG.f('uBoot', Math.min(1, S.boot * 1.6));
+    PBG.f('uDim', S.dimC); PBG.f('uShiftX', S.shiftXC);
+    PBG.v3('uColA', S.colAC[0], S.colAC[1], S.colAC[2]);
     gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
-    gl.enableVertexAttribArray(FLUID.a.aClip);
-    gl.vertexAttribPointer(FLUID.a.aClip, 2, gl.FLOAT, false, 0, 0);
+    const aBg = PBG.a('aPos');
+    gl.enableVertexAttribArray(aBg);
+    gl.vertexAttribPointer(aBg, 2, gl.FLOAT, false, 0, 0);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
-    gl.disableVertexAttribArray(FLUID.a.aClip);
+    gl.disableVertexAttribArray(aBg);
 
-    /* 2 — tessellated solid, when held */
-    if (state.overMix > 0.01) {
-      const mesh = meshes[Math.round(state.overCurrent) - 5] || meshes[0];
-      const yaw = state.mouse[0] * 0.09;
-      const pitch = -state.mouse[1] * 0.07;
-      const mixv = state.overMix * state.boot;
-      gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
-
-      gl.useProgram(FILL.prog);
-      gl.uniform1f(FILL.u.uTime, time);
-      gl.uniform1f(FILL.u.uYaw, yaw);
-      gl.uniform1f(FILL.u.uPitch, pitch);
-      gl.uniform2f(FILL.u.uMouse, state.mouse[0], state.mouse[1]);
-      gl.uniformMatrix4fv(FILL.u.uProj, false, proj);
-      gl.uniform3fv(FILL.u.uCol, state.colA);
-      gl.uniform1f(FILL.u.uMix, mixv);
-      gl.bindBuffer(gl.ARRAY_BUFFER, fillBuf);
-      gl.enableVertexAttribArray(FILL.a.aPos);
-      gl.vertexAttribPointer(FILL.a.aPos, 3, gl.FLOAT, false, 28, 0);
-      gl.enableVertexAttribArray(FILL.a.aNorm);
-      gl.vertexAttribPointer(FILL.a.aNorm, 3, gl.FLOAT, false, 28, 12);
-      gl.enableVertexAttribArray(FILL.a.aRand);
-      gl.vertexAttribPointer(FILL.a.aRand, 1, gl.FLOAT, false, 28, 24);
-      gl.drawArrays(gl.TRIANGLES, mesh.f0, mesh.fn);
-      gl.disableVertexAttribArray(FILL.a.aPos);
-      gl.disableVertexAttribArray(FILL.a.aNorm);
-      gl.disableVertexAttribArray(FILL.a.aRand);
-
-      gl.useProgram(LINE.prog);
-      gl.uniform1f(LINE.u.uTime, time);
-      gl.uniform1f(LINE.u.uYaw, yaw);
-      gl.uniform1f(LINE.u.uPitch, pitch);
-      gl.uniform2f(LINE.u.uMouse, state.mouse[0], state.mouse[1]);
-      gl.uniformMatrix4fv(LINE.u.uProj, false, proj);
-      gl.uniform3fv(LINE.u.uCol, state.colA);
-      gl.uniform1f(LINE.u.uMix, mixv);
-      gl.bindBuffer(gl.ARRAY_BUFFER, lineBuf);
-      gl.enableVertexAttribArray(LINE.a.aPos);
-      gl.vertexAttribPointer(LINE.a.aPos, 3, gl.FLOAT, false, 16, 0);
-      gl.enableVertexAttribArray(LINE.a.aRand);
-      gl.vertexAttribPointer(LINE.a.aRand, 1, gl.FLOAT, false, 16, 12);
-      gl.drawArrays(gl.LINES, mesh.l0, mesh.ln);
-      gl.disableVertexAttribArray(LINE.a.aPos);
-      gl.disableVertexAttribArray(LINE.a.aRand);
+    if (S.booted && S.boot > 0.01) {
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.ONE, gl.ONE);               // additive — the swarm glows
+      gl.useProgram(PPT.p);
+      PPT.f('uRotY', rotY); PPT.f('uRotX', rotX);
+      PPT.f('uScale', scale); PPT.f('uShiftX', S.shiftXC * 0.55);
+      PPT.f('uAspect', aspect); PPT.f('uSize', S.size);
+      PPT.f('uDim', 0.35 + 0.65 * S.dimC); PPT.f('uBoot', S.boot);
+      PPT.v3('uColA', S.colAC[0], S.colAC[1], S.colAC[2]);
+      PPT.v3('uColB', S.colBC[0], S.colBC[1], S.colBC[2]);
+      const aP = PPT.a('aPos'), aN = PPT.a('aNor');
+      gl.bindBuffer(gl.ARRAY_BUFFER, posBuf);
+      gl.enableVertexAttribArray(aP);
+      gl.vertexAttribPointer(aP, 4, gl.FLOAT, false, 16, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, SHAPES[S.cur].norBuf);
+      gl.enableVertexAttribArray(aN);
+      gl.vertexAttribPointer(aN, 3, gl.FLOAT, false, 0, 0);
+      gl.drawArrays(gl.POINTS, 0, N);
+      gl.disableVertexAttribArray(aP);
+      gl.disableVertexAttribArray(aN);
     }
-  };
-  raf = requestAnimationFrame(frame);
-
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) cancelAnimationFrame(raf);
-    else raf = requestAnimationFrame(frame);
-  });
+  }
+  requestAnimationFrame(frame);
 })();

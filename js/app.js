@@ -25,7 +25,7 @@
   const ACCENTS = ['#62d9ff', '#7ae582', '#ffb454', '#b388ff', '#62d9ff'];
   const PSHAPE_ACCENT = { 5: '#62d9ff', 6: '#ffb454', 7: '#f0625d', 8: '#b388ff' };
   /* per-section field presence: full in hero/contact, receded behind copy */
-  const DIMS = [1, 0.3, 0.55, 0.3, 1];
+  const DIMS = [1, 0.55, 0.85, 0.6, 1];
   const SHIFTS = [0, 1.05, 0.9, -1.05, 0];
 
   /* ── age, computed from 2009-09-24 so it never goes stale ───────────── */
@@ -102,8 +102,12 @@
     pre.classList.add('done');
     document.body.classList.remove('loading');
     if (window.EGGL) window.EGGL.boot();
-    document.querySelectorAll('.s-hero [data-split]').forEach((el) => el.classList.add('in'));
-    document.querySelectorAll('.s-hero [data-reveal]').forEach((el) => el.classList.add('in'));
+    // the swarm assembles first; the name lands once it has taken shape
+    const heroDelay = reduced ? 0 : 650;
+    setTimeout(() => {
+      document.querySelectorAll('.s-hero [data-split]').forEach((el) => el.classList.add('in'));
+      document.querySelectorAll('.s-hero [data-reveal]').forEach((el) => el.classList.add('in'));
+    }, heroDelay);
     startCycles();
     openFromHash();
   };

@@ -5,12 +5,13 @@ Glenbrook South High School — rebuilt from scratch, version 3.
 
 **Live site:** https://ericgorokhovsky2009.github.io/
 
-The background is a **hand-written WebGL engine** with two layers: a liquid-glass
-field (water-caustic refraction in a fragment shader) that flows behind the page and
-changes pattern and color per section as you scroll, and four **tessellated 3D models
-built triangle by triangle in code** — hover a project and a wireframe airfoil,
-penny-hockey board, Lego brick, or EG monogram assembles with facets catching a
-moving light. No Three.js, no GSAP, no frameworks — every line is mine.
+Behind the page lives **one swarm of 26,000 particles, spring-simulated on the CPU
+every frame** in a hand-written WebGL engine. On load the swarm spirals in from deep
+space and assembles into a gear. Scroll or hover and every particle gets a new target
+and flies — into an Arduino board, an airfoil, the penny hockey board, a Lego brick, a
+globe, a padlock — **each particle glowing hotter the faster it moves**, cooling as the
+machine settles. All seven shapes are sampled procedurally in code, point by point.
+No Three.js, no GSAP, no frameworks — every line is mine.
 
 ## Sections
 
@@ -23,7 +24,7 @@ moving light. No Three.js, no GSAP, no frameworks — every line is mine.
 
 | Module | File | What it does |
 |--------|------|--------------|
-| Liquid-glass + tessellation engine | `js/gl.js` | Raw WebGL — caustic refraction shader + 4 hand-built wireframe meshes |
+| Particle-morph engine | `js/gl.js` | Raw WebGL — 26K-particle spring simulation, 7 procedural shapes, speed-driven glow |
 | Interaction layer | `js/app.js` | Inertia scroll, scramble text, split-char reveals, custom cursor, case-study router |
 | Design system | `css/style.css` | Dark instrument-panel theme, transform/opacity-only animation |
 
