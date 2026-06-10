@@ -109,9 +109,10 @@
     pre.classList.add('done');
     document.body.classList.remove('loading');
     if (window.EGGL) window.EGGL.boot();
-    // intro choreography: crystal splits ~0.55s, gear lock ~1.95s — the
-    // name lands just as the gear snaps into place
-    const heroDelay = reduced ? 0 : 1600;
+    // intro choreography: the P/I/D blocks transform for ~0.95s, then the
+    // streams swirl in and the gear locks at ~2.6s — the name lands as it
+    // snaps into place
+    const heroDelay = reduced ? 0 : 2200;
     setTimeout(() => {
       document.querySelectorAll('.s-hero [data-split]').forEach((el) => el.classList.add('in'));
       document.querySelectorAll('.s-hero [data-reveal]').forEach((el) => el.classList.add('in'));

@@ -16,11 +16,13 @@
 
    Intro choreography, all rendered live in-engine: while the counter
    runs, the swarm assembles a PID CONTROL-LOOP DIAGRAM — input line
-   splitting into P / I / D blocks that converge on a summing junction,
-   each branch in its own color. When the count completes the diagram
-   dissolves in character: P particles break away instantly, I particles
-   pool before committing, D particles zip ahead — and the streams swirl
-   into the gear, locking with a flash. Scroll retargets every particle
+   splitting into three PHYSICAL blocks labeled P / I / D that converge
+   on a summing junction, each block in its own color. When the count
+   completes, each block transforms the way its controller behaves:
+   P is pulled upward and bursts apart; I drips like a droplet, lowest
+   particles letting go first; D redraws itself as a response curve on a
+   little graph — then every stream swirls into the gear, locking with a
+   flash. Scroll retargets every particle
    and dips the swarm along a downward path between sections — it streams
    to its next station instead of morphing in place. Feature edges of
    every model carry concentrated, brighter particles so each machine
@@ -386,21 +388,29 @@
       }
       return pts;
     };
-    const Z = () => (rnd() - 0.5) * 0.05;
     const NORM = [0, 0, 1];
-    const seg = (a, b, w, br, g) => ({
+    const seg = (a, b, w, br, g, z0 = 0, zj = 0.05) => ({
       A: w,
       fn: () => {
         const t = rnd(), j = () => (rnd() - 0.5) * 0.012;
-        return [[a[0] + (b[0] - a[0]) * t + j(), a[1] + (b[1] - a[1]) * t + j(), Z()], NORM, br, g];
+        return [[a[0] + (b[0] - a[0]) * t + j(), a[1] + (b[1] - a[1]) * t + j(),
+          z0 + (rnd() - 0.5) * zj], NORM, br, g];
       },
     });
-    const sq = (cx, cy, h, w, br, g) => [
-      seg([cx - h, cy - h], [cx + h, cy - h], w / 4, br, g),
-      seg([cx + h, cy - h], [cx + h, cy + h], w / 4, br, g),
-      seg([cx + h, cy + h], [cx - h, cy + h], w / 4, br, g),
-      seg([cx - h, cy + h], [cx - h, cy - h], w / 4, br, g),
-    ];
+    // a PHYSICAL block — solid faces, thickness, a bright front outline
+    const block = (cx, cy, g) => {
+      const h = 0.27, d = 0.07;
+      return [
+        { A: 1.0, fn: () => [[cx + (rnd() * 2 - 1) * h, cy + (rnd() * 2 - 1) * h, d + (rnd() - 0.5) * 0.012], [0, 0, 1], 0.16, g] },
+        { A: 0.5, fn: () => [[cx + (rnd() * 2 - 1) * h, cy + (rnd() * 2 - 1) * h, -d + (rnd() - 0.5) * 0.012], [0, 0, -1], 0.12, g] },
+        { A: 0.35, fn: () => { const s = rnd() < 0.5 ? 1 : -1; return [[cx + (rnd() * 2 - 1) * h, cy + s * h, (rnd() * 2 - 1) * d], [0, s, 0], 0.3, g]; } },
+        { A: 0.35, fn: () => { const s = rnd() < 0.5 ? 1 : -1; return [[cx + s * h, cy + (rnd() * 2 - 1) * h, (rnd() * 2 - 1) * d], [s, 0, 0], 0.3, g]; } },
+        seg([cx - h, cy - h], [cx + h, cy - h], 0.25, 0.62, g, d, 0.012),
+        seg([cx + h, cy - h], [cx + h, cy + h], 0.25, 0.62, g, d, 0.012),
+        seg([cx + h, cy + h], [cx - h, cy + h], 0.25, 0.62, g, d, 0.012),
+        seg([cx - h, cy + h], [cx - h, cy - h], 0.25, 0.62, g, d, 0.012),
+      ];
+    };
     const letter = (ch, cx, cy, s, w, g) => {
       const pts = glyph(ch);
       return {
@@ -408,7 +418,7 @@
         fn: () => {
           const p = pts[Math.floor(rnd() * pts.length)];
           const j = () => (rnd() - 0.5) * 0.016;
-          return [[cx + p[0] * s + j(), cy + p[1] * s + j(), Z()], NORM, 0.45, g];
+          return [[cx + p[0] * s + j(), cy + p[1] * s + j(), 0.082 + j()], NORM, 0.5, g];
         },
       };
     };
@@ -416,7 +426,8 @@
       A: w,
       fn: () => {
         const a = rnd() * TAU, j = () => (rnd() - 0.5) * 0.012;
-        return [[cx + Math.cos(a) * r + j(), cy + Math.sin(a) * r + j(), Z()], NORM, br, 0];
+        return [[cx + Math.cos(a) * r + j(), cy + Math.sin(a) * r + j(),
+          (rnd() - 0.5) * 0.05], NORM, br, 0];
       },
     });
     const BY = [0.62, 0, -0.62];   // branch heights: P, I, D
@@ -426,11 +437,11 @@
     ];
     'PID'.split('').forEach((ch, bi) => {
       const y = BY[bi], g = bi + 1;
-      prims.push(seg([-1.02, y], [-0.62, y], 0.3, 0.5, g));   // into the block
-      prims.push(...sq(-0.34, y, 0.27, 1.4, 0.62, g));        // the block
+      prims.push(seg([-1.02, y], [-0.62, y], 0.3, 0.5, 0));   // into the block
+      prims.push(...block(-0.34, y, g));                      // the physical block
       prims.push(letter(ch, -0.34, y, 0.38, 2.6, g));         // the label
-      prims.push(seg([-0.06, y], [0.5, y], 0.3, 0.5, g));     // out of the block
-      prims.push(seg([0.5, y], [0.84, 0], 0.3, 0.5, g));      // converge
+      prims.push(seg([-0.06, y], [0.5, y], 0.3, 0.5, 0));     // out of the block
+      prims.push(seg([0.5, y], [0.84, 0], 0.3, 0.5, 0));      // converge
     });
     prims.push(ring(1.02, 0, 0.17, 0.9, 0.65));               // summing junction
     prims.push(seg([1.2, 0], [1.5, 0], 0.4, 0.6, 0));         // output
@@ -439,10 +450,32 @@
   const grpBuf = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, grpBuf);
   gl.bufferData(gl.ARRAY_BUFFER, DIAGRAM.grp, gl.STATIC_DRAW);
+
+  // intermediate targets for the dissolve beat: same as the diagram,
+  // except D-block particles redraw themselves as a response curve on a
+  // little graph — axes and all — before joining the swarm
+  const DISSOLVE = DIAGRAM.pos.slice();
+  for (let i = 0; i < N; i++) {
+    if (DIAGRAM.grp[i] !== 3) continue;
+    const i3 = i * 3, j = () => (rnd() - 0.5) * 0.016;
+    const r = rnd();
+    if (r < 0.12) {        // x axis
+      DISSOLVE[i3] = -0.25 + rnd() * 1.65; DISSOLVE[i3 + 1] = -0.78;
+    } else if (r < 0.22) { // y axis
+      DISSOLVE[i3] = -0.25; DISSOLVE[i3 + 1] = -0.78 + rnd() * 1.05;
+    } else {               // the derivative response curve
+      const t = rnd();
+      DISSOLVE[i3] = -0.25 + t * 1.65;
+      DISSOLVE[i3 + 1] = -0.78 + 0.95 * (1 - Math.exp(-3.4 * t));
+    }
+    DISSOLVE[i3] += j(); DISSOLVE[i3 + 1] += j();
+    DISSOLVE[i3 + 2] = j() * 2;
+  }
   // presentation pitch per shape — how far it tips toward the camera
   const PITCH = [0.52, 0.55, 0.40, 0.62, 0.50, 0.16, 0.10];
   const SECTION_SHAPE = [0, 1, 2, 6, 0];          // per scroll section
   const OVERRIDE_SHAPE = { 5: 2, 6: 3, 7: 4, 8: 5 }; // per hovered project
+  const INTRO_A = 0.95;                           // beat 1 length: the transformations
 
   /* ══════════════ SIMULATION STATE ═════════════════════════════════════ */
 
@@ -645,10 +678,18 @@
       swirl = 0; dollyGoal = 0.85; bootGoal = 0.8; pitchGoal = 0;
     } else if (S.mode === 'intro') {
       S.introT += dt; bootGoal = 1;
-      T = SHAPES[0].pos; norBuf = SHAPES[0].norBuf; pitchGoal = PITCH[0];
-      swirl = Math.max(0, 3.2 * (1 - S.introT / 1.5));
-      dollyGoal = 1.0;
-      if (S.introT >= 1.9) {            // lock-in — flash, hand over to scroll
+      if (S.introT < INTRO_A) {
+        // beat 1 — the three objects transform where they stand:
+        // P rises and bursts, I drips, D redraws itself as a graph
+        T = DISSOLVE; norBuf = DIAGRAM.norBuf;
+        swirl = 0; dollyGoal = 0.85; pitchGoal = 0;
+      } else {
+        // beat 2 — every stream swirls into the gear
+        T = SHAPES[0].pos; norBuf = SHAPES[0].norBuf; pitchGoal = PITCH[0];
+        swirl = Math.max(0, 3.2 * (1 - (S.introT - INTRO_A) / 1.6));
+        dollyGoal = 1.0;
+      }
+      if (S.introT >= 2.6) {            // lock-in — flash, hand over to scroll
         S.mode = 'run'; S.flash = 1; S.cur = 0; S.settle = 0.5;
       }
     } else {
@@ -681,13 +722,14 @@
     }
 
     // the diagram holds face-on with a gentle sway; spin starts at zero
-    // the moment it dissolves, so there's no jump
-    if (S.mode !== 'pre') S.spin += dt * 0.22;
-    const rotY = (S.mode === 'pre' ? Math.sin(time * 0.5) * 0.05 : S.spin) + S.mxC * 0.35;
+    // the moment the streams leave, so there's no jump
+    const holding = S.mode === 'pre' || (S.mode === 'intro' && S.introT < INTRO_A);
+    if (!holding) S.spin += dt * 0.22;
+    const rotY = (holding ? Math.sin(time * 0.5) * 0.05 : S.spin) + S.mxC * 0.35;
     const rotX = S.pitchC - S.myC * 0.22;
     const scale = 0.78 * S.dolly;
     const pid = S.mode === 'pre' ? 1
-      : S.mode === 'intro' ? Math.max(0, 1 - S.introT / 1.3) : 0;
+      : S.mode === 'intro' ? Math.max(0, 1 - Math.max(0, S.introT - INTRO_A) / 1.1) : 0;
 
     // cursor → object space (undo shift, scale, then rotations)
     let mvx = (S.mxC * aspect * 2.55) / 2.3 - S.shiftXC;
@@ -704,13 +746,13 @@
 
     // ── spring simulation ──
     {
-      // PID personalities while the diagram dissolves: P breaks away
-      // instantly and hard, I pools before committing, D zips ahead
+      // intro beat 1: scripted, per-branch physical transformations.
+      // intro beat 2: P breaks away hard, D zips ahead, I follows.
       const intro = S.mode === 'intro';
-      const KG = [1,
-        intro ? 1.8 : 1,
-        intro ? (S.introT < 0.7 ? 0.05 : 1.25) : 1,
-        intro ? 2.6 : 1];
+      const tA = S.introT;
+      const phaseA = intro && tA < INTRO_A;
+      const KG = phaseA ? [1, 1, 1, 3.0]
+        : intro ? [1, 1.7, 1.1, 2.4] : [1, 1, 1, 1];
       const DG = [1, 1, 1, intro ? 0.72 : 1];
       const GRP = DIAGRAM.grp;
       const damp = 5.2, R2 = 0.20;                // cursor radius² (~0.45)
@@ -718,7 +760,6 @@
       for (let i = 0; i < N; i++) {
         const i3 = i * 3, i4 = i * 4;
         const px = P[i3], py = P[i3 + 1], pz = P[i3 + 2];
-        const dx = T[i3] - px, dy = T[i3 + 1] + dipY - py, dz = T[i3 + 2] - pz;
         const cx = px - mvx, cy = py - mvy, cz = pz - mvz;
         const cr2 = cx * cx + cy * cy + cz * cz;
         let prox = 0;
@@ -726,10 +767,21 @@
         const g = GRP[i];
         // under the cursor the swarm CONVERGES into the form — stiffer
         // springs and heavier damping snap it crisp where you point
-        const k = STIFF[i] * KG[g] * (1 + prox * 5.0);
+        let k = STIFF[i] * KG[g] * (1 + prox * 5.0);
         const dampL = damp * DG[g] * (1 + prox * 1.6);
-        const ax = dx * k - V[i3] * dampL - dz * swirl;
-        const ay = dy * k - V[i3 + 1] * dampL;
+        let ty = T[i3 + 1] + dipY, fx = 0, fy = 0;
+        if (phaseA && g === 1) {
+          // P — the block is PULLED UP, then its particles break apart
+          if (tA < 0.45) ty += tA * 1.3;
+          else { k = 0; fx = (px + 0.34) * 6.5; fy = (py - 1.2) * 6.5 - 1.6; }
+        } else if (phaseA && g === 2) {
+          // I — the block DRIPS: lowest particles let go first, necking
+          // toward the center like a droplet, pooling as they fall
+          if (py < -0.27 + tA * 1.1) { k = 0; fy = -5.2; fx = (-0.34 - px) * 7.0; }
+        }
+        const dx = T[i3] - px, dy = ty - py, dz = T[i3 + 2] - pz;
+        const ax = dx * k - V[i3] * dampL - dz * swirl + fx;
+        const ay = dy * k - V[i3 + 1] * dampL + fy;
         const az = dz * k - V[i3 + 2] * dampL + dx * swirl;
         const vx = V[i3] + ax * dt, vy = V[i3 + 1] + ay * dt, vz = V[i3 + 2] + az * dt;
         V[i3] = vx; V[i3 + 1] = vy; V[i3 + 2] = vz;
