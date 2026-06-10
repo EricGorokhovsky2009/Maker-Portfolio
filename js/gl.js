@@ -944,8 +944,13 @@
         swirl = Math.max(0, 3.2 * (1 - (S.introT - INTRO_A) / 1.8));
         dollyGoal = 1.0;
       }
+      if (!S.sentStreams && S.introT >= INTRO_A) {
+        S.sentStreams = true;           // graphs done — captions can go
+        try { dispatchEvent(new Event('eggl:streams')); } catch (e) { /* ok */ }
+      }
       if (S.introT >= 4.6) {            // lock-in — flash, hand over to scroll
         S.mode = 'run'; S.flash = 1; S.cur = 0; S.settle = 0.5;
+        try { dispatchEvent(new Event('eggl:locked')); } catch (e) { /* ok */ }
       }
     } else {
       const want = S.override != null

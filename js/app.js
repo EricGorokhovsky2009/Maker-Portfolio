@@ -96,18 +96,27 @@
   /* ── preloader / boot — quiet counter, then the screen lifts away ───── */
   const pre = document.querySelector('.preloader');
 
+  let heroShown = false;
+  const revealHero = () => {
+    if (heroShown) return;
+    heroShown = true;
+    document.querySelectorAll('.s-hero [data-split]').forEach((el) => el.classList.add('in'));
+    document.querySelectorAll('.s-hero [data-reveal]').forEach((el) => el.classList.add('in'));
+  };
+
   const finishBoot = () => {
     pre.classList.add('done');
     document.body.classList.remove('loading');
     if (window.EGGL) window.EGGL.boot();
-    // intro choreography: the P/I/D graphs draw for ~2.4s, the streams
-    // swirl in and the gear locks at ~4.6s — the name waits until the
-    // whole sequence has fully cleared
-    const heroDelay = reduced ? 0 : 5100;
-    setTimeout(() => {
-      document.querySelectorAll('.s-hero [data-split]').forEach((el) => el.classList.add('in'));
-      document.querySelectorAll('.s-hero [data-reveal]').forEach((el) => el.classList.add('in'));
-    }, heroDelay);
+    // the name waits for the ENGINE to say the intro has fully cleared —
+    // the gear lock fires eggl:locked in simulation time, so a slow frame
+    // rate can't make the text outrun the graphs
+    if (reduced || !window.EGGL) {
+      revealHero();
+    } else {
+      addEventListener('eggl:locked', () => setTimeout(revealHero, 450), { once: true });
+      setTimeout(revealHero, 16000);   // safety net if the engine stalls
+    }
     startCycles();
     openFromHash();
   };
@@ -125,8 +134,10 @@
       pre.classList.add('lift');
       setTimeout(() => {
         finishBoot();
-        // captions stay through the transformations, leave with the streams
-        setTimeout(() => pidTags && pidTags.classList.remove('in'), 2500);
+        // captions stay until the engine says the graphs have dissolved
+        const hideTags = () => pidTags && pidTags.classList.remove('in');
+        addEventListener('eggl:streams', hideTags, { once: true });
+        setTimeout(hideTags, 12000);   // safety net
       }, 380);
     };
     requestAnimationFrame(tick);
