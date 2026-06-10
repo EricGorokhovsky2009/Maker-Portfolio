@@ -1,0 +1,343 @@
+/* ════════════════════════════════════════════════════════════════════════
+   EG/v3 — INTERACTION LAYER
+   Vanilla JS, zero dependencies. Modules:
+     boot sequence · split text · scramble text · virtual inertia scroll
+     section tracking → HUD + particle morphs · custom cursor · hover
+     previews · case-study overlay with hash routing · mobile menu
+   ════════════════════════════════════════════════════════════════════════ */
+(() => {
+  'use strict';
+
+  const html = document.documentElement;
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const fine = window.matchMedia('(pointer: fine)').matches && !('ontouchstart' in window);
+  const vscroll = fine && !reduced;
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+  if (fine && !reduced) html.classList.add('fine');
+  if (vscroll) html.classList.add('vscroll');
+  else html.classList.add('native-scroll');
+
+  const wrap = document.getElementById('scroll-wrap');
+  const content = document.getElementById('content');
+  const sections = [...document.querySelectorAll('.s')];
+  const ACCENTS = ['#62d9ff', '#7ae582', '#ffb454', '#b388ff', '#62d9ff'];
+
+  /* ── split text ─────────────────────────────────────────────────────── */
+  const offsets = new Map();   // shared parent → running char offset
+  document.querySelectorAll('[data-split]').forEach((el) => {
+    const text = el.textContent;
+    const base = offsets.get(el.parentElement) || 0;
+    el.textContent = '';
+    [...text].forEach((c, i) => {
+      const s = document.createElement('span');
+      s.className = 'ch';
+      s.style.setProperty('--i', base + i);
+      s.textContent = c === ' ' ? ' ' : c;
+      el.appendChild(s);
+    });
+    offsets.set(el.parentElement, base + text.length);
+  });
+  document.querySelectorAll('[data-split-words]').forEach((el) => {
+    const words = el.textContent.split(' ');
+    el.textContent = '';
+    words.forEach((word, i) => {
+      const w = document.createElement('span');
+      w.className = 'w';
+      const inner = document.createElement('i');
+      inner.style.setProperty('--i', i);
+      inner.textContent = word;
+      w.appendChild(inner);
+      el.appendChild(w);
+      if (i < words.length - 1) el.appendChild(document.createTextNode(' '));
+    });
+  });
+
+  /* ── scramble text ──────────────────────────────────────────────────── */
+  const GLYPHS = '!<>-_\\/[]{}—=+*^?#01';
+  const scramble = (el, finalText, dur = 600) => {
+    if (reduced) { el.textContent = finalText; return; }
+    const from = performance.now();
+    const len = finalText.length;
+    if (el._scr) cancelAnimationFrame(el._scr);
+    const tick = (now) => {
+      const p = clamp((now - from) / dur, 0, 1);
+      let out = '';
+      for (let i = 0; i < len; i++) {
+        out += i / len < p ? finalText[i]
+          : GLYPHS[(Math.random() * GLYPHS.length) | 0];
+      }
+      el.textContent = out;
+      if (p < 1) el._scr = requestAnimationFrame(tick);
+    };
+    el._scr = requestAnimationFrame(tick);
+  };
+  document.querySelectorAll('[data-scramble]').forEach((el) => {
+    const orig = el.textContent;
+    el.addEventListener('pointerenter', () => scramble(el, orig, 450));
+  });
+
+  /* ── preloader / boot ───────────────────────────────────────────────── */
+  const pre = document.querySelector('.preloader');
+  const preCount = document.querySelector('.pre-count');
+  const preBar = document.querySelector('.pre-bar span');
+  const preStatus = document.querySelector('.pre-status');
+  const STATUSES = ['compiling shaders…', 'seeding 15,000 particles…',
+    'calibrating load cells…', 'locking 60fps…'];
+
+  const finishBoot = () => {
+    document.body.classList.remove('loading');
+    pre.classList.add('done');
+    if (window.EGGL) window.EGGL.boot();
+    document.querySelectorAll('.s-hero [data-split]').forEach((el) => el.classList.add('in'));
+    document.querySelectorAll('.s-hero [data-reveal]').forEach((el) => el.classList.add('in'));
+    startCycles();
+    openFromHash();
+  };
+  if (reduced) {
+    finishBoot();
+  } else {
+    const t0 = performance.now(), DUR = 2100;
+    let si = -1;
+    const tick = (now) => {
+      const p = clamp((now - t0) / DUR, 0, 1);
+      const eased = 1 - Math.pow(1 - p, 3);
+      preCount.textContent = String(Math.round(eased * 100)).padStart(3, '0');
+      preBar.style.transform = `scaleX(${eased})`;
+      const s = Math.min(((p * STATUSES.length) | 0), STATUSES.length - 1);
+      if (s !== si) { si = s; scramble(preStatus, STATUSES[s], 300); }
+      if (p < 1) requestAnimationFrame(tick);
+      else finishBoot();
+    };
+    requestAnimationFrame(tick);
+  }
+
+  /* vault scrambles cycle forever */
+  const startCycles = () => {
+    document.querySelectorAll('[data-cycle]').forEach((el, i) => {
+      const orig = el.textContent;
+      setInterval(() => scramble(el, orig, 900), 3800 + i * 700);
+    });
+  };
+
+  /* ── layout measurement ─────────────────────────────────────────────── */
+  let docH = 0, winH = window.innerHeight;
+  let anchors = [];          // scrollY at which each section is centered
+  let bounds = [];           // [top, bottom] per section
+  const measure = () => {
+    winH = window.innerHeight;
+    if (vscroll) wrap.style.height = `${content.scrollHeight}px`;
+    docH = (vscroll ? content.scrollHeight : document.body.scrollHeight) - winH;
+    bounds = sections.map((s) => [s.offsetTop, s.offsetTop + s.offsetHeight]);
+    anchors = sections.map((s) =>
+      clamp(s.offsetTop + s.offsetHeight / 2 - winH / 2, 0, Math.max(docH, 1)));
+  };
+  measure();
+  if ('ResizeObserver' in window) new ResizeObserver(measure).observe(content);
+  window.addEventListener('resize', measure);
+
+  /* ── reveal-on-scroll (rAF-driven so it works with transformed content) */
+  let revealables = [
+    ...document.querySelectorAll('[data-reveal]:not(.in)'),
+    ...document.querySelectorAll('[data-split]:not(.in)'),
+    ...document.querySelectorAll('[data-split-words]'),
+  ].filter((el) => !el.closest('.menu') && !el.closest('.case-layer'));
+  const checkReveals = () => {
+    if (!revealables.length) return;
+    const limit = winH * 0.92;
+    revealables = revealables.filter((el) => {
+      const r = el.getBoundingClientRect();
+      if (r.top < limit && r.bottom > 0) { el.classList.add('in'); return false; }
+      return true;
+    });
+  };
+  if (reduced) revealables.forEach((el) => el.classList.add('in'));
+
+  /* ── HUD + particle feed ────────────────────────────────────────────── */
+  const hudIndex = document.getElementById('hud-index');
+  const hudName = document.getElementById('hud-name');
+  const hudBar = document.getElementById('hud-bar');
+  const hudPct = document.getElementById('hud-pct');
+  let hudSec = -1;
+  const updateHud = (y) => {
+    const p = docH > 0 ? clamp(y / docH, 0, 1) : 0;
+    hudBar.style.transform = `scaleX(${p})`;
+    hudPct.textContent = `${Math.round(p * 100)}%`;
+    const mid = y + winH * 0.5;
+    let idx = 0;
+    for (let i = 0; i < bounds.length; i++) {
+      if (mid >= bounds[i][0]) idx = i;
+    }
+    if (idx !== hudSec) {
+      hudSec = idx;
+      hudIndex.textContent = String(idx).padStart(2, '0');
+      scramble(hudName, sections[idx].dataset.name, 500);
+    }
+    if (window.EGGL) {
+      let m = 0;
+      for (let i = 0; i < anchors.length - 1; i++) {
+        if (y >= anchors[i]) {
+          const span = Math.max(anchors[i + 1] - anchors[i], 1);
+          m = i + clamp((y - anchors[i]) / span, 0, 1);
+        }
+      }
+      window.EGGL.setMorph(m);
+      const a = clamp(Math.round(m), 0, 4);
+      const b = clamp(Math.ceil(m), 0, 4);
+      window.EGGL.setColors(ACCENTS[a], ACCENTS[b]);
+    }
+  };
+
+  /* ── cursor + hover preview ─────────────────────────────────────────── */
+  const cursor = document.querySelector('.cursor');
+  const dot = document.querySelector('.cursor-dot');
+  const ringEl = document.querySelector('.cursor-ring');
+  const preview = document.querySelector('.preview');
+  const previewImg = preview.querySelector('img');
+  let mx = innerWidth / 2, my = innerHeight / 2;
+  let dx = mx, dy = my, rx = mx, ry = my, px = mx, py = my;
+
+  window.addEventListener('pointermove', (e) => {
+    mx = e.clientX; my = e.clientY;
+    if (window.EGGL) {
+      window.EGGL.setMouse((mx / innerWidth) * 2 - 1, -((my / innerHeight) * 2 - 1));
+    }
+  }, { passive: true });
+
+  if (fine) {
+    document.addEventListener('pointerover', (e) => {
+      const link = e.target.closest('a, button, .proj, .log');
+      cursor.classList.toggle('is-link', !!link);
+      const proj = e.target.closest('.proj[data-img]');
+      if (proj && proj.dataset.img) {
+        previewImg.src = proj.dataset.img;
+        preview.classList.add('show');
+      } else {
+        preview.classList.remove('show');
+      }
+    });
+  }
+
+  /* ── virtual inertia scroll + master rAF ────────────────────────────── */
+  let cur = window.scrollY, target = cur;
+  const loop = () => {
+    requestAnimationFrame(loop);
+    target = window.scrollY;
+    if (vscroll) {
+      cur = lerp(cur, target, 0.085);
+      if (Math.abs(cur - target) < 0.05) cur = target;
+      content.style.transform = `translate3d(0, ${-cur}px, 0)`;
+    } else {
+      cur = target;
+    }
+    updateHud(cur);
+    checkReveals();
+    if (fine) {
+      dx = lerp(dx, mx, 0.6); dy = lerp(dy, my, 0.6);
+      rx = lerp(rx, mx, 0.18); ry = lerp(ry, my, 0.18);
+      dot.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
+      ringEl.style.transform = `translate3d(${rx}px, ${ry}px, 0)`;
+      px = lerp(px, mx + 28, 0.12); py = lerp(py, my + 24, 0.12);
+      preview.style.transform = `translate3d(${px}px, ${py}px, 0) scale(${preview.classList.contains('show') ? 1 : 0.9})`;
+    }
+  };
+  requestAnimationFrame(loop);
+
+  /* ── anchor navigation ──────────────────────────────────────────────── */
+  const menu = document.querySelector('.menu');
+  const burger = document.querySelector('.burger');
+  document.querySelectorAll('[data-nav]').forEach((a) => {
+    a.addEventListener('click', (e) => {
+      const id = a.getAttribute('href').slice(1);
+      const el = document.getElementById(id);
+      if (!el) return;
+      e.preventDefault();
+      closeMenu();
+      if (vscroll) window.scrollTo(0, el.offsetTop);
+      else window.scrollTo({ top: el.offsetTop, behavior: reduced ? 'auto' : 'smooth' });
+    });
+  });
+
+  const closeMenu = () => {
+    menu.classList.remove('open');
+    burger.setAttribute('aria-expanded', 'false');
+    menu.setAttribute('aria-hidden', 'true');
+  };
+  burger.addEventListener('click', () => {
+    const open = !menu.classList.contains('open');
+    menu.classList.toggle('open', open);
+    burger.setAttribute('aria-expanded', String(open));
+    menu.setAttribute('aria-hidden', String(!open));
+    if (open) menu.querySelectorAll('[data-split]').forEach((el) => el.classList.add('in'));
+  });
+
+  /* ── case-study overlay + hash routing ──────────────────────────────── */
+  const layer = document.querySelector('.case-layer');
+  const caseScroll = document.querySelector('.case-scroll');
+  const caseClose = document.querySelector('.case-close');
+  const ROUTES = {};
+  document.querySelectorAll('[data-case]').forEach((a) => {
+    ROUTES[a.getAttribute('href').slice(2)] = a.dataset.case;
+  });
+  let activeCase = null;
+
+  const openCase = (caseId, push) => {
+    const el = document.getElementById(caseId);
+    if (!el || activeCase === el) return;
+    if (activeCase) activeCase.classList.remove('active');
+    activeCase = el;
+    el.classList.add('active');
+    layer.classList.add('open');
+    layer.setAttribute('aria-hidden', 'false');
+    caseScroll.scrollTop = 0;
+    document.body.style.overflow = 'hidden';
+    if (push) {
+      const route = Object.keys(ROUTES).find((r) => ROUTES[r] === caseId);
+      if (route) history.pushState({ eg: caseId }, '', `#/${route}`);
+    }
+    caseClose.focus({ preventScroll: true });
+  };
+  const closeCase = (fromPop) => {
+    if (!activeCase) return;
+    layer.classList.remove('open');
+    layer.setAttribute('aria-hidden', 'true');
+    document.body.style.overflow = '';
+    const el = activeCase;
+    activeCase = null;
+    setTimeout(() => el.classList.remove('active'), 450);
+    if (!fromPop && location.hash.startsWith('#/')) {
+      history.pushState(null, '', location.pathname + location.search);
+    }
+  };
+  document.querySelectorAll('[data-case]').forEach((a) => {
+    a.addEventListener('click', (e) => {
+      e.preventDefault();
+      openCase(a.dataset.case, true);
+    });
+  });
+  caseClose.addEventListener('click', () => closeCase(false));
+  caseScroll.addEventListener('click', (e) => {
+    if (e.target === caseScroll) closeCase(false);
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { closeCase(false); closeMenu(); }
+  });
+  window.addEventListener('popstate', () => {
+    const route = location.hash.startsWith('#/') ? location.hash.slice(2) : null;
+    if (route && ROUTES[route]) openCase(ROUTES[route], false);
+    else closeCase(true);
+  });
+  const openFromHash = () => {
+    const route = location.hash.startsWith('#/') ? location.hash.slice(2) : null;
+    if (route && ROUTES[route]) openCase(ROUTES[route], false);
+  };
+
+  /* ── pause skills marquee off-screen ────────────────────────────────── */
+  const marquee = document.querySelector('.skills-marquee');
+  if (marquee && 'IntersectionObserver' in window) {
+    new IntersectionObserver(([e]) => {
+      marquee.classList.toggle('paused', !e.isIntersecting);
+    }).observe(marquee);
+  }
+})();
