@@ -237,11 +237,17 @@
           inefficient, inaccurate, and cluttered. Each component exists commercially on its own,
           but <strong>no integrated product combines all four functions</strong>. The advantage of
           this design is consolidation: everything you need in a single station.</p>
-          <p>The build: a <strong>magnetic stirrer</strong>, a <strong>servo-controlled vial
-          pourer</strong>, a <strong>load-cell scale</strong>, and an <strong>LCD display</strong>,
-          combined into one 3D-printed station and coordinated by a single microcontroller in real
-          time — rotating magnetic fields for the stirrer, pulse-width modulation for the servo
-          pourer, and analog-to-digital conversion for the load cells.</p>
+          <p>The build: a <strong>magnetic stirrer</strong> driven by a rotating magnetic field, a
+          <strong>servo-controlled vial pourer</strong> running on PWM signals, a <strong>load-cell
+          scale</strong>, and a <strong>20×4 LCD display interface</strong>, combined into one
+          3D-printed station. A single microcontroller coordinates everything in real time — it
+          processes the analog signals from the load cells, applies calibration equations, and
+          manages concurrent operations across multiple sensors and outputs simultaneously. The
+          3D-printed chassis has to stay rigid and stable while supporting active components in
+          operation.</p>
+          <p>The 16.5 weeks run through four phases — <strong>brainstorming, parts research,
+          prototype construction, and testing</strong> — under Makerspace safety guidelines: no
+          hazardous chemicals, no pressurized systems, no open flames.</p>
           <div class="case-stats">
             <div><em>4</em><small>tools in one station</small></div>
             <div><em>1</em><small>microcontroller running it all</small></div>
@@ -294,11 +300,17 @@
             <div><em>SMOKE</em><small>flow made visible</small></div>
           </div>
           <figure class="case-wide"><img src="assets/img/wind-photo.png" alt="Fusion 360 render of the full wind tunnel: fan housing, flow straightener, clear test section and instrument bay" loading="lazy"><figcaption class="mono"><a href="https://a360.co/3YvrCkQ" target="_blank" rel="noopener">Full assembly — fan, flow straightener, test section, instrument bay · open in Fusion&nbsp;360 ↗</a></figcaption></figure>
+          <h3>The physics on display</h3>
+          <p>The tunnel demonstrates <strong>lift and drag force measurement, flow visualization,
+          and aerodynamic phenomena observation</strong> — all built on Arduino circuits, servo
+          motors, load cells, and potentiometers working together.</p>
           <h3>Honest notes</h3>
-          <p>Too much airflow speed disperses the smoke and adds turbulence — and gluing hundreds of
-          straws takes forever. Next revision: a <strong>honeycomb mesh</strong> flow straightener and
-          a better smoke generator. The goal was never a perfect lab instrument; it was a tunnel anyone
-          could build, afford, and learn real aerodynamics from. It pulled that off at Maker Faire 2025.</p>
+          <p>The airflow was too fast even on the lowest fan setting, resulting in unavoidable
+          turbulence — too much speed also disperses the smoke. And attaching all the straws took a
+          significant amount of time. Next revision: a <strong>fine honeycomb mesh</strong> instead
+          of individual straws, and a larger smoke generator with higher smoke output. The goal was
+          never a perfect lab instrument; it was a tunnel anyone could build, afford, and learn real
+          aerodynamics from. It pulled that off at Maker Faire 2025.</p>
           <ul class="case-chips mono"><li>Load cells</li><li>Live data plotting</li><li>Laser cutting</li><li>3D modeling</li><li>3D printing</li></ul>
         </div>
       </article>
@@ -319,13 +331,30 @@
         <figure class="case-hero"><img src="assets/img/penny-1.jpg" alt="The finished penny hockey board with red corners, LED strips and an LCD scoreboard" loading="lazy"><figcaption class="mono">The finished board — LEDs on, scoreboard live</figcaption></figure>
         <div class="case-body">
           <h3>Less screen time. More game time.</h3>
-          <p>The brief: kids spend too much time on screens — <strong>create a fun, engaging board game
-          that gets them playing instead</strong>, with bright colors, lights, and engaging gameplay.
-          Individual design and build, 9″×12″ playing surface, $30 budget, labeled sketches required.</p>
-          <p>I studied classic wooden penny hockey boards and arcade air hockey tables, then departed
-          from tradition: a <strong>clear plexiglass surface on legs</strong> with a swim logo
-          laser-engraved into it, wall slits for penny movement, plus an LCD scoreboard with
-          pushbuttons and LED lighting borrowed from the arcade world.</p>
+          <p>The design brief — <strong>client company: Amazon · target consumer: kids ages 5+ ·
+          designer: Eric Gorokhovsky</strong>. The problem: more and more kids are spending too much
+          time on smartphones and tablets — excessive screen time contributes to attention
+          difficulties, reduced social interaction, and decreased physical activity. The design
+          statement: <strong>create a fun and engaging board game that encourages kids to play
+          instead of using digital devices</strong>, with bright colors, lights, and engaging
+          gameplay.</p>
+          <p>The constraints, in full:</p>
+          <ul class="case-list">
+            <li>Must be designed and made individually</li>
+            <li>Playing surface size: 9″ × 12″</li>
+            <li>Any extra materials must be documented with labeled sketches</li>
+            <li>Walls must be ¾″ wide and 1¼″ tall</li>
+            <li>Total cost must be $30 or less</li>
+          </ul>
+          <p>I studied various penny hockey designs and rules — classic wooden boards, an oak penny
+          hockey build, a rough-sawn maple and walnut board, and arcade air hockey tables — and
+          decided to incorporate a wooden frame with <strong>player pieces to block shots from
+          certain angles and rounded inside corners</strong>. Rather than the traditional flat
+          wooden base with a hole, I adapted air hockey table concepts: a <strong>clear plexiglass
+          surface on legs</strong> with a swim logo laser-engraved into it, a slit in the walls for
+          penny movement, plus an LCD display with pushbuttons for scorekeeping and LED lights for
+          visual appeal. Then I studied manufacturing techniques and electronics coding to complete
+          the game.</p>
           <div class="case-gallery g3">
             <figure><img src="assets/img/penny-research-1.webp" alt="Research: classic wooden penny hockey board" loading="lazy"><figcaption class="mono">Research: classic board</figcaption></figure>
             <figure><img src="assets/img/penny-research-2.webp" alt="Research: LED light-up arcade air hockey table" loading="lazy"><figcaption class="mono">Research: LED air hockey</figcaption></figure>
@@ -335,11 +364,19 @@
             <figure><img src="assets/img/penny-cad.png" alt="Fusion 360 model of the penny hockey board" loading="lazy"><figcaption class="mono"><a href="https://a360.co/4iy5cXE" target="_blank" rel="noopener">Final model — open in Fusion&nbsp;360 ↗</a></figcaption></figure>
           </div>
           <h3>The build</h3>
-          <p>The wooden frame uses <strong>dado cuts and miter joints</strong> — table saw and miter
-          saw, then nailed. Corner goals were drilled out and shaped with a jigsaw. 3D-printed parts
-          keep the penny moving smoothly, form the feet, and house the electronics. Inside:
+          <p>The wooden frame uses <strong>dado cuts and miter joints</strong> — every piece cut on
+          the table saw and miter saw, then nailed together. The corner goals were drilled out and
+          shaped with a jigsaw. 3D-printed parts keep the penny moving smoothly, form the feet, and
+          house the electronics — I chose 3D printing because <strong>it made it easier to design
+          exact shapes, ensuring everything fit neatly in a small space</strong>. Inside:
           <strong>soldered LEDs, an LCD screen, and pushbuttons</strong> wired with solid-core wire,
-          all driven by one Arduino managing every component at once.</p>
+          which holds its shape well — all driven by one Arduino managing every component at
+          once.</p>
+          <p>This project was both fun and challenging, and it sharpened a lot of skills: designing
+          precise printable parts, <strong>assembling components every way there is — snapping,
+          gluing, nailing, screwing</strong> — managing multiple Arduino-driven components
+          simultaneously, and soldering and wiring. The skills from this build carry straight into
+          more advanced projects.</p>
           <div class="case-gallery g2">
             <figure><img src="assets/img/penny-2.jpg" alt="Penny hockey board during assembly" loading="lazy"><figcaption class="mono">Frame &amp; goals</figcaption></figure>
             <figure><img src="assets/img/penny-3.jpg" alt="Engraved plexiglass and LED strips" loading="lazy"><figcaption class="mono">Engraved plexiglass + LEDs</figcaption></figure>
@@ -347,6 +384,17 @@
             <figure><img src="assets/img/penny-5.jpg" alt="Finished penny hockey board" loading="lazy"><figcaption class="mono">Finished board</figcaption></figure>
           </div>
           <figure class="case-wide"><img src="assets/img/penny-materials.png" alt="Materials list and budget spreadsheet with vendors, costs and amounts used" loading="lazy"><figcaption class="mono"><a href="https://docs.google.com/spreadsheets/d/1zCJV9oX_zeRclELbMxfEqKXgYyKjvXPL6HiYZ4cQJu4/edit?gid=0#gid=0" target="_blank" rel="noopener">Materials &amp; budget — every screw accounted for, under $30 · open the spreadsheet ↗</a></figcaption></figure>
+          <h3>References</h3>
+          <ul class="case-list case-refs mono">
+            <li>3dmakernow (2019). <em>Arduino breadboard 83×55mm</em> [3D model]. Autodesk.</li>
+            <li>big_red_frog (2014). <em>Arduino Nano V3</em> [3D model]. Autodesk.</li>
+            <li>GBS Engineering (n.d.). <em>Machines and tools</em>.</li>
+            <li>j.jacck44 (2020). <em>LCD 1602 I2C</em> [3D model]. Autodesk.</li>
+            <li>Mike's Woodwork (2010). <em>Oak penny hockey board</em>.</li>
+            <li>School Specialty (n.d.). <em>Triumph air hockey table</em> [product page].</li>
+            <li>Wacky Booth (n.d.). <em>LED 7.5′ air hockey table</em>.</li>
+            <li>Woodworking_Wizard (2017). <em>Penny hockey game board from rough sawn maple and walnut</em>. Reddit.</li>
+          </ul>
           <ul class="case-chips mono"><li>Table saw &amp; miter saw</li><li>Jigsaw</li><li>Laser engraving</li><li>3D printing</li><li>Soldering</li><li>Arduino</li></ul>
         </div>
       </article>
@@ -366,10 +414,11 @@
         <figure class="case-hero"><img src="assets/img/lego-assembly.png" alt="Fusion 360 render of the assembled football field with yellow goal posts" loading="lazy"><figcaption class="mono"><a href="https://a360.co/3DIVPFw" target="_blank" rel="noopener">Full assembly — open in Fusion&nbsp;360 ↗</a></figcaption></figure>
         <div class="case-body">
           <h3>Two favorite things, one build.</h3>
-          <p>I like 3D printing and I've always enjoyed building Legos — this project merged both. We
-          designed and 3D-printed a <strong>football field that snaps together brick by brick</strong>,
-          goal posts and all. Concept sketch → full Fusion 360 assembly → printable parts list, so
-          every piece clicks together like the real thing.</p>
+          <p>I really liked this project — I like 3D printing and I have always enjoyed building
+          Legos. I was able to use my Fusion 360 skills and helped make a great project: a
+          3D-printed <strong>football field that snaps together brick by brick</strong>, goal posts
+          and all. Concept sketch → full Fusion 360 assembly → printable parts list, so every piece
+          clicks together like the real thing.</p>
           <div class="case-gallery g3">
             <figure><img src="assets/img/lego-sketch.png" alt="Concept sketch of the Lego football field" loading="lazy"><figcaption class="mono">Concept sketch</figcaption></figure>
             <figure><img src="assets/img/lego-assembly.png" alt="Fusion 360 assembly render" loading="lazy"><figcaption class="mono">Assembly</figcaption></figure>
@@ -490,8 +539,12 @@
           photoresistor project, an RGB nightlight, a buzzer, a digital trumpet, Simon Says, distance
           sensors, and LCD displays.</p>
           <p>My favorite used an <strong>ultrasonic sensor to set an RGB LED's color by distance</strong> —
-          red within 10 inches, yellow from 10–20, green past 20. Code credit to
-          <a href="https://learn.sparkfun.com/tutorials" target="_blank" rel="noopener">SparkFun's tutorials ↗</a>.</p>
+          red within 10 inches, yellow from 10–20, green past 20. The distance sensor runs on pins
+          11 and 12 (trigger and echo) with the RGB LED on pins 3, 5, and 6. Code credit to
+          <a href="https://learn.sparkfun.com/tutorials" target="_blank" rel="noopener">SparkFun ↗</a>.
+          The unit wrapped with a Venn diagram comparing the three sensor types we used. Overall the
+          introduction to Arduino unit was really fun, and I'm looking forward to using more of the
+          Arduino in the future!</p>
         </div>
       </article>
 

@@ -100,10 +100,10 @@
     pre.classList.add('done');
     document.body.classList.remove('loading');
     if (window.EGGL) window.EGGL.boot();
-    // intro choreography: the P/I/D blocks transform for ~2.4s, then the
-    // streams swirl in and the gear locks at ~4.6s — the name lands as it
-    // snaps into place
-    const heroDelay = reduced ? 0 : 4200;
+    // intro choreography: the P/I/D graphs draw for ~2.4s, the streams
+    // swirl in and the gear locks at ~4.6s — the name waits until the
+    // whole sequence has fully cleared
+    const heroDelay = reduced ? 0 : 5100;
     setTimeout(() => {
       document.querySelectorAll('.s-hero [data-split]').forEach((el) => el.classList.add('in'));
       document.querySelectorAll('.s-hero [data-reveal]').forEach((el) => el.classList.add('in'));

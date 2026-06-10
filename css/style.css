@@ -459,6 +459,19 @@ html.vscroll #content { position: fixed; top: 0; left: 0; width: 100%; will-chan
   transition: border-color 0.3s;
 }
 .case-body a:hover { border-bottom-color: var(--ac); }
+.case-list {
+  list-style: none; margin: 0 0 1.2rem; max-width: 62ch;
+}
+.case-list li {
+  color: var(--muted); padding: 0.35rem 0 0.35rem 1.4rem; position: relative;
+}
+.case-list li::before {
+  content: '—'; position: absolute; left: 0; color: var(--ac);
+}
+.case-refs { font-size: 0.72rem; }
+.case-refs li::before { content: '·'; }
+.case-refs em { font-style: italic; color: var(--ink-soft, var(--muted)); }
+
 .case-stats {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: 1px; background: var(--line); border: 1px solid var(--line);
