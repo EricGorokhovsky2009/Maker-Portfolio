@@ -7,10 +7,10 @@ Glenbrook South High School — rebuilt from scratch, version 3.
 
 The background is a **hand-written WebGL engine** with two layers: a fluid light
 field (domain-warped noise in a fragment shader) that flows behind the page and
-recolors per section, and four **tessellated 3D models built triangle by triangle in
-code** — hover a project and a wireframe airfoil, penny-hockey board, Lego brick, or
-EG monogram assembles with facets catching a moving light. No Three.js, no GSAP, no
-frameworks — every line is mine.
+recolors per section, and four **liquid-glass 3D models built triangle by triangle in
+code** — hover a project and a translucent airfoil, penny-hockey board, Lego brick, or
+EG monogram surfaces with fresnel rim light, a moving sheen, and a slow molten
+undulation. No Three.js, no GSAP, no frameworks — every line is mine.
 
 ## Sections
 
@@ -23,7 +23,7 @@ frameworks — every line is mine.
 
 | Module | File | What it does |
 |--------|------|--------------|
-| Fluid + tessellation engine | `js/gl.js` | Raw WebGL — fluid fragment shader + 4 hand-built wireframe meshes |
+| Fluid + liquid-glass engine | `js/gl.js` | Raw WebGL — fluid fragment shader + 4 hand-built glass-shaded meshes |
 | Interaction layer | `js/app.js` | Inertia scroll, scramble text, split-char reveals, custom cursor, case-study router |
 | Design system | `css/style.css` | Dark instrument-panel theme, transform/opacity-only animation |
 
