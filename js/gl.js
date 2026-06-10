@@ -1,11 +1,14 @@
 /* ════════════════════════════════════════════════════════════════════════
-   EG/v3 — PARTICLE ENGINE
-   Raw WebGL, no libraries. One draw call. Every particle carries nine
-   precomputed target positions: five section shapes driven by scroll
-   (galaxy, torus knot, vortex tunnel, brick lattice, ring) and four
-   project shapes driven by hover (airfoil, penny-hockey board, Lego
-   brick, EG monogram). The vertex shader blends between them and bends
-   the field away from the cursor. app.js feeds morph/override/color.
+   EG/v3 — FLUID + TESSELLATION ENGINE
+   Raw WebGL, no libraries. Two layers:
+     1. A fluid light field — domain-warped noise flowing behind the page,
+        tinted by the current section's accent. No particles.
+     2. Tessellated solids — hover a project and a triangulated wireframe
+        of that machine (airfoil / penny board / Lego brick / EG monogram)
+        forms, facets catching a moving light, edges glowing near the
+        cursor. The cursor tilts the object rigidly; nothing distorts.
+   app.js feeds morph/override/colors through the same EGGL API as before.
+   (The previous particle engine lives at git commit 920a0cb.)
    ════════════════════════════════════════════════════════════════════════ */
 (() => {
   'use strict';
@@ -14,176 +17,154 @@
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (!canvas || reduced) { document.documentElement.classList.add('no-gl'); return; }
 
-  const gl = canvas.getContext('webgl', { antialias: false, alpha: true, powerPreference: 'high-performance' });
+  const gl = canvas.getContext('webgl', { antialias: true, alpha: true, powerPreference: 'high-performance' });
   if (!gl) { document.documentElement.classList.add('no-gl'); return; }
 
-  const isMobile = matchMedia('(max-width: 880px)').matches;
-  const N = isMobile ? 4500 : 9000;
-
-  /* ── shape generators — each returns Float32Array(N*3) ─────────────── */
   const rnd = (() => {            // deterministic, so reloads look identical
     let s = 1234567;
     return () => (s = (s * 16807) % 2147483647) / 2147483647;
   })();
   const TAU = Math.PI * 2;
 
-  /* 0 · spiral galaxy — HOME */
-  const galaxy = () => {
-    const a = new Float32Array(N * 3);
-    for (let i = 0; i < N; i++) {
-      const arm = i % 3, r = Math.pow(rnd(), 0.6) * 1.65;
-      const th = arm * (TAU / 3) + r * 2.6 + (rnd() - 0.5) * (0.7 - r * 0.25);
-      a[i * 3] = Math.cos(th) * r;
-      a[i * 3 + 1] = (rnd() - 0.5) * 0.22 * (1.7 - r);
-      a[i * 3 + 2] = Math.sin(th) * r * 0.62;
-    }
-    return a;
+  /* ══════════════ MESH BUILDING — triangle soup + edge lines ══════════ */
+  const fillVerts = [];   // x y z  nx ny nz  rand   (7 floats)
+  const lineVerts = [];   // x y z  rand              (4 floats)
+  const meshes = [];      // {f0, fn, l0, ln} vertex ranges per shape
+
+  const pushEdge = (a, b, fr) => {
+    lineVerts.push(a[0], a[1], a[2], fr, b[0], b[1], b[2], fr);
   };
-  /* 1 · torus knot — PROFILE */
-  const knot = () => {
-    const a = new Float32Array(N * 3), p = 2, q = 3;
-    for (let i = 0; i < N; i++) {
-      const t = rnd() * TAU;
-      const r = 0.62 + 0.26 * Math.cos(q * t);
-      const cx = r * Math.cos(p * t), cy = r * Math.sin(p * t), cz = -0.26 * Math.sin(q * t);
-      const j = 0.085 * rnd(), ja = rnd() * TAU, jb = rnd() * TAU;
-      a[i * 3] = (cx + j * Math.cos(ja) * Math.sin(jb)) * 1.15;
-      a[i * 3 + 1] = (cy + j * Math.sin(ja) * Math.sin(jb)) * 1.15;
-      a[i * 3 + 2] = (cz + j * Math.cos(jb)) * 1.15;
-    }
-    return a;
+  const pushTri = (a, b, c) => {
+    const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
+    const vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+    let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    const len = Math.hypot(nx, ny, nz) || 1;
+    nx /= len; ny /= len; nz /= len;
+    const fr = rnd();
+    for (const v of [a, b, c]) fillVerts.push(v[0], v[1], v[2], nx, ny, nz, fr);
+    pushEdge(a, b, fr); pushEdge(b, c, fr); pushEdge(c, a, fr);
   };
-  /* 2 · vortex tunnel — SCHOOL PROJECTS */
-  const vortex = () => {
-    const a = new Float32Array(N * 3);
-    for (let i = 0; i < N; i++) {
-      const t = rnd();
-      const z = -2.4 + t * 3.2;
-      const r = 1.55 - t * 1.0 + (rnd() - 0.5) * 0.14;
-      const th = rnd() * TAU + t * 4.2;
-      a[i * 3] = Math.cos(th) * r;
-      a[i * 3 + 1] = Math.sin(th) * r * 0.72;
-      a[i * 3 + 2] = z;
-    }
-    return a;
+  const pushQuad = (a, b, c, d) => { pushTri(a, b, c); pushTri(a, c, d); };
+  const beginMesh = () => ({ f0: fillVerts.length / 7, l0: lineVerts.length / 4 });
+  const endMesh = (m) => {
+    meshes.push({
+      f0: m.f0, fn: fillVerts.length / 7 - m.f0,
+      l0: m.l0, ln: lineVerts.length / 4 - m.l0,
+    });
   };
-  /* 3 · brick lattice — PERSONAL */
-  const lattice = () => {
-    const a = new Float32Array(N * 3);
-    const X = 16, Y = 9, Z = 5, cell = N / (X * Y * Z);
-    for (let i = 0; i < N; i++) {
-      const c = Math.floor(i / cell);
-      const x = c % X, y = Math.floor(c / X) % Y, z = Math.floor(c / (X * Y)) % Z;
-      a[i * 3] = (x / (X - 1) - 0.5) * 2.6 + (rnd() - 0.5) * 0.05;
-      a[i * 3 + 1] = (y / (Y - 1) - 0.5) * 1.5 + (rnd() - 0.5) * 0.05;
-      a[i * 3 + 2] = (z / (Z - 1) - 0.5) * 0.9 + (rnd() - 0.5) * 0.05;
-    }
-    return a;
-  };
-  /* 4 · ring + halo — CONTACT */
-  const ring = () => {
-    const a = new Float32Array(N * 3);
-    for (let i = 0; i < N; i++) {
-      if (rnd() < 0.82) {
-        const t = rnd() * TAU, j = rnd() * TAU, m = 0.05 + rnd() * 0.05;
-        a[i * 3] = Math.cos(t) * (1.32 + Math.cos(j) * m);
-        a[i * 3 + 1] = Math.sin(t) * (1.32 + Math.cos(j) * m) * 0.42;
-        a[i * 3 + 2] = Math.sin(j) * m * 2.0;
-      } else {
-        const r = 1.6 + rnd() * 1.3, t = rnd() * TAU, ph = Math.acos(2 * rnd() - 1);
-        a[i * 3] = r * Math.sin(ph) * Math.cos(t);
-        a[i * 3 + 1] = r * Math.sin(ph) * Math.sin(t) * 0.6;
-        a[i * 3 + 2] = r * Math.cos(ph) * 0.5;
+  const cylinder = (cx, cy, z0, z1, r, seg) => {  // axis along z
+    let prev = null;
+    for (let i = 0; i <= seg; i++) {
+      const th = (i / seg) * TAU;
+      const p = [cx + Math.cos(th) * r, cy + Math.sin(th) * r];
+      if (prev) {
+        pushQuad([prev[0], prev[1], z0], [p[0], p[1], z0], [p[0], p[1], z1], [prev[0], prev[1], z1]);
+        pushTri([cx, cy, z1], [prev[0], prev[1], z1], [p[0], p[1], z1]);
       }
+      prev = p;
     }
-    return a;
   };
-  /* 5 · airfoil in a wind stream — WIND TUNNEL */
-  const airfoil = () => {
-    const a = new Float32Array(N * 3);
-    const naca = (t) =>      // NACA 0012 half-thickness, scaled for presence
+
+  /* — 0 · airfoil in a wind stream — */
+  (() => {
+    const m = beginMesh();
+    const naca = (t) =>
       (0.2969 * Math.sqrt(t) - 0.126 * t - 0.3516 * t * t + 0.2843 * t ** 3 - 0.1015 * t ** 4) * 5 * 0.12 * 2.3;
-    for (let i = 0; i < N; i++) {
-      if (rnd() < 0.6) {                       // the wing, extruded in z
-        const t = rnd();
-        const side = rnd() < 0.5 ? 1 : -1;
-        a[i * 3] = -1.15 + t * 2.3;
-        a[i * 3 + 1] = side * naca(t) + (rnd() - 0.5) * 0.02;
-        a[i * 3 + 2] = (rnd() - 0.5) * 1.1;
-      } else {                                 // streamlines bending around it
-        const lane = [-0.72, -0.42, 0.42, 0.72, 1.0, -1.0][(rnd() * 6) | 0];
-        const x = -1.7 + rnd() * 3.4;
-        const bulge = Math.exp(-x * x * 1.1) * 0.28 * Math.sign(lane);
-        a[i * 3] = x;
-        a[i * 3 + 1] = lane + bulge + (rnd() - 0.5) * 0.03;
-        a[i * 3 + 2] = (rnd() - 0.5) * 1.1;
+    const SEG = 16, ring = [];
+    for (let i = 0; i <= SEG; i++) { const t = i / SEG; ring.push([-1.15 + 2.3 * t, naca(t)]); }
+    for (let i = SEG - 1; i > 0; i--) { const t = i / SEG; ring.push([-1.15 + 2.3 * t, -naca(t)]); }
+    const M = ring.length, z0 = -0.5, z1 = 0.5;
+    for (let i = 0; i < M; i++) {
+      const a = ring[i], b = ring[(i + 1) % M];
+      pushQuad([a[0], a[1], z0], [b[0], b[1], z0], [b[0], b[1], z1], [a[0], a[1], z1]);
+      pushTri([0, 0, z0], [b[0], b[1], z0], [a[0], a[1], z0]);   // caps
+      pushTri([0, 0, z1], [a[0], a[1], z1], [b[0], b[1], z1]);
+    }
+    for (const lane of [-0.72, -0.45, 0.45, 0.72]) {            // streamlines
+      const fr = rnd(); let prev = null;
+      for (let i = 0; i <= 26; i++) {
+        const x = -1.7 + (i / 26) * 3.4;
+        const y = lane + Math.exp(-x * x * 1.1) * 0.26 * Math.sign(lane);
+        const p = [x, y, (lane > 0.5 || lane < -0.5) ? 0.25 : -0.25];
+        if (prev) pushEdge(prev, p, fr);
+        prev = p;
       }
     }
-    return a;
-  };
-  /* 6 · penny hockey board — PENNY HOCKEY */
-  const pennyBoard = () => {
-    const a = new Float32Array(N * 3);
-    const W = 1.3, H = 0.8;                     // half extents of the board
-    for (let i = 0; i < N; i++) {
-      const r = rnd();
-      let x, y, z;
-      if (r < 0.52) {                           // perimeter walls with height
-        const t = rnd() * 2 * (W + H) * 2;
-        const peri = 2 * (W + H);
-        const s = t % peri;
-        if (s < 2 * W) { x = -W + s; y = rnd() < 0.5 ? -H : H; }
-        else { x = rnd() < 0.5 ? -W : W; y = -H + (s - 2 * W) % (2 * H); }
-        z = rnd() * 0.22;
-      } else if (r < 0.62) {                    // center line
-        x = (rnd() - 0.5) * 0.02; y = -H + rnd() * 2 * H; z = 0.02;
-      } else if (r < 0.8) {                     // the penny itself
-        const th = rnd() * TAU, rr = 0.26 * Math.sqrt(rnd());
-        x = 0.5 + Math.cos(th) * rr; y = 0.16 + Math.sin(th) * rr; z = 0.07;
-      } else {                                  // corner goal arcs
-        const cx = rnd() < 0.5 ? -W : W, cy = rnd() < 0.5 ? -H : H;
-        const th = rnd() * (TAU / 4) + (cx > 0 ? (cy > 0 ? Math.PI : Math.PI / 2) : (cy > 0 ? -Math.PI / 2 : 0));
-        x = cx + Math.cos(th) * 0.3; y = cy + Math.sin(th) * 0.3; z = 0.02;
+    endMesh(m);
+  })();
+
+  /* — 1 · penny hockey board — */
+  (() => {
+    const m = beginMesh();
+    const W = 1.3, H = 0.8, WALL = 0.2;
+    const NX = 8, NY = 5;
+    for (let i = 0; i < NX; i++) {                               // playing surface
+      for (let j = 0; j < NY; j++) {
+        const x0 = -W + (i / NX) * 2 * W, x1 = -W + ((i + 1) / NX) * 2 * W;
+        const y0 = -H + (j / NY) * 2 * H, y1 = -H + ((j + 1) / NY) * 2 * H;
+        pushQuad([x0, y0, 0], [x1, y0, 0], [x1, y1, 0], [x0, y1, 0]);
       }
-      a[i * 3] = x; a[i * 3 + 1] = y; a[i * 3 + 2] = z;
     }
-    return a;
-  };
-  /* 7 · 2×4 Lego brick — LEGO FIELD */
-  const legoBrick = () => {
-    const a = new Float32Array(N * 3);
-    const L = 1.1, Hh = 0.36, Wd = 0.55;        // half-length, half-height, half-width
-    const studX = [-0.825, -0.275, 0.275, 0.825], studZ = [-0.275, 0.275];
-    for (let i = 0; i < N; i++) {
-      if (rnd() < 0.58) {                       // brick body faces
-        const f = (rnd() * 6) | 0;
-        const u = rnd() * 2 - 1, v = rnd() * 2 - 1;
-        if (f === 0) { a[i * 3] = u * L; a[i * 3 + 1] = Hh; a[i * 3 + 2] = v * Wd; }
-        else if (f === 1) { a[i * 3] = u * L; a[i * 3 + 1] = -Hh; a[i * 3 + 2] = v * Wd; }
-        else if (f === 2) { a[i * 3] = u * L; a[i * 3 + 1] = v * Hh; a[i * 3 + 2] = Wd; }
-        else if (f === 3) { a[i * 3] = u * L; a[i * 3 + 1] = v * Hh; a[i * 3 + 2] = -Wd; }
-        else if (f === 4) { a[i * 3] = L; a[i * 3 + 1] = u * Hh; a[i * 3 + 2] = v * Wd; }
-        else { a[i * 3] = -L; a[i * 3 + 1] = u * Hh; a[i * 3 + 2] = v * Wd; }
-      } else {                                  // the eight studs
-        const sx = studX[(rnd() * 4) | 0], sz = studZ[(rnd() * 2) | 0];
-        const th = rnd() * TAU;
-        if (rnd() < 0.6) {                      // stud side wall
-          a[i * 3] = sx + Math.cos(th) * 0.17;
-          a[i * 3 + 1] = Hh + rnd() * 0.17;
-          a[i * 3 + 2] = sz + Math.sin(th) * 0.17;
-        } else {                                // stud top
-          const rr = 0.17 * Math.sqrt(rnd());
-          a[i * 3] = sx + Math.cos(th) * rr;
-          a[i * 3 + 1] = Hh + 0.17;
-          a[i * 3 + 2] = sz + Math.sin(th) * rr;
+    const wall = (ax, ay, bx, by) => {                           // perimeter walls
+      for (let i = 0; i < 8; i++) {
+        const t0 = i / 8, t1 = (i + 1) / 8;
+        const p0 = [ax + (bx - ax) * t0, ay + (by - ay) * t0];
+        const p1 = [ax + (bx - ax) * t1, ay + (by - ay) * t1];
+        pushQuad([p0[0], p0[1], 0], [p1[0], p1[1], 0], [p1[0], p1[1], WALL], [p0[0], p0[1], WALL]);
+      }
+    };
+    wall(-W, -H, W, -H); wall(W, -H, W, H); wall(W, H, -W, H); wall(-W, H, -W, -H);
+    cylinder(0.5, 0.16, 0, 0.09, 0.26, 12);                      // the penny
+    const frC = rnd();                                           // center line
+    for (let i = 0; i < 8; i++) {
+      pushEdge([0, -H + (i / 8) * 2 * H, 0.01], [0, -H + ((i + 0.7) / 8) * 2 * H, 0.01], frC);
+    }
+    endMesh(m);
+  })();
+
+  /* — 2 · 2×4 Lego brick — */
+  (() => {
+    const m = beginMesh();
+    const L = 1.1, Hh = 0.36, Wd = 0.55;
+    const gridFace = (o, du, dv, nu, nv) => {                    // o + u*du + v*dv
+      for (let i = 0; i < nu; i++) {
+        for (let j = 0; j < nv; j++) {
+          const p = (u, v) => [
+            o[0] + du[0] * u + dv[0] * v,
+            o[1] + du[1] * u + dv[1] * v,
+            o[2] + du[2] * u + dv[2] * v,
+          ];
+          pushQuad(p(i / nu, j / nv), p((i + 1) / nu, j / nv), p((i + 1) / nu, (j + 1) / nv), p(i / nu, (j + 1) / nv));
+        }
+      }
+    };
+    gridFace([-L, Hh, -Wd], [2 * L, 0, 0], [0, 0, 2 * Wd], 8, 4);     // top
+    gridFace([-L, -Hh, -Wd], [0, 0, 2 * Wd], [2 * L, 0, 0], 4, 8);    // bottom
+    gridFace([-L, -Hh, Wd], [2 * L, 0, 0], [0, 2 * Hh, 0], 8, 2);     // front
+    gridFace([-L, -Hh, -Wd], [0, 2 * Hh, 0], [2 * L, 0, 0], 2, 8);    // back
+    gridFace([L, -Hh, -Wd], [0, 2 * Hh, 0], [0, 0, 2 * Wd], 2, 2);    // +x end
+    gridFace([-L, -Hh, -Wd], [0, 0, 2 * Wd], [0, 2 * Hh, 0], 2, 2);   // -x end
+    for (const sx of [-0.825, -0.275, 0.275, 0.825]) {                // studs (axis y)
+      for (const sz of [-0.275, 0.275]) {
+        let prev = null;
+        for (let i = 0; i <= 8; i++) {
+          const th = (i / 8) * TAU;
+          const p = [sx + Math.cos(th) * 0.17, sz + Math.sin(th) * 0.17];
+          if (prev) {
+            pushQuad([prev[0], Hh, prev[1]], [p[0], Hh, p[1]], [p[0], Hh + 0.17, p[1]], [prev[0], Hh + 0.17, prev[1]]);
+            pushTri([sx, Hh + 0.17, sz], [prev[0], Hh + 0.17, prev[1]], [p[0], Hh + 0.17, p[1]]);
+          }
+          prev = p;
         }
       }
     }
-    return a;
-  };
-  /* 8 · EG monogram, sampled from a 2D canvas — THIS WEBSITE */
-  const egMono = () => {
-    const pts = [];
+    endMesh(m);
+  })();
+
+  /* — 3 · EG monogram, tessellated from a 2D canvas sample — */
+  (() => {
+    const m = beginMesh();
+    let inside = null;
     try {
       const c = document.createElement('canvas');
       c.width = 320; c.height = 160;
@@ -193,122 +174,148 @@
       x2.textAlign = 'center'; x2.textBaseline = 'middle';
       x2.fillText('EG', 160, 86);
       const d = x2.getImageData(0, 0, 320, 160).data;
-      for (let py = 0; py < 160; py += 2) {
-        for (let px = 0; px < 320; px += 2) {
-          if (d[(py * 320 + px) * 4 + 3] > 120) {
-            pts.push([(px / 320 - 0.5) * 3.1, -(py / 160 - 0.5) * 1.55]);
-          }
+      inside = (x, y) => {   // world coords → glyph alpha
+        const px = Math.round((x / 3.1 + 0.5) * 320);
+        const py = Math.round((0.5 - y / 1.55) * 160);
+        if (px < 0 || px >= 320 || py < 0 || py >= 160) return false;
+        return d[(py * 320 + px) * 4 + 3] > 120;
+      };
+    } catch (e) { inside = null; }
+    if (inside) {
+      const COLS = 40, ROWS = 20, X0 = -1.55, Y0 = -0.78, CW = 3.1 / COLS, CH = 1.56 / ROWS;
+      const vert = [];                                            // jittered grid, stable per vertex
+      for (let j = 0; j <= ROWS; j++) {
+        for (let i = 0; i <= COLS; i++) {
+          vert.push([
+            X0 + i * CW + (rnd() - 0.5) * CW * 0.45,
+            Y0 + j * CH + (rnd() - 0.5) * CH * 0.45,
+            (rnd() - 0.5) * 0.05,
+          ]);
         }
       }
-    } catch (e) { /* canvas blocked → fall through */ }
-    if (!pts.length) return knot();
-    const a = new Float32Array(N * 3);
-    for (let i = 0; i < N; i++) {
-      const p = pts[(rnd() * pts.length) | 0];
-      a[i * 3] = p[0] + (rnd() - 0.5) * 0.03;
-      a[i * 3 + 1] = p[1] + (rnd() - 0.5) * 0.03;
-      a[i * 3 + 2] = (rnd() - 0.5) * 0.18;
+      const V = (i, j) => vert[j * (COLS + 1) + i];
+      for (let j = 0; j < ROWS; j++) {
+        for (let i = 0; i < COLS; i++) {
+          const cx = X0 + (i + 0.5) * CW, cy = Y0 + (j + 0.5) * CH;
+          if (!inside(cx, cy)) continue;
+          pushTri(V(i, j), V(i + 1, j), V(i + 1, j + 1));
+          pushTri(V(i, j), V(i + 1, j + 1), V(i, j + 1));
+        }
+      }
+    } else {
+      cylinder(0, 0, -0.1, 0.1, 1.0, 24);                        // fallback ring
     }
-    return a;
-  };
+    endMesh(m);
+  })();
 
-  /* ── shaders ────────────────────────────────────────────────────────── */
-  const VS = `
-  attribute vec3 aP0; attribute vec3 aP1; attribute vec3 aP2;
-  attribute vec3 aP3; attribute vec3 aP4; attribute vec3 aP5;
-  attribute vec3 aP6; attribute vec3 aP7; attribute vec3 aP8;
-  attribute vec4 aSeed;
-  uniform float uMorph;   /* 0..4 continuous, scroll-driven */
-  uniform float uOver;    /* project shape index, blended in directly */
-  uniform float uOverMix; /* 0 = scroll shape, 1 = project shape */
-  uniform float uTime;
-  uniform float uSpin;    /* rotation freezes for readable project shapes */
-  uniform float uBoot;
-  uniform float uDim;     /* field recedes behind text-heavy sections */
-  uniform float uShiftX;  /* composition: object sits beside the copy */
-  uniform vec2  uMouse;
-  uniform mat4  uProj;
-  uniform float uDpr;
-  varying float vMix;
-  varying float vAlpha;
-  varying float vGlow;
+  /* ══════════════ SHADERS ══════════════ */
+  const FLUID_VS = `
+  precision mediump float;
+  attribute vec2 aClip;
+  varying vec2 vUv;
+  void main() { vUv = aClip; gl_Position = vec4(aClip, 0.0, 1.0); }`;
 
-  vec3 shape(float i) {
-    if (i < 0.5) return aP0;
-    if (i < 1.5) return aP1;
-    if (i < 2.5) return aP2;
-    if (i < 3.5) return aP3;
-    if (i < 4.5) return aP4;
-    if (i < 5.5) return aP5;
-    if (i < 6.5) return aP6;
-    if (i < 7.5) return aP7;
-    return aP8;
+  const FLUID_FS = `
+  precision mediump float;
+  uniform float uTime, uAspect, uDim, uBoot, uMorph, uShiftX;
+  uniform vec2 uMouseN;
+  uniform vec3 uColA, uColB;
+  varying vec2 vUv;
+  float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+  float noise(vec2 p) {
+    vec2 i = floor(p), f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
+               mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+  }
+  float fbm(vec2 p) {
+    float v = 0.0, a = 0.5;
+    for (int k = 0; k < 4; k++) { v += a * noise(p); p *= 2.03; a *= 0.5; }
+    return v;
   }
   void main() {
-    float i = floor(uMorph);
-    float f = uMorph - i;
-    f = f * f * (3.0 - 2.0 * f);
-    vec3 p = mix(shape(i), shape(min(i + 1.0, 4.0)), f);
+    vec2 uv = vec2(vUv.x * uAspect, vUv.y) * 1.25;
+    uv.x -= uShiftX * 0.4;
+    float t = uTime * 0.045;
+    /* domain-warped flow — each section bends the field differently */
+    vec2 q = vec2(fbm(uv + vec2(0.0, t)), fbm(uv - vec2(t, 0.0) + 5.2));
+    vec2 r = vec2(fbm(uv + 2.4 * q + vec2(1.7 + uMorph * 0.8, 9.2) + t * 1.4),
+                  fbm(uv + 2.4 * q + vec2(8.3, 2.8) - t));
+    float f = fbm(uv + 2.8 * r);
+    float ribbon = pow(smoothstep(0.28, 0.95, f), 1.7);
+    /* cursor: a soft light that drifts with the pointer, no distortion */
+    vec2 muv = vec2(uMouseN.x * uAspect, uMouseN.y) * 1.25;
+    float glow = exp(-dot(uv - muv, uv - muv) * 0.9);
+    vec3 col = mix(uColA, uColB, clamp(q.y * 1.5, 0.0, 1.0));
+    col = col * ribbon * (0.34 + glow * 0.5) + col * 0.025;
+    col *= uDim * uBoot;
+    gl_FragColor = vec4(col, 1.0);
+  }`;
 
-    /* project hover/case shape blends in directly — no cascade */
-    float om = uOverMix * uOverMix * (3.0 - 2.0 * uOverMix);
-    p = mix(p, shape(uOver), om);
-
-    /* boot-in: particles fly in from an exploded shell */
-    vec3 burst = normalize(p + aSeed.xyz - 0.5) * (3.5 + aSeed.w * 3.0);
-    p = mix(burst, p, uBoot);
-
-    /* idle organic drift */
-    p.x += 0.022 * sin(uTime * 0.7 + aSeed.x * 40.0);
-    p.y += 0.022 * cos(uTime * 0.6 + aSeed.y * 40.0);
-    p.z += 0.022 * sin(uTime * 0.8 + aSeed.z * 40.0);
-
-    /* slow rotation, damped while a project shape is held */
-    float ang = (uTime * 0.1 + uMorph * 1.45) * uSpin + sin(uTime * 0.22) * 0.16 * (1.0 - uSpin);
+  const MESH_TRANSFORM = `
+  precision mediump float;
+  uniform float uTime, uYaw, uPitch;
+  uniform vec2 uMouse;
+  uniform mat4 uProj;
+  vec3 spinP(vec3 p) {
+    float ang = sin(uTime * 0.24) * 0.16 + uYaw;
     float c = cos(ang), s = sin(ang);
     p = vec3(p.x * c + p.z * s, p.y, -p.x * s + p.z * c);
-    float tilt = 0.28 * uSpin + 0.12;
-    float ct = cos(tilt), st = sin(tilt);
-    p = vec3(p.x, p.y * ct - p.z * st, p.y * st + p.z * ct);
-
-    /* cursor: the whole object tilts to face the pointer — rigid, intact */
-    float yaw = uMouse.x * 0.085;
-    float cy = cos(yaw), sy = sin(yaw);
-    p = vec3(p.x * cy + p.z * sy, p.y, -p.x * sy + p.z * cy);
-    float pit = -uMouse.y * 0.065;
-    float cp = cos(pit), sp = sin(pit);
-    p = vec3(p.x, p.y * cp - p.z * sp, p.y * sp + p.z * cp);
-
-    /* camera + composition shift */
-    vec3 mv = p + vec3(uShiftX, 0.0, -3.1);
-
-    /* cursor light sweep: nearby particles brighten and swell, never move */
-    float dist = length(mv.xy - uMouse);
-    float glow = exp(-dist * dist * 3.0);
-
-    gl_Position = uProj * vec4(mv, 1.0);
-    float size = mix(1.6, 3.6, aSeed.w) * (1.0 + glow * 0.9) * uDpr * (3.2 / -mv.z);
-    gl_PointSize = clamp(size, 1.0, 9.0);
-    vMix = aSeed.x;
-    vGlow = glow;
-    vAlpha = mix(0.4, 1.0, aSeed.w) * smoothstep(-6.0, -1.4, mv.z)
-           * (0.35 + 0.65 * uBoot) * uDim * (1.0 + glow * 0.7);
+    float tx = 0.22 + uPitch;
+    float ct = cos(tx), st = sin(tx);
+    return vec3(p.x, p.y * ct - p.z * st, p.y * st + p.z * ct);
   }`;
 
-  const FS = `
-  precision mediump float;
-  uniform vec3 uColA; uniform vec3 uColB;
-  varying float vMix; varying float vAlpha; varying float vGlow;
+  const FILL_VS = MESH_TRANSFORM + `
+  attribute vec3 aPos; attribute vec3 aNorm; attribute float aRand;
+  varying float vShade, vGlow, vRand;
   void main() {
-    float d = length(gl_PointCoord - 0.5);
-    float a = smoothstep(0.5, 0.12, d) * vAlpha;
-    if (a < 0.004) discard;
-    vec3 col = mix(uColA, uColB, vMix);
-    col += (1.0 - smoothstep(0.0, 0.22, d)) * 0.35;  /* hot core */
-    col += vGlow * 0.5;                              /* cursor light sweep */
-    gl_FragColor = vec4(col, min(a, 1.0));
+    vec3 p = spinP(aPos);
+    vec3 n = normalize(spinP(aNorm));
+    vec3 mv = p + vec3(0.0, 0.0, -3.05);
+    float dist = length(mv.xy - uMouse);
+    vGlow = exp(-dist * dist * 2.6);
+    vec3 L = normalize(vec3(cos(uTime * 0.5), 0.65, sin(uTime * 0.5) + 0.7));
+    vShade = 0.3 + 0.7 * max(dot(n, L), 0.0);
+    vRand = aRand;
+    gl_Position = uProj * vec4(mv, 1.0);
   }`;
 
+  const FILL_FS = `
+  precision mediump float;
+  uniform vec3 uCol; uniform float uMix, uTime;
+  varying float vShade, vGlow, vRand;
+  void main() {
+    float shimmer = 0.5 + 0.5 * sin(uTime * 1.7 + vRand * 40.0);
+    float a = uMix * (0.045 + 0.085 * vShade * shimmer + 0.2 * vGlow);
+    vec3 col = uCol * (0.5 + 0.5 * vShade) + vec3(0.9) * vGlow * 0.35;
+    gl_FragColor = vec4(col, a);
+  }`;
+
+  const LINE_VS = MESH_TRANSFORM + `
+  attribute vec3 aPos; attribute float aRand;
+  varying float vGlow, vRand;
+  void main() {
+    vec3 p = spinP(aPos);
+    vec3 mv = p + vec3(0.0, 0.0, -3.05);
+    float dist = length(mv.xy - uMouse);
+    vGlow = exp(-dist * dist * 2.6);
+    vRand = aRand;
+    gl_Position = uProj * vec4(mv, 1.0);
+  }`;
+
+  const LINE_FS = `
+  precision mediump float;
+  uniform vec3 uCol; uniform float uMix, uTime;
+  varying float vGlow, vRand;
+  void main() {
+    float shimmer = 0.5 + 0.5 * sin(uTime * 2.1 + vRand * 40.0);
+    float a = uMix * (0.16 + 0.2 * shimmer + 0.5 * vGlow);
+    vec3 col = mix(uCol, vec3(1.0), vGlow * 0.55 + 0.12);
+    gl_FragColor = vec4(col, a);
+  }`;
+
+  /* ══════════════ GL PLUMBING ══════════════ */
   const compile = (type, src) => {
     const sh = gl.createShader(type);
     gl.shaderSource(sh, src);
@@ -319,57 +326,52 @@
     }
     return sh;
   };
-  const vs = compile(gl.VERTEX_SHADER, VS);
-  const fs = compile(gl.FRAGMENT_SHADER, FS);
-  if (!vs || !fs) { document.documentElement.classList.add('no-gl'); return; }
-  const prog = gl.createProgram();
-  gl.attachShader(prog, vs);
-  gl.attachShader(prog, fs);
-  gl.linkProgram(prog);
-  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
-    console.error('EG/gl link:', gl.getProgramInfoLog(prog));
-    document.documentElement.classList.add('no-gl');
-    return;
-  }
-  gl.useProgram(prog);
-
-  /* ── buffers ────────────────────────────────────────────────────────── */
-  const bindAttr = (name, data, size) => {
-    const buf = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-    gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
-    const loc = gl.getAttribLocation(prog, name);
-    gl.enableVertexAttribArray(loc);
-    gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 0, 0);
+  const program = (vsSrc, fsSrc, uniforms, attrs) => {
+    const vs = compile(gl.VERTEX_SHADER, vsSrc);
+    const fs = compile(gl.FRAGMENT_SHADER, fsSrc);
+    if (!vs || !fs) return null;
+    const p = gl.createProgram();
+    gl.attachShader(p, vs);
+    gl.attachShader(p, fs);
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+      console.error('EG/gl link:', gl.getProgramInfoLog(p));
+      return null;
+    }
+    const out = { prog: p, u: {}, a: {} };
+    uniforms.forEach((n) => { out.u[n] = gl.getUniformLocation(p, n); });
+    attrs.forEach((n) => { out.a[n] = gl.getAttribLocation(p, n); });
+    return out;
   };
-  bindAttr('aP0', galaxy(), 3);
-  bindAttr('aP1', knot(), 3);
-  bindAttr('aP2', vortex(), 3);
-  bindAttr('aP3', lattice(), 3);
-  bindAttr('aP4', ring(), 3);
-  bindAttr('aP5', airfoil(), 3);
-  bindAttr('aP6', pennyBoard(), 3);
-  bindAttr('aP7', legoBrick(), 3);
-  bindAttr('aP8', egMono(), 3);
-  const seed = new Float32Array(N * 4);
-  for (let i = 0; i < N * 4; i++) seed[i] = rnd();
-  bindAttr('aSeed', seed, 4);
 
-  const U = {};
-  ['uMorph', 'uOver', 'uOverMix', 'uTime', 'uSpin', 'uBoot', 'uDim', 'uShiftX', 'uMouse', 'uProj', 'uDpr', 'uColA', 'uColB']
-    .forEach((n) => { U[n] = gl.getUniformLocation(prog, n); });
+  const FLUID = program(FLUID_VS, FLUID_FS,
+    ['uTime', 'uAspect', 'uDim', 'uBoot', 'uMorph', 'uShiftX', 'uMouseN', 'uColA', 'uColB'], ['aClip']);
+  const FILL = program(FILL_VS, FILL_FS,
+    ['uTime', 'uYaw', 'uPitch', 'uMouse', 'uProj', 'uCol', 'uMix'], ['aPos', 'aNorm', 'aRand']);
+  const LINE = program(LINE_VS, LINE_FS,
+    ['uTime', 'uYaw', 'uPitch', 'uMouse', 'uProj', 'uCol', 'uMix'], ['aPos', 'aRand']);
+  if (!FLUID || !FILL || !LINE) { document.documentElement.classList.add('no-gl'); return; }
+
+  const makeBuf = (data) => {
+    const b = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, b);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STATIC_DRAW);
+    return b;
+  };
+  const quadBuf = makeBuf([-1, -1, 3, -1, -1, 3]);
+  const fillBuf = makeBuf(fillVerts);
+  const lineBuf = makeBuf(lineVerts);
 
   gl.disable(gl.DEPTH_TEST);
   gl.enable(gl.BLEND);
-  gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
   gl.clearColor(0, 0, 0, 0);
 
-  /* ── projection + resize ────────────────────────────────────────────── */
+  /* projection + resize */
   const FOV = 50 * Math.PI / 180, NEAR = 0.1, FAR = 20;
-  let dpr = 1, halfH = Math.tan(FOV / 2) * 3.1, aspect = 1;
+  let aspect = 1, halfH = Math.tan(FOV / 2) * 3.05;
   const proj = new Float32Array(16);
   const resize = () => {
-    dpr = Math.min(window.devicePixelRatio || 1, 1.75);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     const w = Math.round(canvas.clientWidth * dpr);
     const h = Math.round(canvas.clientHeight * dpr);
     if (canvas.width !== w || canvas.height !== h) {
@@ -384,19 +386,18 @@
       0, 0, (FAR + NEAR) / (NEAR - FAR), -1,
       0, 0, (2 * FAR * NEAR) / (NEAR - FAR), 0,
     ]);
-    gl.uniformMatrix4fv(U.uProj, false, proj);
-    gl.uniform1f(U.uDpr, dpr);
   };
   resize();
   window.addEventListener('resize', resize);
 
-  /* ── state fed by app.js ────────────────────────────────────────────── */
+  /* ══════════════ STATE + API (unchanged contract) ══════════════ */
   const state = {
     morph: 0, scrollMorph: 0,
-    override: null, overCurrent: 0, overMix: 0,
+    override: null, overCurrent: 5, overMix: 0,
     dim: 1, dimTarget: 1, shiftX: 0, shiftXTarget: 0,
-    spin: 1, boot: 0, bootTarget: 0,
+    boot: 0, bootTarget: 0,
     mouse: [0, -10], mouseTarget: [0, -10],
+    mouseN: [0, -2], mouseNTarget: [0, -2],
     colA: [0.384, 0.851, 1.0], colB: [0.384, 0.851, 1.0],
     colATarget: [0.384, 0.851, 1.0], colBTarget: [0.384, 0.851, 1.0],
   };
@@ -404,10 +405,12 @@
   window.EGGL = {
     boot() { state.bootTarget = 1; },
     setMorph(m) { state.scrollMorph = Math.max(0, Math.min(4, m)); },
-    setOverride(s) { state.override = s == null ? null : Math.max(0, Math.min(8, s)); },
+    setOverride(s) { state.override = s == null ? null : Math.max(5, Math.min(8, s)); },
     setMouse(nx, ny) {
       state.mouseTarget[0] = nx * halfH * aspect;
       state.mouseTarget[1] = ny * halfH;
+      state.mouseNTarget[0] = nx;
+      state.mouseNTarget[1] = ny;
     },
     setComposition(dim, shiftX) {
       state.dimTarget = dim;
@@ -416,7 +419,7 @@
     setColors(a, b) { state.colATarget = hex(a); state.colBTarget = hex(b); },
   };
 
-  /* ── render loop ────────────────────────────────────────────────────── */
+  /* ══════════════ RENDER LOOP ══════════════ */
   const lerp = (a, b, t) => a + (b - a) * t;
   let raf = 0;
   const frame = (t) => {
@@ -424,43 +427,94 @@
     const time = t * 0.001;
     state.morph = lerp(state.morph, state.scrollMorph, 0.06);
 
-    /* override state machine: dissolve back, swap target, reform */
+    /* override state machine: dissolve, swap target, reform */
     const want = state.override;
     if (want != null && want !== state.overCurrent && state.overMix > 0.04) {
-      state.overMix = lerp(state.overMix, 0, 0.18);
+      state.overMix = lerp(state.overMix, 0, 0.2);
     } else if (want != null) {
       state.overCurrent = want;
-      state.overMix = lerp(state.overMix, 1, 0.075);
+      state.overMix = lerp(state.overMix, 1, 0.08);
     } else {
-      state.overMix = lerp(state.overMix, 0, 0.06);
+      state.overMix = lerp(state.overMix, 0, 0.07);
     }
-    state.spin = lerp(state.spin, want != null ? 0 : 1, 0.06);
-
-    /* held project shapes take center stage at full strength */
-    const dimGoal = want != null ? 1 : state.dimTarget;
-    const shiftGoal = want != null ? 0 : state.shiftXTarget;
+    const dimGoal = want != null ? 0.5 : state.dimTarget;   // fluid recedes under a held solid
     state.dim = lerp(state.dim, dimGoal, 0.05);
-    state.shiftX = lerp(state.shiftX, shiftGoal, 0.05);
-    state.boot = lerp(state.boot, state.bootTarget, 0.025);
+    state.shiftX = lerp(state.shiftX, want != null ? 0 : state.shiftXTarget, 0.05);
+    state.boot = lerp(state.boot, state.bootTarget, 0.03);
     state.mouse[0] = lerp(state.mouse[0], state.mouseTarget[0], 0.12);
     state.mouse[1] = lerp(state.mouse[1], state.mouseTarget[1], 0.12);
+    state.mouseN[0] = lerp(state.mouseN[0], state.mouseNTarget[0], 0.12);
+    state.mouseN[1] = lerp(state.mouseN[1], state.mouseNTarget[1], 0.12);
     for (let i = 0; i < 3; i++) {
       state.colA[i] = lerp(state.colA[i], state.colATarget[i], 0.04);
       state.colB[i] = lerp(state.colB[i], state.colBTarget[i], 0.04);
     }
-    gl.uniform1f(U.uMorph, state.morph);
-    gl.uniform1f(U.uOver, state.overCurrent);
-    gl.uniform1f(U.uOverMix, state.overMix);
-    gl.uniform1f(U.uTime, time);
-    gl.uniform1f(U.uSpin, state.spin);
-    gl.uniform1f(U.uBoot, state.boot);
-    gl.uniform1f(U.uDim, state.dim);
-    gl.uniform1f(U.uShiftX, state.shiftX);
-    gl.uniform2f(U.uMouse, state.mouse[0], state.mouse[1]);
-    gl.uniform3fv(U.uColA, state.colA);
-    gl.uniform3fv(U.uColB, state.colB);
+
     gl.clear(gl.COLOR_BUFFER_BIT);
-    gl.drawArrays(gl.POINTS, 0, N);
+
+    /* 1 — fluid background */
+    gl.useProgram(FLUID.prog);
+    gl.blendFunc(gl.ONE, gl.ONE);
+    gl.uniform1f(FLUID.u.uTime, time);
+    gl.uniform1f(FLUID.u.uAspect, aspect);
+    gl.uniform1f(FLUID.u.uDim, state.dim);
+    gl.uniform1f(FLUID.u.uBoot, state.boot);
+    gl.uniform1f(FLUID.u.uMorph, state.morph);
+    gl.uniform1f(FLUID.u.uShiftX, state.shiftX);
+    gl.uniform2f(FLUID.u.uMouseN, state.mouseN[0], state.mouseN[1]);
+    gl.uniform3fv(FLUID.u.uColA, state.colA);
+    gl.uniform3fv(FLUID.u.uColB, state.colB);
+    gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
+    gl.enableVertexAttribArray(FLUID.a.aClip);
+    gl.vertexAttribPointer(FLUID.a.aClip, 2, gl.FLOAT, false, 0, 0);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.disableVertexAttribArray(FLUID.a.aClip);
+
+    /* 2 — tessellated solid, when held */
+    if (state.overMix > 0.01) {
+      const mesh = meshes[Math.round(state.overCurrent) - 5] || meshes[0];
+      const yaw = state.mouse[0] * 0.09;
+      const pitch = -state.mouse[1] * 0.07;
+      const mixv = state.overMix * state.boot;
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+
+      gl.useProgram(FILL.prog);
+      gl.uniform1f(FILL.u.uTime, time);
+      gl.uniform1f(FILL.u.uYaw, yaw);
+      gl.uniform1f(FILL.u.uPitch, pitch);
+      gl.uniform2f(FILL.u.uMouse, state.mouse[0], state.mouse[1]);
+      gl.uniformMatrix4fv(FILL.u.uProj, false, proj);
+      gl.uniform3fv(FILL.u.uCol, state.colA);
+      gl.uniform1f(FILL.u.uMix, mixv);
+      gl.bindBuffer(gl.ARRAY_BUFFER, fillBuf);
+      gl.enableVertexAttribArray(FILL.a.aPos);
+      gl.vertexAttribPointer(FILL.a.aPos, 3, gl.FLOAT, false, 28, 0);
+      gl.enableVertexAttribArray(FILL.a.aNorm);
+      gl.vertexAttribPointer(FILL.a.aNorm, 3, gl.FLOAT, false, 28, 12);
+      gl.enableVertexAttribArray(FILL.a.aRand);
+      gl.vertexAttribPointer(FILL.a.aRand, 1, gl.FLOAT, false, 28, 24);
+      gl.drawArrays(gl.TRIANGLES, mesh.f0, mesh.fn);
+      gl.disableVertexAttribArray(FILL.a.aPos);
+      gl.disableVertexAttribArray(FILL.a.aNorm);
+      gl.disableVertexAttribArray(FILL.a.aRand);
+
+      gl.useProgram(LINE.prog);
+      gl.uniform1f(LINE.u.uTime, time);
+      gl.uniform1f(LINE.u.uYaw, yaw);
+      gl.uniform1f(LINE.u.uPitch, pitch);
+      gl.uniform2f(LINE.u.uMouse, state.mouse[0], state.mouse[1]);
+      gl.uniformMatrix4fv(LINE.u.uProj, false, proj);
+      gl.uniform3fv(LINE.u.uCol, state.colA);
+      gl.uniform1f(LINE.u.uMix, mixv);
+      gl.bindBuffer(gl.ARRAY_BUFFER, lineBuf);
+      gl.enableVertexAttribArray(LINE.a.aPos);
+      gl.vertexAttribPointer(LINE.a.aPos, 3, gl.FLOAT, false, 16, 0);
+      gl.enableVertexAttribArray(LINE.a.aRand);
+      gl.vertexAttribPointer(LINE.a.aRand, 1, gl.FLOAT, false, 16, 12);
+      gl.drawArrays(gl.LINES, mesh.l0, mesh.ln);
+      gl.disableVertexAttribArray(LINE.a.aPos);
+      gl.disableVertexAttribArray(LINE.a.aRand);
+    }
   };
   raf = requestAnimationFrame(frame);
 

@@ -5,11 +5,12 @@ Glenbrook South High School — rebuilt from scratch, version 3.
 
 **Live site:** https://ericgorokhovsky2009.github.io/
 
-The background is a **hand-written WebGL particle engine**: thousands of GPU particles
-morph between nine shapes — five tied to scroll (spiral galaxy → torus knot → vortex
-tunnel → brick lattice → ring) and one per project on hover (airfoil, penny-hockey
-board, Lego brick, EG monogram). No Three.js, no GSAP, no frameworks — every line
-is mine.
+The background is a **hand-written WebGL engine** with two layers: a fluid light
+field (domain-warped noise in a fragment shader) that flows behind the page and
+recolors per section, and four **tessellated 3D models built triangle by triangle in
+code** — hover a project and a wireframe airfoil, penny-hockey board, Lego brick, or
+EG monogram assembles with facets catching a moving light. No Three.js, no GSAP, no
+frameworks — every line is mine.
 
 ## Sections
 
@@ -22,7 +23,7 @@ is mine.
 
 | Module | File | What it does |
 |--------|------|--------------|
-| Particle engine | `js/gl.js` | Raw WebGL, one draw call, 9 morph targets in a custom vertex shader |
+| Fluid + tessellation engine | `js/gl.js` | Raw WebGL — fluid fragment shader + 4 hand-built wireframe meshes |
 | Interaction layer | `js/app.js` | Inertia scroll, scramble text, split-char reveals, custom cursor, case-study router |
 | Design system | `css/style.css` | Dark instrument-panel theme, transform/opacity-only animation |
 
