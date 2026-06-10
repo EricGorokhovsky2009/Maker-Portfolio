@@ -18,7 +18,7 @@
   if (!gl) { document.documentElement.classList.add('no-gl'); return; }
 
   const isMobile = matchMedia('(max-width: 880px)').matches;
-  const N = isMobile ? 6500 : 15000;
+  const N = isMobile ? 4500 : 9000;
 
   /* ── shape generators — each returns Float32Array(N*3) ─────────────── */
   const rnd = (() => {            // deterministic, so reloads look identical
@@ -224,6 +224,8 @@
   uniform float uTime;
   uniform float uSpin;    /* rotation freezes for readable project shapes */
   uniform float uBoot;
+  uniform float uDim;     /* field recedes behind text-heavy sections */
+  uniform float uShiftX;  /* composition: object sits beside the copy */
   uniform vec2  uMouse;
   uniform mat4  uProj;
   uniform float uDpr;
@@ -256,9 +258,9 @@
     p = mix(burst, p, uBoot);
 
     /* idle organic drift */
-    p.x += 0.035 * sin(uTime * 0.7 + aSeed.x * 40.0);
-    p.y += 0.035 * cos(uTime * 0.6 + aSeed.y * 40.0);
-    p.z += 0.035 * sin(uTime * 0.8 + aSeed.z * 40.0);
+    p.x += 0.022 * sin(uTime * 0.7 + aSeed.x * 40.0);
+    p.y += 0.022 * cos(uTime * 0.6 + aSeed.y * 40.0);
+    p.z += 0.022 * sin(uTime * 0.8 + aSeed.z * 40.0);
 
     /* slow rotation, damped while a project shape is held */
     float ang = (uTime * 0.1 + uMorph * 1.45) * uSpin + sin(uTime * 0.22) * 0.16 * (1.0 - uSpin);
@@ -268,8 +270,8 @@
     float ct = cos(tilt), st = sin(tilt);
     p = vec3(p.x, p.y * ct - p.z * st, p.y * st + p.z * ct);
 
-    /* camera */
-    vec3 mv = p + vec3(0.0, 0.0, -3.1);
+    /* camera + composition shift */
+    vec3 mv = p + vec3(uShiftX, 0.0, -3.1);
 
     /* cursor repulsion on the view plane */
     vec2 d = mv.xy - uMouse;
@@ -280,7 +282,8 @@
     float size = mix(1.6, 3.6, aSeed.w) * uDpr * (3.2 / -mv.z);
     gl_PointSize = clamp(size, 1.0, 7.0);
     vMix = aSeed.x;
-    vAlpha = mix(0.4, 1.0, aSeed.w) * smoothstep(-6.0, -1.4, mv.z) * (0.35 + 0.65 * uBoot);
+    vAlpha = mix(0.4, 1.0, aSeed.w) * smoothstep(-6.0, -1.4, mv.z)
+           * (0.35 + 0.65 * uBoot) * uDim;
   }`;
 
   const FS = `
@@ -343,7 +346,7 @@
   bindAttr('aSeed', seed, 4);
 
   const U = {};
-  ['uMorph', 'uOver', 'uOverMix', 'uTime', 'uSpin', 'uBoot', 'uMouse', 'uProj', 'uDpr', 'uColA', 'uColB']
+  ['uMorph', 'uOver', 'uOverMix', 'uTime', 'uSpin', 'uBoot', 'uDim', 'uShiftX', 'uMouse', 'uProj', 'uDpr', 'uColA', 'uColB']
     .forEach((n) => { U[n] = gl.getUniformLocation(prog, n); });
 
   gl.disable(gl.DEPTH_TEST);
@@ -381,6 +384,7 @@
   const state = {
     morph: 0, scrollMorph: 0,
     override: null, overCurrent: 0, overMix: 0,
+    dim: 1, dimTarget: 1, shiftX: 0, shiftXTarget: 0,
     spin: 1, boot: 0, bootTarget: 0,
     mouse: [0, -10], mouseTarget: [0, -10],
     colA: [0.384, 0.851, 1.0], colB: [0.384, 0.851, 1.0],
@@ -394,6 +398,10 @@
     setMouse(nx, ny) {
       state.mouseTarget[0] = nx * halfH * aspect;
       state.mouseTarget[1] = ny * halfH;
+    },
+    setComposition(dim, shiftX) {
+      state.dimTarget = dim;
+      state.shiftXTarget = shiftX;
     },
     setColors(a, b) { state.colATarget = hex(a); state.colBTarget = hex(b); },
   };
@@ -417,6 +425,12 @@
       state.overMix = lerp(state.overMix, 0, 0.06);
     }
     state.spin = lerp(state.spin, want != null ? 0 : 1, 0.06);
+
+    /* held project shapes take center stage at full strength */
+    const dimGoal = want != null ? 1 : state.dimTarget;
+    const shiftGoal = want != null ? 0 : state.shiftXTarget;
+    state.dim = lerp(state.dim, dimGoal, 0.05);
+    state.shiftX = lerp(state.shiftX, shiftGoal, 0.05);
     state.boot = lerp(state.boot, state.bootTarget, 0.025);
     state.mouse[0] = lerp(state.mouse[0], state.mouseTarget[0], 0.08);
     state.mouse[1] = lerp(state.mouse[1], state.mouseTarget[1], 0.08);
@@ -430,6 +444,8 @@
     gl.uniform1f(U.uTime, time);
     gl.uniform1f(U.uSpin, state.spin);
     gl.uniform1f(U.uBoot, state.boot);
+    gl.uniform1f(U.uDim, state.dim);
+    gl.uniform1f(U.uShiftX, state.shiftX);
     gl.uniform2f(U.uMouse, state.mouse[0], state.mouse[1]);
     gl.uniform3fv(U.uColA, state.colA);
     gl.uniform3fv(U.uColB, state.colB);

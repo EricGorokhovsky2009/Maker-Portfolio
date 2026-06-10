@@ -24,6 +24,9 @@
   const sections = [...document.querySelectorAll('.s')];
   const ACCENTS = ['#62d9ff', '#7ae582', '#ffb454', '#b388ff', '#62d9ff'];
   const PSHAPE_ACCENT = { 5: '#62d9ff', 6: '#ffb454', 7: '#f0625d', 8: '#b388ff' };
+  /* per-section field presence: full in hero/contact, receded behind copy */
+  const DIMS = [1, 0.3, 0.55, 0.3, 1];
+  const SHIFTS = [0, 1.05, 0.9, -1.05, 0];
 
   /* ── age, computed from 2009-09-24 so it never goes stale ───────────── */
   const AGE_WORDS = ['Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen',
@@ -191,10 +194,16 @@
         }
       }
       window.EGGL.setMorph(m);
+      const lo = clamp(Math.floor(m), 0, 4);
+      const hi = clamp(Math.ceil(m), 0, 4);
+      const f = m - lo;
+      const wide = window.innerWidth > 900;
+      window.EGGL.setComposition(
+        DIMS[lo] + (DIMS[hi] - DIMS[lo]) * f,
+        wide ? SHIFTS[lo] + (SHIFTS[hi] - SHIFTS[lo]) * f : 0
+      );
       if (heldShape() == null) {
-        const a = clamp(Math.round(m), 0, 4);
-        const b = clamp(Math.ceil(m), 0, 4);
-        window.EGGL.setColors(ACCENTS[a], ACCENTS[b]);
+        window.EGGL.setColors(ACCENTS[clamp(Math.round(m), 0, 4)], ACCENTS[hi]);
       }
     }
   };

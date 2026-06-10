@@ -3,6 +3,8 @@
 My maker portfolio as a Science & Engineering Learning Community (SELC) student at
 Glenbrook South High School — rebuilt from scratch, version 3.
 
+**Live site:** https://ericgorokhovsky2009.github.io/
+
 The background is a **hand-written WebGL particle engine**: thousands of GPU particles
 morph between nine shapes — five tied to scroll (spiral galaxy → torus knot → vortex
 tunnel → brick lattice → ring) and one per project on hover (airfoil, penny-hockey
