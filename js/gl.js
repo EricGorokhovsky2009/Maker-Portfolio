@@ -14,11 +14,12 @@
      5 — wireframe globe     (this website)
      6 — padlock             (personal — the locked vault)
 
-   Boot: the swarm spirals in from a far sphere with tangential velocity;
-   the springs pull it into the gear — the entrance is rendered live, in
-   engine. Scroll/hover retargets every particle; transit speed drives a
-   hot glow that cools as the new shape settles. The cursor is a gentle
-   local force: particles near it brighten and drift, nothing shatters.
+   Intro choreography, all rendered live in-engine: the swarm is already
+   drifting behind the preloader counter; when the count completes it
+   whips into a vortex ring, then the ring collapses into the gear and
+   locks with a flash. Scroll/hover retargets every particle; transit
+   speed drives a hot glow that cools as the new shape settles. The
+   cursor is a gentle local force: nothing shatters, nothing distorts.
 
    app.js feeds morph/override/colors through the same EGGL API as before.
    ════════════════════════════════════════════════════════════════════════ */
@@ -265,10 +266,25 @@
     return makeShape(prims);
   }
 
+  /* ── intro-only shape — the vortex ring the swarm forms first ──────── */
+  function shapeRing() {
+    const R = 1.18;
+    return makeShape([{
+      A: 1,
+      fn: () => {
+        const a = rnd() * TAU;
+        const r = R + (rnd() + rnd() + rnd() - 1.5) * 0.11;   // gaussian tube
+        const y = (rnd() + rnd() + rnd() - 1.5) * 0.07;
+        return [[Math.cos(a) * r, y, Math.sin(a) * r], [Math.cos(a), 0, Math.sin(a)]];
+      },
+    }]);
+  }
+
   const SHAPES = [
     shapeGear(), shapeArduino(), shapeWing(),
     shapeBoard(), shapeBrick(), shapeGlobe(), shapePadlock(),
   ];
+  const RING = shapeRing();
   // presentation pitch per shape — how far it tips toward the camera
   const PITCH = [0.52, 0.55, 0.40, 0.62, 0.50, 0.16, 0.10];
   const SECTION_SHAPE = [0, 1, 2, 6, 0];          // per scroll section
@@ -282,7 +298,7 @@
   const OUT = new Float32Array(N * 4); // upload: xyz + glow
 
   for (let i = 0; i < N; i++) {
-    STIFF[i] = 11 + rnd() * 9;
+    STIFF[i] = 17 + rnd() * 9;
     // spawn far out on a sphere shell, with tangential velocity — the
     // springs will pull the swarm into a spiral assembly on boot
     const a = rnd() * TAU, c = rnd() * 2 - 1, s = Math.sqrt(1 - c * c);
@@ -290,10 +306,11 @@
     P[i * 3] = Math.cos(a) * s * r;
     P[i * 3 + 1] = c * r;
     P[i * 3 + 2] = Math.sin(a) * s * r;
-    V[i * 3] = -P[i * 3 + 2] * 0.9;
-    V[i * 3 + 1] = (rnd() - 0.5) * 0.6;
-    V[i * 3 + 2] = P[i * 3] * 0.9;
+    V[i * 3] = -P[i * 3 + 2] * 0.55;
+    V[i * 3 + 1] = (rnd() - 0.5) * 0.4;
+    V[i * 3 + 2] = P[i * 3] * 0.55;
   }
+  const ANCHOR = P.slice();   // where the ambient pre-show drifts around
 
   const posBuf = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, posBuf);
@@ -330,7 +347,7 @@
   attribute vec3 aNor;
   uniform float uRotY, uRotX, uScale, uShiftX, uAspect, uSize;
   varying vec3 vNor;
-  varying float vGlow;
+  varying float vGlow, vFade;
   void main() {
     float cy = cos(uRotY), sy = sin(uRotY), cx = cos(uRotX), sx = sin(uRotX);
     mat3 R = mat3(1.,0.,0., 0.,cx,sx, 0.,-sx,cx)
@@ -338,6 +355,7 @@
     vec3 pv = R * (aPos.xyz * uScale) + vec3(uShiftX, -0.05, -2.55);
     vNor = R * aNor;
     vGlow = aPos.w;
+    vFade = clamp((pv.z + 3.9) / 1.9, 0.30, 1.0);   // depth cue: far side dims
     const float F = 2.3, zn = 0.5, zf = 12.0;
     gl_Position = vec4(pv.x * F / uAspect, pv.y * F,
       (-pv.z * (zf + zn) - 2.0 * zf * zn) / (zf - zn), -pv.z);
@@ -348,19 +366,20 @@
   const PT_FS = `
   precision mediump float;
   uniform vec3 uColA, uColB;
-  uniform float uDim, uBoot;
+  uniform float uDim, uBoot, uFlash;
   varying vec3 vNor;
-  varying float vGlow;
+  varying float vGlow, vFade;
   void main() {
     vec2 q = gl_PointCoord * 2.0 - 1.0;
     float d2 = dot(q, q);
     if (d2 > 1.0) discard;
-    float soft = exp(-d2 * 2.4);
+    float soft = exp(-d2 * 3.4);
     vec3 Nn = normalize(vNor);
-    float lit = 0.32 + 0.68 * max(dot(Nn, normalize(vec3(0.45, 0.75, 0.55))), 0.0);
-    vec3 col = mix(uColA * 0.5, mix(uColA, vec3(1.0), 0.42), lit);
+    float lit = 0.22 + 0.78 * max(dot(Nn, normalize(vec3(0.45, 0.75, 0.55))), 0.0);
+    vec3 col = mix(uColA * 0.5, mix(uColA, vec3(1.0), 0.42), lit) * vFade;
     col += uColB * vGlow;
-    gl_FragColor = vec4(col * soft * uDim * uBoot * 0.42, 1.0);
+    col += (uColB * 0.6 + uColA * 0.4) * uFlash;    // the lock-in pulse
+    gl_FragColor = vec4(col * soft * uDim * uBoot * 0.46, 1.0);
   }`;
 
   function compile(type, src) {
@@ -405,18 +424,20 @@
   };
 
   const S = {
-    booted: false, boot: 0, settle: 0,    // settle: 0→1 after a retarget
+    mode: 'pre',                          // pre → intro → run
+    introT: 0, flash: 0,
+    boot: 0.0, settle: 0,                 // settle: 0→1 after a retarget
     cur: 0, morph: 0, override: null,
     dim: 1, dimC: 1, shiftX: 0, shiftXC: 0,
-    pitchC: PITCH[0],
+    pitchC: 0.55,
     mx: 0, my: 0, mxC: 0, myC: 0,
     colA: hex('#62d9ff'), colB: hex('#e8f4ff'),
     colAC: hex('#62d9ff'), colBC: hex('#e8f4ff'),
-    dolly: 1.3,
+    dolly: 1.55,
   };
 
   window.EGGL = {
-    boot() { S.booted = true; },
+    boot() { if (S.mode === 'pre') { S.mode = 'intro'; S.introT = 0; } },
     setMorph(m) { S.morph = Math.max(0, Math.min(4, m)); },
     setOverride(s) { S.override = s == null ? null : (OVERRIDE_SHAPE[s] ?? null); },
     setMouse(nx, ny) { S.mx = nx; S.my = ny; },
@@ -430,7 +451,7 @@
     W = canvas.clientWidth || innerWidth; H = canvas.clientHeight || innerHeight;
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
     gl.viewport(0, 0, canvas.width, canvas.height);
-    S.size = 8.6 * dpr;
+    S.size = 8.0 * dpr;
   }
   resize();
   addEventListener('resize', resize);
@@ -448,23 +469,43 @@
     const time = now / 1000;
     const aspect = W / H || 1;
 
-    // which shape does the swarm want?
-    const want = S.override != null
-      ? S.override
-      : SECTION_SHAPE[Math.max(0, Math.min(4, Math.round(S.morph)))];
-    if (want !== S.cur) { S.cur = want; S.settle = 0; }
-    S.settle = Math.min(1, S.settle + dt * 0.7);
-
-    if (S.booted) {
-      S.boot = Math.min(1, S.boot + dt * 0.7);
-      S.dolly = lerp(S.dolly, 1.0, 0.022);
+    /* ── choreography: pre-show → intro (ring, then gear) → run ── */
+    let T, norBuf, swirl, dollyGoal, bootGoal, pitchGoal;
+    if (S.mode === 'pre') {
+      // ambient drift behind the preloader — the swarm is already alive
+      T = ANCHOR; norBuf = RING.norBuf;
+      swirl = 0.7; dollyGoal = 1.55; bootGoal = 0.3; pitchGoal = 0.55;
+    } else if (S.mode === 'intro') {
+      S.introT += dt; bootGoal = 1;
+      if (S.introT < 1.05) {            // beat 1 — the swarm whips into a vortex ring
+        T = RING.pos; norBuf = RING.norBuf;
+        swirl = 4.8; dollyGoal = 1.18; pitchGoal = 0.62;
+      } else {                          // beat 2 — the ring collapses into the gear
+        T = SHAPES[0].pos; norBuf = SHAPES[0].norBuf;
+        swirl = Math.max(0, 3.0 * (1 - (S.introT - 1.05) / 0.9));
+        dollyGoal = 1.0; pitchGoal = PITCH[0];
+      }
+      if (S.introT >= 2.3) {            // lock-in — flash, hand over to scroll
+        S.mode = 'run'; S.flash = 1; S.cur = 0; S.settle = 0.5;
+      }
+    } else {
+      const want = S.override != null
+        ? S.override
+        : SECTION_SHAPE[Math.max(0, Math.min(4, Math.round(S.morph)))];
+      if (want !== S.cur) { S.cur = want; S.settle = 0; }
+      S.settle = Math.min(1, S.settle + dt * 0.7);
+      T = SHAPES[S.cur].pos; norBuf = SHAPES[S.cur].norBuf;
+      swirl = (1 - S.settle) * 3.2; dollyGoal = 1.0; bootGoal = 1; pitchGoal = PITCH[S.cur];
     }
+    S.boot = lerp(S.boot, bootGoal, 0.045);
+    S.dolly = lerp(S.dolly, dollyGoal, 0.035);
+    S.flash = Math.max(0, S.flash - dt * 1.7);
 
     S.dimC = lerp(S.dimC, S.dim, 0.05);
     S.shiftXC = lerp(S.shiftXC, S.shiftX, 0.05);
     S.mxC = lerp(S.mxC, S.mx, 0.1);
     S.myC = lerp(S.myC, S.my, 0.1);
-    S.pitchC = lerp(S.pitchC, PITCH[S.cur], 0.04);
+    S.pitchC = lerp(S.pitchC, pitchGoal, 0.04);
     for (let i = 0; i < 3; i++) {
       S.colAC[i] = lerp(S.colAC[i], S.colA[i], 0.06);
       S.colBC[i] = lerp(S.colBC[i], S.colB[i], 0.06);
@@ -488,15 +529,15 @@
     }
 
     // ── spring simulation ──
-    const T = SHAPES[S.cur].pos;
-    const swirl = (1 - S.settle) * 3.2;          // arcs while in transit
-    const damp = 4.4, R2 = 0.20;                  // cursor radius² (~0.45)
-    if (S.booted) {
+    const pre = S.mode === 'pre';
+    const kMul = pre ? 0.10 : 1;                  // pre-show: loose, slow orbits
+    const damp = pre ? 1.7 : 5.2, R2 = 0.20;      // cursor radius² (~0.45)
+    {
       for (let i = 0; i < N; i++) {
         const i3 = i * 3, i4 = i * 4;
         const px = P[i3], py = P[i3 + 1], pz = P[i3 + 2];
         const dx = T[i3] - px, dy = T[i3 + 1] - py, dz = T[i3 + 2] - pz;
-        const k = STIFF[i];
+        const k = STIFF[i] * kMul;
         let ax = dx * k - V[i3] * damp - dz * swirl;
         let ay = dy * k - V[i3 + 1] * damp;
         let az = dz * k - V[i3 + 2] * damp + dx * swirl;
@@ -514,7 +555,7 @@
         OUT[i4 + 1] = P[i3 + 1] = py + vy * dt;
         OUT[i4 + 2] = P[i3 + 2] = pz + vz * dt;
         const sp2 = vx * vx + vy * vy + vz * vz;
-        OUT[i4 + 3] = Math.min(1.4, sp2 * 0.55) + prox * 0.9;
+        OUT[i4 + 3] = Math.min(1.4, sp2 * 0.45) + prox * 0.9;
       }
       gl.bindBuffer(gl.ARRAY_BUFFER, posBuf);
       gl.bufferSubData(gl.ARRAY_BUFFER, 0, OUT);
@@ -536,7 +577,7 @@
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.disableVertexAttribArray(aBg);
 
-    if (S.booted && S.boot > 0.01) {
+    if (S.boot > 0.01) {
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE);               // additive — the swarm glows
       gl.useProgram(PPT.p);
@@ -544,13 +585,14 @@
       PPT.f('uScale', scale); PPT.f('uShiftX', S.shiftXC * 0.55);
       PPT.f('uAspect', aspect); PPT.f('uSize', S.size);
       PPT.f('uDim', 0.35 + 0.65 * S.dimC); PPT.f('uBoot', S.boot);
+      PPT.f('uFlash', S.flash);
       PPT.v3('uColA', S.colAC[0], S.colAC[1], S.colAC[2]);
       PPT.v3('uColB', S.colBC[0], S.colBC[1], S.colBC[2]);
       const aP = PPT.a('aPos'), aN = PPT.a('aNor');
       gl.bindBuffer(gl.ARRAY_BUFFER, posBuf);
       gl.enableVertexAttribArray(aP);
       gl.vertexAttribPointer(aP, 4, gl.FLOAT, false, 16, 0);
-      gl.bindBuffer(gl.ARRAY_BUFFER, SHAPES[S.cur].norBuf);
+      gl.bindBuffer(gl.ARRAY_BUFFER, norBuf);
       gl.enableVertexAttribArray(aN);
       gl.vertexAttribPointer(aN, 3, gl.FLOAT, false, 0, 0);
       gl.drawArrays(gl.POINTS, 0, N);
