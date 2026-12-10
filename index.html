@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Eric Gorokhovsky — Maker Portfolio</title>
-  <meta name="description" content="Eric Gorokhovsky builds instruments that measure, games that glow, and machines that move air. Maker portfolio — the Maker Faire 2026 chemistry test station, wind tunnel, penny hockey, Lego football field, and a hand-written WebGL engine running this page.">
+  <meta name="description" content="Eric Gorokhovsky builds instruments that measure, games that glow, and machines that move air. Maker portfolio — Gradient Deck, the Maker Faire 2026 chemistry test station, wind tunnel, penny hockey, Lego football field, and a hand-written WebGL engine running this page.">
   <meta name="theme-color" content="#050608">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -86,7 +86,7 @@
             unreasonable amount of time in the makerspace.</p>
             <p>My projects start as labeled sketches, become Fusion&nbsp;360 assemblies, and end up as
             physical machines with Arduinos inside — load cells, servos, LCDs, soldered LED strips.
-            Next up: my first fully personal build — my own brief, my own budget.</p>
+            Gradient Deck is my first personal build, from the case to the game library.</p>
             <p>Everything on this page — including the 26,000-particle simulation running behind
             this text — was built from scratch. No frameworks. No templates.</p>
           </div>
@@ -168,29 +168,15 @@
       <!-- ── 03 · PERSONAL ─────────────────────────────────── -->
       <section class="s s-personal" id="personal" data-name="PERSONAL" data-shape="3">
         <p class="sec-label mono" data-reveal>[ 03 / PERSONAL ]</p>
-        <h2 class="sec-title" data-split-words>The next wing is under construction.</h2>
-        <p class="sec-lead" data-reveal>School builds taught me the process. The personal builds get my
-        own briefs, my own budgets, and no safety rails. First entries land here soon.</p>
-        <div class="vaults">
-          <div class="vault" data-reveal>
-            <p class="vault-id mono">SLOT_01</p>
-            <p class="vault-scramble mono" data-cycle>DESIGN PHASE…</p>
-            <p class="vault-note">First personal build — currently on the drawing board.</p>
-            <p class="vault-status mono"><em class="live">● IN DEVELOPMENT</em></p>
+        <h2 class="sec-title" data-split-words>Personal builds</h2>
+        <a class="deck-project" href="#/p/gradient-deck" data-case="case-gradient-deck" data-reveal>
+          <div class="deck-project-copy">
+            <h3>Gradient Deck</h3>
+            <p>A 3D-printed handheld with a 7-inch touchscreen and five original games.</p>
+            <span class="mono">View project <span aria-hidden="true">↗</span></span>
           </div>
-          <div class="vault locked" data-reveal>
-            <p class="vault-id mono">SLOT_02</p>
-            <p class="vault-scramble mono" data-cycle>ENCRYPTED</p>
-            <p class="vault-note">Reserved.</p>
-            <p class="vault-status mono">○ LOCKED</p>
-          </div>
-          <div class="vault locked" data-reveal>
-            <p class="vault-id mono">SLOT_03</p>
-            <p class="vault-scramble mono" data-cycle>ENCRYPTED</p>
-            <p class="vault-note">Reserved.</p>
-            <p class="vault-status mono">○ LOCKED</p>
-          </div>
-        </div>
+          <img src="assets/img/gradient-deck/handheld.webp" width="1440" height="700" alt="" loading="lazy" decoding="async">
+        </a>
       </section>
 
       <!-- ── 04 · CONTACT ──────────────────────────────────── -->
@@ -218,6 +204,91 @@
   <div class="case-layer" aria-hidden="true">
     <button class="case-close mono" aria-label="Close case study">[ ESC ] CLOSE ✕</button>
     <div class="case-scroll">
+
+      <article class="case deck-case" id="case-gradient-deck" aria-labelledby="gradient-deck-title">
+        <header class="case-head deck-head">
+          <h2 id="gradient-deck-title">Gradient Deck</h2>
+          <p class="deck-lead">I built a handheld around a 7-inch touchscreen, then gave it its own game library.</p>
+          <div class="case-links">
+            <a class="mono deck-primary" href="projects/gradient-deck/play.html" target="_blank" rel="noopener">Play in your browser <span aria-hidden="true">↗</span></a>
+            <a class="mono" href="projects/gradient-deck/assembly.html" target="_blank" rel="noopener">Explore the 3D assembly <span aria-hidden="true">↗</span></a>
+          </div>
+        </header>
+        <figure class="case-hero deck-hero">
+          <img src="assets/img/gradient-deck/handheld.webp" width="1440" height="700"
+            alt="CAD rendering of Gradient Deck with its two analog sticks, four face buttons, and the actual game launcher shown on the touchscreen" decoding="async">
+          <figcaption class="mono">Enclosure CAD with the firmware launcher shown on the display</figcaption>
+        </figure>
+        <div class="case-body">
+          <dl class="deck-spec">
+            <div><dt>Display</dt><dd>7&Prime; · 800 × 480 touchscreen</dd></div>
+            <div><dt>Boards</dt><dd>ESP32-S3 + Arduino Nano</dd></div>
+            <div><dt>Enclosure</dt><dd>Six 3D-printed parts</dd></div>
+          </dl>
+          <section class="deck-brief deck-section" aria-labelledby="deck-brief">
+            <h3 id="deck-brief">What I wanted to build</h3>
+            <p>I wanted a handheld I could design down to the button placement, then turn on and play without a computer or an internet connection. The 7-inch panel was the fixed part of the design. The grips, mounting tray, controls, and games had to work around it.</p>
+            <p>I split the design so I could test the software with touch and USB power while working on the case and physical controls. The same launcher and games run in the browser, so the project is playable even without the hardware.</p>
+          </section>
+          <section aria-labelledby="deck-hardware" class="deck-hardware">
+            <div>
+              <h3 id="deck-hardware">Designing the enclosure</h3>
+              <p>The CAD assembly is about 310 × 116 × 37 mm. The display sits in a central tray, and the two grip shells fasten to either side. I gave each grip a removable back so I can reach the wiring without removing the display.</p>
+              <p>The right grip holds four face buttons above the right analog stick. A separate plate keeps the switches seated while leaving their solder joints accessible from the back. The tray has openings for USB-C and microSD.</p>
+              <p><a href="projects/gradient-deck/enclosure.3mf" download="gradient-deck-H2C.3mf">Download the unsliced Bambu H2C project</a></p>
+            </div>
+            <figure class="deck-parts">
+              <img src="assets/img/gradient-deck/enclosure.webp" width="960" height="600" alt="Six printed enclosure parts laid out separately, including the center tray, two grip shells, two covers, and button plate" loading="lazy" decoding="async">
+              <figcaption class="mono">Printable enclosure parts</figcaption>
+            </figure>
+          </section>
+          <section class="deck-section" aria-labelledby="deck-electronics">
+            <h3 id="deck-electronics">Two boards, one set of controls</h3>
+            <div class="deck-columns">
+              <div>
+                <h4>ESP32-S3</h4>
+                <p>The Waveshare board drives the 800 × 480 display, reads the capacitive touchscreen, and runs the game loop. USB powers the screen and lets me flash the firmware over its UART port.</p>
+              </div>
+              <div>
+                <h4>Arduino Nano</h4>
+                <p>The Nano reads four analog channels and four momentary switches. It sends an 11-byte I²C packet with the stick readings, a button bitmask, and a checksum so the ESP32 can reject corrupt input.</p>
+              </div>
+            </div>
+            <p>Each stick has a five-position calibration. Recording center and full travel in each direction lets the firmware correct rotated axes and uneven throw. The face buttons can be mapped on-device, with Y at the top, A on the right, B at the bottom, and X on the left.</p>
+          </section>
+          <section class="deck-hardware" aria-labelledby="deck-firmware">
+            <div>
+              <h3 id="deck-firmware">Software from the boot screen up</h3>
+              <p>The firmware boots straight into the game library. The launcher handles input, pause menus, tutorials, and records, leaving each game's update and draw code separate.</p>
+              <p>The renderer draws text, shapes, and effects at the panel's full resolution. The browser build compiles the same C++ game code to WebAssembly, with keyboard, touch, and gamepad mapped to the same controls.</p>
+            </div>
+            <figure class="deck-parts">
+              <img src="assets/img/gradient-deck/launcher.webp" width="1200" height="720"
+                alt="Gradient Deck home screen showing Lantern Tide selected, with Play and How to play buttons and five game covers" loading="lazy" decoding="async">
+              <figcaption class="mono">Launcher running in the browser</figcaption>
+            </figure>
+          </section>
+          <section class="deck-library" aria-labelledby="deck-games">
+            <h3 id="deck-games">The game library</h3>
+            <p>The library covers five different kinds of play, from turn-based tactics to arcade flight. Each title opens with six animated lessons, which can also be replayed from the pause menu.</p>
+            <ul class="deck-games">
+              <li><img src="assets/img/gradient-deck/lantern-tide.webp" width="320" height="180" alt="" loading="lazy" decoding="async"><h4>Lantern Tide</h4><span>Lead a three-role rescue crew through coastal tactics missions. Clear the campaign to unlock Storm missions.</span></li>
+              <li><img src="assets/img/gradient-deck/skyloom.webp" width="320" height="180" alt="" loading="lazy" decoding="async"><h4>Skyloom</h4><span>Grapple, reel, and burst between floating weather stations. Search side routes for hidden Weatherglass.</span></li>
+              <li><img src="assets/img/gradient-deck/rimehaven.webp" width="320" height="180" alt="" loading="lazy" decoding="async"><h4>Rimehaven</h4><span>Balance heat, food, and power in three winter settlements, then evacuate each crew before the weather closes in.</span></li>
+              <li><img src="assets/img/gradient-deck/ghostfreight.webp" width="320" height="180" alt="" loading="lazy" decoding="async"><h4>Ghostfreight</h4><span>Pilot a skiff through salvage, escort, and sabotage contracts. Clear the campaign to unlock Night Shift.</span></li>
+              <li><img src="assets/img/gradient-deck/glass-meridian.webp" width="320" height="180" alt="" loading="lazy" decoding="async"><h4>Glass Meridian</h4><span>Rotate mirrors, splitters, and filters to route colored beams across twelve optical puzzles.</span></li>
+            </ul>
+          </section>
+          <section class="deck-testing" aria-labelledby="deck-testing">
+            <h3 id="deck-testing">What bench testing revealed</h3>
+            <dl class="deck-notes">
+              <div><dt>Boot and saves</dt><dd>The ESP32 booted into Gradient Deck after the firmware upload. I wrote only the application partition so the device's stored settings and game saves stayed in place.</dd></div>
+              <div><dt>Screen jitter</dt><dd>I lowered the pixel clock from 16 MHz to 12 MHz and reduced how often the UI redraws to ease competition for display memory bandwidth. The change booted successfully. Its effect still needs a visual check on the panel.</dd></div>
+              <div><dt>Left stick</dt><dd>Sideways travel registered, but holding fully up still failed calibration. The diagnostics can report all four raw Nano readings. The next bench check is to exercise that axis while logging the readings and trace the signal through the harness.</dd></div>
+            </dl>
+          </section>
+        </div>
+      </article>
 
       <!-- CHEMISTRY TEST STATION -->
       <article class="case" id="case-chem" data-pshape="9" style="--ac:#7ae582;">

@@ -117,12 +117,11 @@
       addEventListener('eggl:locked', () => setTimeout(revealHero, 450), { once: true });
       setTimeout(revealHero, 16000);   // safety net if the engine stalls
     }
-    startCycles();
     openFromHash();
   };
   if (reduced) {
     pre.classList.add('lift');
-    finishBoot();
+    requestAnimationFrame(finishBoot);
   } else {
     // no counter — the diagram assembling IS the loading screen; hold it
     // long enough to read, then hand over to the transformations
@@ -142,14 +141,6 @@
     };
     requestAnimationFrame(tick);
   }
-
-  /* vault scrambles cycle forever */
-  const startCycles = () => {
-    document.querySelectorAll('[data-cycle]').forEach((el, i) => {
-      const orig = el.textContent;
-      setInterval(() => scramble(el, orig, 900), 3800 + i * 700);
-    });
-  };
 
   /* ── layout measurement ─────────────────────────────────────────────── */
   let docH = 0, winH = window.innerHeight;
