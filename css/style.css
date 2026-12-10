@@ -617,7 +617,6 @@ html.fine .cursor { display: block; }
 
 .deck-section { margin-top: 2.7rem; }
 .deck-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(1rem, 4vw, 3.25rem); }
-.deck-columns h4 { color: var(--ac); font: 600 1rem var(--f-display); margin-bottom: .35rem; }
 .deck-notes { border-top: 1px solid var(--line); }
 .deck-notes div {
   display: grid;
@@ -631,3 +630,24 @@ html.fine .cursor { display: block; }
 @media (max-width: 600px) {
   .deck-columns, .deck-notes div { grid-template-columns: 1fr; }
 }
+
+.deck-stage {
+  border-top: 1px solid var(--line);
+  padding-top: clamp(1.35rem, 3vw, 2.2rem);
+  margin-top: clamp(1.5rem, 3.2vw, 2.65rem);
+}
+.deck-stage h4 {
+  font: 700 clamp(1.22rem, 2.5vw, 1.62rem)/1.2 var(--f-display);
+  letter-spacing: -.02em;
+  margin-bottom: .85rem;
+  color: var(--ink);
+}
+.deck-stage h5 { color: var(--ac); font: 600 1rem var(--f-display); margin-bottom: .35rem; }
+.deck-stage .deck-columns { margin-top: 1rem; }
+.deck-stage .deck-columns p, .deck-stage p:last-child { margin-bottom: 0; }
+.deck-assembly { margin-top: 1.1rem; }
+.deck-steps { color: var(--muted); padding-left: 1.4rem; }
+.deck-steps li + li { margin-top: .8rem; }
+.deck-steps li::marker { color: var(--ac); font-family: var(--f-mono); }
+.deck-steps strong { color: var(--ink); }
+.deck-case .deck-build-links { margin-top: 1.25rem; }

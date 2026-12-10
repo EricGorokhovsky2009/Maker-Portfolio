@@ -225,48 +225,87 @@
             <div><dt>Boards</dt><dd>ESP32-S3 + Arduino Nano</dd></div>
             <div><dt>Enclosure</dt><dd>Six 3D-printed parts</dd></div>
           </dl>
-          <section class="deck-brief deck-section" aria-labelledby="deck-brief">
-            <h3 id="deck-brief">What I wanted to build</h3>
-            <p>I wanted a handheld I could design down to the button placement, then turn on and play without a computer or an internet connection. The 7-inch panel was the fixed part of the design. The grips, mounting tray, controls, and games had to work around it.</p>
-            <p>I split the design so I could test the software with touch and USB power while working on the case and physical controls. The same launcher and games run in the browser, so the project is playable even without the hardware.</p>
-          </section>
-          <section aria-labelledby="deck-hardware" class="deck-hardware">
-            <div>
-              <h3 id="deck-hardware">Designing the enclosure</h3>
-              <p>The CAD assembly is about 310 × 116 × 37 mm. The display sits in a central tray, and the two grip shells fasten to either side. I gave each grip a removable back so I can reach the wiring without removing the display.</p>
-              <p>The right grip holds four face buttons above the right analog stick. A separate plate keeps the switches seated while leaving their solder joints accessible from the back. The tray has openings for USB-C and microSD.</p>
-              <p><a href="projects/gradient-deck/enclosure.3mf" download="gradient-deck-H2C.3mf">Download the unsliced Bambu H2C project</a></p>
-            </div>
-            <figure class="deck-parts">
-              <img src="assets/img/gradient-deck/enclosure.webp" width="960" height="600" alt="Six printed enclosure parts laid out separately, including the center tray, two grip shells, two covers, and button plate" loading="lazy" decoding="async">
-              <figcaption class="mono">Printable enclosure parts</figcaption>
-            </figure>
-          </section>
-          <section class="deck-section" aria-labelledby="deck-electronics">
-            <h3 id="deck-electronics">Two boards, one set of controls</h3>
-            <div class="deck-columns">
+          <section class="deck-build deck-section" aria-labelledby="deck-build">
+            <h3 id="deck-build">Build log</h3>
+            <p>The first model was sized like a pocket console. By the time the screen grew to seven inches, the project had turned into three builds happening at once: the shell, the controls, and the games.</p>
+
+            <div class="deck-stage deck-hardware">
               <div>
-                <h4>ESP32-S3</h4>
-                <p>The Waveshare board drives the 800 × 480 display, reads the capacitive touchscreen, and runs the game loop. USB powers the screen and lets me flash the firmware over its UART port.</p>
+                <h4>From a pocket console to a two-grip handheld</h4>
+                <p>The first SolidCraft layout was about 160 mm wide. I placed a 2.8-inch display shield, a Teensy, two sticks, and four buttons into a fit draft to see how much space the hardware would actually take. The compact version assumed a custom carrier board.</p>
+                <p>The Waveshare touchscreen changed the layout completely. It already had an ESP32-S3 on the driver board, so I could use the same hardware to drive the display and run the games. I kept the two sticks and four buttons from the first design and moved them out into separate grips.</p>
               </div>
+              <figure class="deck-parts">
+                <img src="assets/img/gradient-deck/first-fit.webp" width="730" height="534"
+                  alt="Original compact CAD fit draft with a small center display, two sticks, and buttons split on both sides" loading="lazy" decoding="async">
+                <figcaption class="mono">First-fit CAD, before switching to the 7-inch display</figcaption>
+              </figure>
+            </div>
+
+            <div class="deck-stage deck-hardware">
               <div>
-                <h4>Arduino Nano</h4>
-                <p>The Nano reads four analog channels and four momentary switches. It sends an 11-byte I²C packet with the stick readings, a button bitmask, and a checksum so the ESP32 can reject corrupt input.</p>
+                <h4>Design the case from the screen out</h4>
+                <p>I started the new tray from the display drawing: glass outline, corner radius, and four mounting points. The tray model leaves 0.35 mm of clearance around the glass and a 3 mm ledge under its border. I chamfered the underside of the ledge so it could print without supports there.</p>
+                <p>A joystick needs space at three different heights. Its cap needs room to tilt, its shaft needs an opening, and its circuit board needs a pocket behind the face. The grip shells give each of those its own space. The left stick sits high, with the right stick lower to leave room for the face buttons.</p>
+                <p>The grips locate on tongues in the tray and fasten from inside. Slots between the parts carry the wiring. I also modeled windows for USB-C and microSD and access holes for BOOT and RESET. The full CAD assembly is about 310 × 116 × 37 mm.</p>
+              </div>
+              <figure class="deck-parts">
+                <img src="assets/img/gradient-deck/enclosure.webp" width="960" height="600" alt="Center tray, two grip shells, two removable covers, and the button retainer laid out in CAD" loading="lazy" decoding="async">
+                <figcaption class="mono">The six printed parts laid out separately</figcaption>
+              </figure>
+            </div>
+
+            <div class="deck-stage">
+              <h4>Assembly order mattered</h4>
+              <p>I laid out all six parts on a Bambu H2C plate for black PLA. The assembly plan starts with a dry fit of the display, sticks, and switches so clearance problems are visible before soldering and closing the case.</p>
+              <div class="deck-hardware deck-assembly">
+                <ol class="deck-steps">
+                  <li><strong>Populate the grips.</strong> The four switches drop into the right shell cap-first. The retainer fits over their legs and is held by four M3 × 8 mm screws. The exposed legs on the back are where the wires need to land.</li>
+                  <li><strong>Route the harnesses.</strong> The joystick boards sit in their pockets. The wires pass through the side slots before the two grips bolt to the tray using three M3 × 12 mm screws per side.</li>
+                  <li><strong>Test with access to the joints.</strong> The rear covers use four M3 × 12 mm screws per grip. The display sits on its rim and fastens from the rear with four M3 × 10 mm screws, so it can be lifted out again for service.</li>
+                </ol>
+                <figure class="deck-parts">
+                  <img src="assets/img/gradient-deck/button-plate.webp" width="840" height="640"
+                    alt="Back of the right grip in CAD with the button retainer mounted behind the four switches" loading="lazy" decoding="async">
+                  <figcaption class="mono"><a href="projects/gradient-deck/assembly.html?step=3" target="_blank" rel="noopener">Button retainer from the back · open this assembly step ↗</a></figcaption>
+                </figure>
+              </div>
+              <div class="case-links deck-build-links">
+                <a class="mono" href="projects/gradient-deck/enclosure.3mf" download="gradient-deck-H2C.3mf">Download the unsliced H2C project</a>
+                <a class="mono" href="projects/gradient-deck/assembly.html?step=1" target="_blank" rel="noopener">Walk through the assembly <span aria-hidden="true">↗</span></a>
               </div>
             </div>
-            <p>Each stick has a five-position calibration. Recording center and full travel in each direction lets the firmware correct rotated axes and uneven throw. The face buttons can be mapped on-device, with Y at the top, A on the right, B at the bottom, and X on the left.</p>
-          </section>
-          <section class="deck-hardware" aria-labelledby="deck-firmware">
-            <div>
-              <h3 id="deck-firmware">Software from the boot screen up</h3>
-              <p>The firmware boots straight into the game library. The launcher handles input, pause menus, tutorials, and records, leaving each game's update and draw code separate.</p>
-              <p>The renderer draws text, shapes, and effects at the panel's full resolution. The browser build compiles the same C++ game code to WebAssembly, with keyboard, touch, and gamepad mapped to the same controls.</p>
+
+            <div class="deck-stage">
+              <h4>Get a working console before wiring the controller</h4>
+              <p>The shortest path to a working build was the panel on USB. I could flash the ESP32-S3 over UART and bring up the launcher with touch while the controller harness was still being worked out. Keeping the prototype on USB also let me bench-test without having to solve battery mounting, charging, and cable routing in the same pass.</p>
+              <p>Once the display booted on its own, the next job was to give both grips a way to talk to it. A classic Arduino Nano took over the four analog axes and four digital buttons. The Nano and display could be powered separately during testing, with the controller connection carrying I²C and a shared ground.</p>
+              <p>That raised a separate question about signal voltage. The classic Nano uses 5 V logic, while the Waveshare board has an H2 selector for the level at its external I²C header. Getting both boards to power on was only one check. I also needed the Nano to return valid packets and the controls to move correctly in the launcher.</p>
+              <div class="deck-columns">
+                <div>
+                  <h5>From a stick to a game</h5>
+                  <p>The Nano sends an 11-byte packet with four axis readings, a button bitmask, and a checksum. The ESP32 checks the packet before applying it to the menu or game. Touch remains available if the controller is unplugged.</p>
+                </div>
+                <div>
+                  <h5>When the controls felt wrong</h5>
+                  <p>The first on-screen tests showed that some axes arrived rotated or on the other stick. I added a five-position calibration and a button-mapping screen. The button layout is Y on top, A on the right, B on the bottom, and X on the left.</p>
+                </div>
+              </div>
             </div>
-            <figure class="deck-parts">
-              <img src="assets/img/gradient-deck/launcher.webp" width="1200" height="720"
-                alt="Gradient Deck home screen showing Lantern Tide selected, with Play and How to play buttons and five game covers" loading="lazy" decoding="async">
-              <figcaption class="mono">Launcher running in the browser</figcaption>
-            </figure>
+
+            <div class="deck-stage deck-hardware">
+              <div>
+                <h4>Make it feel like a console when it boots</h4>
+                <p>The goal was to plug in the handheld and land straight in a game library. I built the launcher around large covers and two choices: play or learn. Input, pause menus, lessons, and records live in the launcher so each game can focus on its own rules.</p>
+                <p>The UI went through a second visual pass after the first build looked too pixelated. I sharpened the text and shapes at the panel's native resolution and built short animated lessons into each title. In Skyloom, for example, the lesson shows the grapple and swing in motion before the player enters the first stage.</p>
+                <p>The browser build compiles the same C++ game code to WebAssembly. That let me try the launcher on a keyboard and touch screen while iterating on the wired controls.</p>
+              </div>
+              <figure class="deck-parts">
+                <img src="assets/img/gradient-deck/launcher.webp" width="1200" height="720"
+                  alt="Gradient Deck launcher with the Lantern Tide cover, Play and How to play buttons, and five game tiles" loading="lazy" decoding="async">
+                <figcaption class="mono">Launcher running in the browser</figcaption>
+              </figure>
+            </div>
           </section>
           <section class="deck-library" aria-labelledby="deck-games">
             <h3 id="deck-games">The game library</h3>
@@ -282,9 +321,9 @@
           <section class="deck-testing" aria-labelledby="deck-testing">
             <h3 id="deck-testing">What bench testing revealed</h3>
             <dl class="deck-notes">
-              <div><dt>Boot and saves</dt><dd>The ESP32 booted into Gradient Deck after the firmware upload. I wrote only the application partition so the device's stored settings and game saves stayed in place.</dd></div>
+              <div><dt>Boot and saves</dt><dd>The first new image took about 104 seconds to write over serial. The upload hash matched, and the device reported “Gradient Deck ready” after reset. I wrote only the application partition so the existing saves and controller settings stayed in place.</dd></div>
               <div><dt>Screen jitter</dt><dd>I lowered the pixel clock from 16 MHz to 12 MHz and reduced how often the UI redraws to ease competition for display memory bandwidth. The change booted successfully. Its effect still needs a visual check on the panel.</dd></div>
-              <div><dt>Left stick</dt><dd>Sideways travel registered, but holding fully up still failed calibration. The diagnostics can report all four raw Nano readings. The next bench check is to exercise that axis while logging the readings and trace the signal through the harness.</dd></div>
+              <div><dt>Left stick</dt><dd>Sideways travel registered, but holding fully up still failed calibration. The Nano was talking to the display, so the next check moved to the four raw analog readings and the individual wires between the stick and Nano. The cause of the missing travel is still open.</dd></div>
             </dl>
           </section>
         </div>
