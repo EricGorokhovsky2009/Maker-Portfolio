@@ -24,7 +24,8 @@
 .diagram p { font-size: 16px }
 .diagram .art,.airfoil .art { width: 100%; height: auto }
 .airfoil label { display: flex; justify-content: space-between; gap: 10px }
-.airfoil input { width: 100%; min-height: 40px; margin: 0; accent-color: var(--orange); cursor: grab }
+.airfoil input { width: 100%; min-height: 40px; margin: 8px 0 0; accent-color: var(--orange); cursor: grab }
+.airfoil text { paint-order:stroke; stroke:var(--black); stroke-width:7px }
 .wing { transform-origin: 402px 181px }
 output { font-variant-numeric: tabular-nums }
 .part-list { padding-left: 0; list-style-position: inside }
@@ -81,3 +82,30 @@ body:has(dialog[open]) { overflow: hidden }
   .note-copy:only-child p { font-size: 19px }
 }
 @media(prefers-reduced-motion: reduce) { .previous { display: none } }
+
+.prose [data-show], .prose .locator {
+  color: inherit; font: inherit; letter-spacing: inherit; text-decoration: underline;
+  text-decoration-thickness: 1px; text-underline-offset: .19em; text-decoration-color: #ff713fb5;
+}
+.prose :is([data-show],.locator):is(:hover,[aria-pressed=true],.current) { color: #ff8051 }
+.parts-drawing { display: block; color: #e2dacd; width: 100%; height: auto; overflow: visible }
+.parts-drawing text { fill: currentColor; stroke: none; font: 550 20px var(--body) }
+.parts-drawing [data-part] { transition: color .2s, transform .42s cubic-bezier(.2,.77,.2,1) }
+.parts-drawing .chosen { color: #ff7847; transform: translateX(5px) }
+.parts-drawing .turntable { transform-origin: 198px 277px }
+.parts-drawing .pour { transform-origin: 296px 72px }
+.type-demo {
+  position:relative; display:flex; justify-content:center; align-items:center; gap:.14em;
+  color:var(--white); width:100%; aspect-ratio: 1.85; font:400 min(9vw,180px)/1 var(--display);
+  letter-spacing:-.025em; background:radial-gradient(ellipse closest-side,#3a251997,transparent);
+}
+.type-demo:disabled { cursor:default }
+.type-demo:disabled>svg { display:none }
+.type-demo>svg { position:absolute; width:22px; height:22px; bottom:6%; left:calc(50% - 11px); color:var(--orange) }
+@media (max-width:760px) { .type-demo { font-size:17.2vw } }
+@media (prefers-reduced-motion:no-preference) {
+  .chosen .turntable { animation: magnet 2.4s linear infinite }
+  .chosen .pour { animation: pouring 1.8s ease-in-out infinite alternate }
+  @keyframes magnet { from { transform: scaleY(.36) rotate(0deg) } to { transform: scaleY(.36) rotate(360deg) } }
+  @keyframes pouring { to { transform:rotate(-24deg) } }
+}

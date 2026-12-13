@@ -60,7 +60,7 @@
           obj.add(edges);
         }
         if (id === 'screen-active-area') {
-          const image = new THREE.TextureLoader().load('../../assets/img/gradient-deck/launcher.webp',queue);
+          const image = new THREE.TextureLoader().load('../../assets/img/gradient-deck/library.webp',queue);
           image.colorSpace = THREE.SRGBColorSpace;
           image.anisotropy = Math.min(8,renderer.capabilities.getMaxAnisotropy());
           const face = new THREE.Mesh(new THREE.PlaneGeometry(154.88,86.72),new THREE.MeshBasicMaterial({map:image}));

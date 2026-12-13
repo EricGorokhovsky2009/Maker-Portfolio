@@ -27,7 +27,12 @@
           <p>I kept seeing videos of a bunch of cursors making a website at the same time. I wanted you to be able to scroll through mine as they made it.</p>
         </div>
         <div class="visual" aria-hidden="true">
-          <canvas class="cursor-type" width="1350" height="900"></canvas><img class="backup" src="/assets/mark.svg" alt="">
+          <svg class="art signature" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 194" fill="none" stroke="#f2eee6" stroke-width="15" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M20 104C49 102 127 76 122 42C117 11 51 53 50 95C49 135 110 118 154 74"/>
+  <path d="M220 50C210 8 149 56 145 94C141 128 185 107 219 52C207 116 178 192 133 180C91 169 155 136 204 115Q250 94 278 68"/>
+  <path stroke="#ff5824" stroke-width="11" d="M19 145Q55 131 107 132"/>
+  <path stroke="#ff5824" stroke-width="18" d="M264 30l1 -1"/>
+</svg>
         </div>
       </div>
     </section>
@@ -56,6 +61,10 @@
         <p>I wanted it to look like a bunch of people were editing the page together. If a cursor is supposed to be typing, it has to end up at the letter it just typed. On a phone that letter might be a whole line lower.</p>
         <p>The page checks where the letters actually ended up. The cursors use those positions to type, and the other ones grab the corners of the pictures and pull them into place.</p>
       </div>
+      <button disabled class="type-demo" type="button" aria-label="Replay the cursors setting the type">
+        <span>ERIC</span> <span>MAKES</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></svg>
+      </button>
     </section>
     <section class="chapter wrap">
       <div class="prose">

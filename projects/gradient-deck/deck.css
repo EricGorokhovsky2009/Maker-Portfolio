@@ -61,15 +61,14 @@ p { color:var(--text); text-wrap:pretty }
 .heading-row h2 { font-size:clamp(32px,3vw,48px) }
 .heading-row p { font-size:16px; letter-spacing:-.015em }
 .shelf { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:clamp(12px,1.3vw,23px) }
-.shelf a { display:grid; grid-template-columns:1fr auto; grid-template-rows:auto 1fr; position:relative; isolation:isolate; align-items:end; column-gap:2px }
-.shelf img,.shelf a::before { grid-area:1/1/2/3; aspect-ratio:1.48; width:100%; height:100%; border-radius:16px; transition:filter .22s ease }
-.shelf img { object-fit:cover; object-position:73% 50%; z-index:-2 }
-.shelf a::before { content:""; z-index:-1; background:linear-gradient(transparent 37%,#09091126 55%,#070a10dc); pointer-events:none }
-.shelf span { grid-area:1/1; font:700 clamp(16px,1.48vw,24px)/1.02 var(--display); color:white; letter-spacing:-.035em; margin:0 0 18px 15px; text-wrap:balance }
-.shelf svg { grid-area:1/2; margin:0 12px 13px 0; color:#fff; border:1px solid #ffffff99; padding:7px; width:31px; height:31px; border-radius:50%; background:#14171c45; transition:background .2s,color .2s,transform .2s }
-.shelf a:hover svg,.shelf a:focus-visible svg { background:white; color:#111; transform:scale(1.1) }
-.shelf a:hover img { filter:saturate(1.15) brightness(1.12) }
-.shelf small { grid-area:2/1/3/3; align-self:start; padding:13px 3px 0; font-size:clamp(14px,1.04vw,16px); line-height:1.42; color:var(--text) }
+.shelf a { display:grid; grid-template-columns:minmax(0,1fr) auto; grid-template-rows:auto auto 1fr; align-items:center; column-gap:4px }
+.shelf img,.shelf video { grid-area:1/1/2/3; width:100%; aspect-ratio:5/3; height:auto; border-radius:6px; pointer-events:none }
+.shelf video { display:block; opacity:0; transition:opacity .18s }
+.shelf video.running { opacity:1 }
+.shelf span { grid-area:2/1; font:710 clamp(17px,1.44vw,23px)/1.1 var(--display); letter-spacing:-.035em; margin:14px 0 8px; text-wrap:balance }
+.shelf svg { grid-area:2/2; color:var(--accent); width:20px; height:20px; margin-top:6px; transition:transform .2s }
+.shelf a:hover svg,.shelf a:focus-visible svg { transform:scale(1.2) }
+.shelf small { grid-area:3/1/4/3; align-self:start; font-size:clamp(14px,1.04vw,16px); line-height:1.44; color:var(--text) }
 .split,.notes,.workbench { display:grid; grid-template-columns:minmax(0, .88fr) minmax(0,1.12fr); align-items:center; gap:clamp(45px,7vw,125px) }
 .split,.bench,.notes { padding-block:clamp(68px,7vw,125px) }
 .build,.notes,footer { border-top:1px solid var(--hair) }
@@ -158,9 +157,8 @@ body:has(#player[open]) { overflow:hidden }
   .product { width:110% }
   .hero { padding-top:52px }
   .pill { padding:0 17px; min-height:50px; font-size:16px }
-  .shelf img,.shelf a::before { aspect-ratio:1.18 }
-  .shelf span { margin:0 0 14px 11px }
-  .shelf svg { margin:0 8px 10px 0; padding:5px; width:26px; height:26px }
+  .shelf span { font-size:16px }
+  .shelf svg { width:16px; height:16px }
   .split,.notes { gap:5vw; grid-template-columns:1fr 1fr }
   .workbench { grid-template-columns:1.35fr 1fr; gap:30px }
   .parts summary { padding:15px 0 }
@@ -178,7 +176,6 @@ body:has(#player[open]) { overflow:hidden }
   .shelf { grid-template-columns:repeat(6,1fr); gap:22px 14px }
   .shelf a { grid-column:span 2 }
   .shelf a:nth-child(n+4) { grid-column:span 3 }
-  .shelf img,.shelf a::before { aspect-ratio:auto; height:17vw }
   .shelf span { font-size:20px }
   .workbench { grid-template-columns:1fr }
   .viewport { height:52vw }
@@ -207,11 +204,13 @@ body:has(#player[open]) { overflow:hidden }
   .heading-row p { width:100%; font-size:15px }
   .shelf { grid-template-columns:repeat(2,1fr); gap:20px 12px }
   .shelf a,.shelf a:nth-child(n+4) { grid-column:span 1 }
-  .shelf a:last-child { grid-column:1/-1 }
-  .shelf img,.shelf a::before { height:clamp(128px,32vw,200px); border-radius:13px }
-  .shelf span { font-size:18px; margin:0 0 12px 10px }
-  .shelf svg { align-self:start; margin-top:9px; background:#0a121d85 }
-  .shelf small { padding:9px 0 0; font-size:14px }
+  .shelf a:last-child { grid-column:1/-1; grid-template-columns:1fr 1fr; grid-template-rows:auto 1fr; gap:0 12px }
+  .shelf a:last-child :is(img,video) { grid-area:1/1/3/2; align-self:start }
+  .shelf a:last-child span { grid-area:1/2; margin-top:0; margin-right:16px }
+  .shelf a:last-child svg { grid-area:1/2; justify-self:end; align-self:start; margin:2px 0 0 }
+  .shelf a:last-child small { grid-area:2/2 }
+  .shelf span { font-size:clamp(16px,4.25vw,20px); margin:10px 0 6px }
+  .shelf small { font-size:14px }
   .games { padding-block:30px 46px }
   .split,.bench,.notes { padding-block:50px }
   .split { gap:28px }
@@ -241,7 +240,7 @@ body:has(#player[open]) { overflow:hidden }
   nav { gap:12px }
   .top,.pill { font-size:14px }
   .pill { padding:0 12px }
-  .shelf span { font-size:16px; grid-column:1/-1 }
+  .shelf span { font-size:16px }
   .test { padding-inline:8% }
 }
 @media (prefers-reduced-motion:reduce) {

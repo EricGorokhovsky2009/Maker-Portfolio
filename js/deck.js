@@ -13,7 +13,7 @@ export async function createDeck(stage) {
   const loader = new THREE.TextureLoader();
   const [data, face] = await Promise.all([
     fetch('assets/models/deck.json').then(r => r.json()),
-    loader.loadAsync('assets/img/gradient-deck/launcher.webp')
+    loader.loadAsync('assets/img/gradient-deck/library.webp')
   ]);
   Object.assign(window, { THREE, DATA: data });
   face.colorSpace = THREE.SRGBColorSpace;
@@ -84,7 +84,9 @@ export async function createDeck(stage) {
       id.startsWith('screws-') ? -24 : id === 'tray' ? -21 : 0;
     const offset = new THREE.Vector3(38 * side, 0, lift);
     if (id.includes('screws-pod-') && id.endsWith('-tray')) offset.x = id.includes('-l-') ? -15 : 15;
-    hardware.push({group,offset});
+    const owner=def.stick ? (side<0?0:1) : id.startsWith('btn-') ? ('XY'.includes(id[4])?6:7)
+      : def.grp==='screen' ? 2 : def.grp.startsWith('cover') ? (side<0?8:9) : side<0?3:5;
+    hardware.push({group,offset,owner});
   }
   let w, h;
   function resize() {
@@ -102,11 +104,12 @@ export async function createDeck(stage) {
   const point = new THREE.Vector3();
   // Cursor destinations are projected from real part positions on every frame.
   const targets = [];
-  function draw(p, enter, mx, my, time) {
+  function draw(p, enter, mx, my, time, assembled) {
     const short = w <= 760 && innerHeight<=510 && innerWidth>innerHeight;
     const portrait = (w <= 760 && !short) || w<=h;
     const sway = Math.sin(time / 1900);
-    const spread = (.16 + 1.05 * (1 - enter)) * (1 - p) + Math.sin(p * Math.PI) * 1.15;
+    const spread=assembled.map((placed,i)=>
+      (.16+1.05*(1-placed))*(1-p)+Math.sin(p*Math.PI)*(1.08+.19*Math.sin((p*2+i*.16)*Math.PI)));
     const width = Math.min(w * (portrait ? .82 : short ? .46 : .54), h * (portrait ? .81 : .84));
     const size = width * (1 - .12 * (1 - enter) - Math.sin(p * Math.PI) * .18);
     camera.position.z = 310 * h / (size * .5172);
@@ -117,14 +120,16 @@ export async function createDeck(stage) {
       .27 + mx * .20 - .4 * p + (1 - enter) * .385, .39 + .012 * sway - .48 * p + mx * .045);
     rig.position.y = sway * 1.4;
     rim.position.z = .3 + mx;
-    for (const { group, offset } of hardware) group.position.copy(offset).multiplyScalar(spread);
+    for (const { group, offset, owner } of hardware) group.position.copy(offset).multiplyScalar(spread[owner]);
     for (const line of outlines) {
       line.material.opacity = .17 + .66 * (1 - enter) + .32 * Math.sin(Math.PI * p);
     }
     renderer.render(scene, camera);
     for (const [i, coords] of [
-      [-127 - 38*spread,24,10 + 26*spread], [127 + 38*spread,38,10 + 42*spread],
-      [-80,43,39*spread],[79,-43,39*spread],[-149-38*spread,-51,0],[144+38*spread,-49,-56*spread]
+      [-127-38*spread[0],24,10+26*spread[0]],[127+38*spread[1],-27,10+26*spread[1]],
+      [-87,49,39*spread[2]],[-145-38*spread[3],-25,0],[88,-48,39*spread[2]],[148+38*spread[5],-6,0],
+      [127+38*spread[6],38.5,2.3+42*spread[6]],[127+38*spread[7],11.5,2.3+42*spread[7]],
+      [-139-38*spread[8],-50,-36-56*spread[8]],[139+38*spread[9],-50,-36-56*spread[9]]
     ].entries()) {
       point.set(...coords).applyMatrix4(rig.matrixWorld).project(camera);
       targets[i] = { x: (1 + point.x)*w/2, y: (1 - point.y)*h/2 };

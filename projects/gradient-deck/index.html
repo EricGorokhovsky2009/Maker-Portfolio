@@ -41,7 +41,7 @@
         </div>
       </div>
       <a class="product" href="/projects/gradient-deck/play.html" data-play aria-label="Open the playable handheld">
-        <img src="/assets/img/gradient-deck/hero.webp" fetchpriority="high" width="2000" height="1280" alt="Render of the black handheld with its two joysticks and four buttons. Lantern Tide is selected on the touchscreen.">
+        <img src="/assets/img/gradient-deck/hero.webp" fetchpriority="high" width="2000" height="1280" alt="Render of the black handheld with its two joysticks and four buttons. The touchscreen shows all five game covers.">
         <svg class="measure" viewBox="0 0 900 576" aria-hidden="true">
           <g transform="translate(177,565) rotate(-18.65)">
             <path pathLength="1" d="M-2 -12L2 12M0 0Q181 -2 292 1M399 0Q499 1 707 -1M705 -12L709 12"/>
@@ -70,33 +70,33 @@
     <section id="games" class="games wrap" aria-labelledby="games-heading">
       <div class="heading-row">
         <h2 id="games-heading">Pick a game</h2>
-        <p>Each one starts with a quick tutorial.</p>
+        <p>You can skip the tutorial and open it again from Controls.</p>
       </div>
       <div class="shelf">
         <a href="/projects/gradient-deck/play.html?game=0" data-play>
-          <img src="/assets/img/gradient-deck/lantern-tide.webp" width="800" height="450" alt="">
+          <img src="/assets/img/gradient-deck/plays/lantern-tide.webp" data-clip="/assets/img/gradient-deck/plays/lantern-tide.mp4" width="720" height="432" loading="lazy" alt="">
           <span>Lantern Tide</span><svg aria-hidden="true"><use href="#play"/></svg>
-          <small>Move your crew out of the way before the raiders take their turn.</small>
+          <small>I get three people to clear a whole dock. Do I grab the lamp for a free move or save it for whoever gets hurt?</small>
         </a>
         <a href="/projects/gradient-deck/play.html?game=1" data-play>
-          <img src="/assets/img/gradient-deck/skyloom.webp" width="800" height="450" alt="">
+          <img src="/assets/img/gradient-deck/plays/skyloom.webp" data-clip="/assets/img/gradient-deck/plays/skyloom.mp4" width="720" height="432" loading="lazy" alt="">
           <span>Skyloom</span><svg aria-hidden="true"><use href="#play"/></svg>
-          <small>Swing between weather stations and let go just in time to clear the gap.</small>
+          <small>If I swing through a gold ring, I can burst again before I land. The next time I play, I can race my fastest run.</small>
         </a>
         <a href="/projects/gradient-deck/play.html?game=2" data-play>
-          <img src="/assets/img/gradient-deck/rimehaven.webp" width="800" height="450" alt="">
+          <img src="/assets/img/gradient-deck/plays/rimehaven.webp" data-clip="/assets/img/gradient-deck/plays/rimehaven.mp4" width="720" height="432" loading="lazy" alt="">
           <span>Rimehaven</span><svg aria-hidden="true"><use href="#play"/></svg>
-          <small>Keep the heat on and get everyone on the ferry before the storm hits.</small>
+          <small>I have 16 days to get five people on the ferry. Where I put one greenhouse changes how long the water lasts.</small>
         </a>
         <a href="/projects/gradient-deck/play.html?game=3" data-play>
-          <img src="/assets/img/gradient-deck/ghostfreight.webp" width="800" height="450" alt="">
+          <img src="/assets/img/gradient-deck/plays/ghostfreight.webp" data-clip="/assets/img/gradient-deck/plays/ghostfreight.mp4" width="720" height="432" loading="lazy" alt="">
           <span>Ghostfreight</span><svg aria-hidden="true"><use href="#play"/></svg>
-          <small>Steer with one stick and aim with the other as you tow cargo back to the dock.</small>
+          <small>The core slows my boat down. If I time the trip back right, I can ride the current back to the dock.</small>
         </a>
         <a href="/projects/gradient-deck/play.html?game=4" data-play>
-          <img src="/assets/img/gradient-deck/glass-meridian.webp" width="800" height="450" alt="">
+          <img src="/assets/img/gradient-deck/plays/glass-meridian.webp" data-clip="/assets/img/gradient-deck/plays/glass-meridian.mp4" width="720" height="432" loading="lazy" alt="">
           <span>Glass Meridian</span><svg aria-hidden="true"><use href="#play"/></svg>
-          <small>Turn the mirrors until the right color of light hits each receiver.</small>
+          <small>I can link two mirrors and fix two beams in one turn. I can also mess up the one I already had.</small>
         </a>
       </div>
     </section>
@@ -250,13 +250,13 @@
         <h3>One press should mean one jump</h3>
         <p>I wrote the games in C++. The first thing my main loop does after checking the time is read the controls. There’s a difference between pressing a button and holding it down. If I’m steering, I want the game to keep moving me the whole time I’m holding the stick over. If I’m on the home screen and press A to open a game, I don’t want that same press to select the first thing inside the game too. I keep track of which buttons are down and which ones just got pressed.</p>
         <p>I ran into a similar problem with the timing. If one frame takes longer to draw, the character still needs to travel the right distance in that amount of time. If I just move the whole distance at once, I can go from above a platform to underneath it without ever landing on it. I split a long update into smaller steps that are at most 22 milliseconds each. After the first step I clear the new presses and taps. That way the game can check where I am several times without jumping several times.</p>
-        <p>Getting that to feel right would’ve taken forever if I had to upload it to the screen every time I wanted to change something. One upload took a minute and 44 seconds. I compiled the game code to WebAssembly so I could run it on my computer. That’s also how the games at the top of this page work. If I change how the rope works in Skyloom, I can try the jump in my browser before I put it on the handheld.</p>
+        <p>Getting that to feel right would’ve taken forever if I had to upload it to the screen every time I wanted to change something. One upload took a minute and 44 seconds. I compiled the game code to WebAssembly so I could run it on my computer. I’ve kept working on that version since then. The browser draws <a href="/projects/gradient-deck/code/#scenery/summit">the mountains and the buildings</a> separately, so when I swing across a gap in Skyloom, the mountains hardly move and the rooftops right behind me go flying by. I also wanted to be able to hear when I caught the rope without having to look up at the hook. The game sends a message to <a href="/projects/gradient-deck/code/#sound/play">the part that makes the sound</a> when it actually catches. If I press the button too far away, I don’t get the click.</p>
       </div>
     </section>
     <section class="wrap jump" aria-labelledby="jump-heading">
       <div class="jump-copy">
         <h2 id="jump-heading">I only meant to jump one gap.</h2>
-        <p>These are two recordings of the first level of Skyloom. I gave the game the same inputs both times except for when I let go of the rope. On the second run I held on for another 0.4 seconds. If you drag the slider back to the start you can see the exact point where the two runs split.</p>
+        <p>I recorded the first level of Skyloom twice with the original handheld code, before I added the gold rings to the web version. I gave the game the same inputs both times except for when I let go of the rope. On the second run I held on for another 0.4 seconds. If you drag the slider back to the start you can see the exact point where the two runs split.</p>
       </div>
       <div class="runs">
         <figure>

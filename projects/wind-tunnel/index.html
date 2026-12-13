@@ -54,12 +54,22 @@
       </div>
       <div class="airfoil">
       <svg class="art" viewBox="0 0 680 360" role="img" aria-label="A side view of the wing rotating relative to the airflow">
-        <g stroke="#a0bde0" class="air" opacity=".65"><path d="M660 53H20M660 89H20M660 281H20M660 317H20"/></g>
+        <g stroke="#a0bde0" class="air" opacity=".65"><path d="M660 53H20M660 89H20M660 301H20M660 335H20"/></g>
+        <path d="M90 181H586" stroke="#b0c5df" stroke-dasharray="5 6"/>
+        <g stroke-width="3" stroke="#bcddff">
+          <path d="M402 150V24M393 33L402 24L411 33"/>
+          <path d="M413 273H297M306 264L297 273L306 282"/>
+        </g>
+        <g stroke="none" fill="#dbeeff" font-size="23" font-weight="600">
+          <text x="420" y="32">Lift</text><text x="426" y="281">Drag</text>
+        </g>
         <g class="wing" fill="#e6e4da" stroke="#171614" stroke-width="2">
           <path d="M114 181Q387 55 529 137C605 184 523 231 417 221Q326 216 114 181Z"/>
-          <path d="M114 181H555" stroke-dasharray="10 6"/>
+          <path d="M114 181H556" stroke-dasharray="10 6"/>
+          <path d="M556 181H600" stroke="#ff794d" stroke-dasharray="4 5"/>
           <circle cx="402" cy="181" r="10" fill="#ff5824"/>
         </g>
+        <path class="angle-arc" stroke="#ff6b38" stroke-width="4"/>
       </svg>
       <label for="angle">Angle of attack <output for="angle" id="reading">0°</output></label>
       <input id="angle" type="range" min="-12" max="24" value="0" step="1">

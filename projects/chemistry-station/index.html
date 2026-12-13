@@ -71,10 +71,57 @@
     <section class="chapter wrap">
       <div class="prose">
         <h2>The five printed parts</h2>
-        <p>I split the CAD into five parts. The base holds the motor, and a separate piece holds the magnets on it. The scale sits above that. The last two pieces are the vial pourer and an insert that changes the direction the servo turns.</p>
+        <p>I split the CAD into five parts. <span data-point="base">The base</span> holds the motor, and <span data-point="holder">a separate piece</span> holds the magnets on it. <span data-point="scale">The scale</span> sits above that. The last two pieces are <span data-point="pourer">the vial pourer</span> and <span data-point="servo">an insert</span> that changes the direction the servo turns.</p>
         <p>The idea is that the magnets spin under the beaker and the stir bar follows them inside it. That leaves the top open for the vial.</p>
       </div>
-      <ol class="part-list"><li>Stirrer base</li><li>Magnet holder</li><li>Scale</li><li>Vial pourer</li><li>Servo insert</li></ol>
+      <svg class="parts-drawing" viewBox="0 0 570 458" role="img" aria-label="The stirrer base below the magnets and scale. The servo insert and vial pourer sit above the beaker.">
+        <g stroke="currentColor" stroke-width="2" fill="#171615">
+          <path d="M198 126V423" stroke-dasharray="5 8" stroke="#847970"/>
+          <g data-part="base">
+            <path d="M44 353v42l136 50 169-64v-42" fill="#292420"/>
+            <path d="M44 353l170-62 135 48-169 64Z"/>
+            <ellipse cx="198" cy="348" rx="63" ry="20" fill="#0e0e0d"/>
+            <path d="M184 344v-21h27v21" fill="#3d3731"/>
+            <path d="M180 403v42M210 402l67-26v17l-67 26Z"/>
+            <path d="M315 383H394"/><text x="406" y="390">Stirrer base</text>
+          </g>
+          <g data-part="holder">
+            <ellipse cx="198" cy="284" rx="82" ry="24"/>
+            <ellipse cx="198" cy="277" rx="82" ry="24" fill="#28221c"/>
+            <g class="turntable">
+              <rect x="125" y="271" width="146" height="12" rx="6" fill="currentColor"/>
+              <circle cx="141" cy="277" r="10"/><circle cx="255" cy="277" r="10"/>
+            </g>
+            <path d="M280 277H394"/><text x="406" y="284">Magnet holder</text>
+          </g>
+          <g data-part="scale">
+            <ellipse cx="198" cy="224" rx="130" ry="33" fill="#37312a"/>
+            <ellipse cx="198" cy="212" rx="130" ry="33"/>
+            <ellipse cx="198" cy="212" rx="100" ry="24" stroke-dasharray="6 5"/>
+            <path d="M327 212H394"/><text x="406" y="219">Scale</text>
+          </g>
+          <g opacity=".78">
+            <path d="M129 95l5 85c5 28 123 28 128 0l5-85Z" fill="#262725"/>
+            <ellipse cx="198" cy="95" rx="69" ry="18"/>
+            <path d="M133 145l2 36c8 23 118 23 126-1l3-35Z" fill="#a13d1d"/>
+            <ellipse cx="198" cy="145" rx="65" ry="14" fill="#ff6336"/>
+            <path d="M245 125h14m-8 8h8m-14 8h14" stroke="#fff3ce"/>
+          </g>
+          <g data-part="pourer">
+            <g class="pour">
+              <path d="M314 12l18 32-84 45-18-32Z" fill="#28221e"/>
+              <path d="M313 20l10 19-76 40-10-19Z" fill="#d95022"/>
+              <path d="M265 31l29 54 20-11-27-53Z" fill="#3c3528"/>
+            </g>
+            <path d="M328 34H394"/><text x="406" y="41">Vial pourer</text>
+          </g>
+          <g data-part="servo">
+            <path d="M295 68l44 33-13 14-40-35Z" fill="#32271f"/>
+            <circle cx="296" cy="72" r="14"/><circle cx="296" cy="72" r="5" fill="currentColor"/>
+            <path d="M337 104H394"/><text x="406" y="111">Servo insert</text>
+          </g>
+        </g>
+      </svg>
     </section>
     <section class="chapter wrap">
       <div class="prose">

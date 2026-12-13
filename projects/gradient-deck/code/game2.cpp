@@ -1,4 +1,4 @@
-#include "deck.h"
+#include "studio.h"
 
 namespace game2 {
 using namespace deck;
@@ -110,10 +110,13 @@ struct Run {
     Phase phase=Phase::Chart;
     int choice=0,station=0,unlocked=0,facing=1,ride=-1,anchor=-1;
     int touchIntent=0, deaths=0;
+    unsigned hoops=0;
+    int chain=0;
+    float sail=0;
     unsigned caches=0,clears=0,signals=0;
     bool grounded=false,burstReady=true;
     float camera=0,time=0,transition=0,clock=0,coyote=0,buffer=0,burst=0,recharge=0;
-    float shield=0,ropeLength=0,callout=0;
+    float shield=0,ropeLength=0,callout=0,catchWindow=0;
     const char* note="";
     Vec position,velocity,checkpoint,burstVector,aim;
     Repeat nav;
@@ -147,6 +150,25 @@ void formatTime(uint32_t ms,char (&label)[20]) {
     snprintf(label,sizeof(label),"%u:%02u.%02u",unsigned(ms/60000),unsigned((ms/1000)%60),unsigned((ms/10)%100));
 }
 
+// Sample at a fixed rate, independent of display refresh. A new best
+// replaces only this station's ghost, never the original time record.
+constexpr int SamplesPerSecond=12, MaxSamples=SamplesPerSecond*300;
+struct Footprint { int16_t x,y; };
+struct Route {
+    uint32_t millis=0;
+    int count=0;
+    Footprint samples[MaxSamples];
+} pace,recording;
+const char* paceKey() {
+    static char key[16];
+    snprintf(key,sizeof(key),"g2ghost%d",run.station);
+    return key;
+}
+void recordPosition() {
+    if(recording.count>=MaxSamples||run.time*SamplesPerSecond<recording.count) return;
+    recording.samples[recording.count++]={int16_t(pixel(run.position.x)),int16_t(pixel(run.position.y))};
+}
+
 Vec platformAt(const Platform& platform,float time) {
     const float wave=sinf(time*1.32f+platform.phase);
     return {platform.x+wave*platform.horizontal,platform.y+wave*platform.vertical};
@@ -177,7 +199,7 @@ void selectStation(int index) {
     run.position=run.checkpoint={station.spawnX,station.spawnY-1};
     run.velocity={};
     run.camera=0;
-    run.signals=0;
+    run.signals=run.hoops=run.chain=0; run.sail=0;
     run.touchIntent=0;
     run.facing=1;
     run.aim=unit({.43f,-1});
@@ -189,6 +211,11 @@ void selectStation(int index) {
     run.coyote=.1f;
     run.shield=.4f;
     run.deaths=0;
+    run.catchWindow=0;
+    recording.count=0;
+    recordPosition();
+    if(!deckReadBytes(paceKey(),&pace,sizeof(pace))||pace.millis!=best(index)||
+        pace.count<2||pace.count>MaxSamples) pace.count=0;
     for(auto& particle:run.particles) particle={};
 }
 
@@ -202,7 +229,7 @@ void recover() {
     run.burstReady=true;
     run.shield=.90f;
     run.touchIntent=0;
-    ++run.deaths;
+    run.sail=0; run.chain=0; run.catchWindow=0; ++run.deaths;
     run.camera=limit(run.position.x-127,0.f,current().end-Width);
 }
 
@@ -210,7 +237,13 @@ void finishStation() {
     char key[14];
     const uint32_t millis=uint32_t(limit(run.time*1000.f,200.f,3600000.f));
     const auto previous=best(run.station);
-    if(previous==0||millis<previous) deckWrite(timeKey(run.station,key),millis);
+    if(previous==0||millis<previous) {
+        deckWrite(timeKey(run.station,key),millis);
+        if(recording.count<MaxSamples) {
+            recording.millis=millis;
+            deckWriteBytes(paceKey(),&recording,sizeof(recording));
+        }
+    }
     const unsigned newlyCleared=run.clears|(1u<<run.station);
     if(run.clears!=newlyCleared) {
         run.clears=newlyCleared;
@@ -255,6 +288,7 @@ bool latch(int index) {
     const float distance=length(endpoint-body);
     if(distance>TetherReach||distance<11) return false;
     run.anchor=index;
+    cue("hook");
     run.ropeLength=max(19.f,distance*.88f);
     emit(endpoint,6,Aqua,29);
     return true;
@@ -297,6 +331,7 @@ void launchBurst(Vec direction) {
     run.coyote=0;
     run.burstReady=false;
     run.burst=.205f;
+    cue("gust");
     run.burstVector=unit(direction)*267.f;
     run.velocity=run.burstVector;
     emit(centerOfPlayer(),11,Sun,83,.34f);
@@ -311,6 +346,7 @@ void chargeSignal(const Input& input) {
         if(!near(centerOfPlayer(),relay,26)) continue;
         if(!press(input,Y) && !near(relay,{float(input.tx)+run.camera,float(input.ty)},25)) continue;
         run.signals|=1u<<n;
+        cue("relay");
         run.checkpoint={relay.x,relay.y+13};
         // Relay platforms may be moving. Respawn above the relay and fall onto its deck.
         run.checkpoint.y-=18;
@@ -321,8 +357,27 @@ void chargeSignal(const Input& input) {
     }
 }
 
+// Put a wind gate in the swing arc below each anchor. Each ring
+// refills the burst once per station. Staying airborne builds up speed.
+Vec gate(Vec anchor) { return anchor+Vec{21.f,49.f}; }
 void collectibles() {
     const auto& station=current();
+    if(run.grounded) run.chain=0;
+    for(int n=0;n<MaxAnchors;++n) {
+        const auto anchor=station.anchors[n];
+        if(anchor.x<=0||(run.hoops&(1u<<n))||run.grounded) continue;
+        const auto hoop=gate(anchor);
+        if(!near(centerOfPlayer(),hoop,12)) continue;
+        run.hoops|=1u<<n;
+        ++run.chain;
+        cue("ring",run.chain);
+        run.sail=.78f;
+        run.burstReady=true;
+        run.velocity.x+=run.facing*min(54,24+10*run.chain);
+        run.velocity.y=min(run.velocity.y,-43.f);
+        emit(hoop,18,Gold,62,.61f);
+        say(run.chain>1?"Chain! Burst restored":"Tailwind! Burst ready",.87f);
+    }
     const unsigned bit=1u<<run.station;
     if(!(run.caches&bit) && near(centerOfPlayer(),station.cache,13)) {
         run.caches|=bit;
@@ -360,14 +415,14 @@ void stepPlayer(float steer,float reel,float dt) {
                 airY+=vent.forceY;
             }
         }
-        const float cap=run.grounded?114.f:139.f;
+        const float cap=run.grounded?121.f:run.sail>0?193.f:146.f;
         if(fabsf(steer)>.05f) {
             if(run.anchor>=0) run.velocity.x+=steer*248.f*dt;
             else run.velocity.x=approach(run.velocity.x,steer*cap,(run.grounded?785.f:340.f)*dt);
         } else if(run.grounded) run.velocity.x=approach(run.velocity.x,0.f,660.f*dt);
         else run.velocity.x*=max(.0f,1-.45f*dt);
         run.velocity.x=limit(run.velocity.x+airX*dt,-212.f,212.f);
-        const float gravity=airY<0?180.f:390.f;
+        const float gravity=airY<0?180.f:run.sail>0?231.f:390.f;
         run.velocity.y=limit(run.velocity.y+(gravity+airY)*dt,-206.f,221.f);
     }
 
@@ -393,7 +448,10 @@ void stepPlayer(float steer,float reel,float dt) {
     }
     const bool landed=landing>=0;
     if(landed) {
-        if(!run.grounded&&run.velocity.y>88) emit({run.position.x,deckY},5,current().tone.trim,41,.24f);
+        if(!run.grounded&&run.velocity.y>88) {
+            emit({run.position.x,deckY},5,current().tone.trim,41,.24f);
+            cue("land");
+        }
         run.position.y=deckY;
         run.velocity.y=0;
         run.coyote=.105f;
@@ -421,6 +479,7 @@ void stepPlayer(float steer,float reel,float dt) {
 void advanceFlight(const Input& i,float dt) {
     const auto& station=current();
     run.time+=dt;
+    run.sail=max(0.f,run.sail-dt);
     run.callout=max(0.f,run.callout-dt);
     run.shield=max(0.f,run.shield-dt);
     if(i.nano && (fabsf(i.lx)>.14f || (i.pressed&(A|B|X|Y)))) run.touchIntent=0;
@@ -434,11 +493,19 @@ void advanceFlight(const Input& i,float dt) {
     run.aim=length2(rightStick)>.18f?unit(rightStick):unit({.43f*run.facing,-1});
     const bool jump=press(i,A)||tap(i,253,197,72,43);
     const bool burst=press(i,B)||tap(i,328,197,72,43);
-    if(jump) run.buffer=.13f;
+    if(jump) run.buffer=.16f;
     if(press(i,X)) {
         if(run.anchor>=0) run.anchor=-1;
-        else latch(closestAnchor(run.aim));
+        else run.catchWindow=.155f;
     }
+    // Pressing tether a few frames before the anchor lights up should work.
+    if(run.catchWindow>0) {
+        const int index=closestAnchor(run.aim);
+        run.catchWindow-=dt;
+        if(index>=0) { latch(index); run.catchWindow=0; }
+        else if(run.catchWindow<=0) say("Anchor out of reach",.65f);
+    }
+    if(i.tap) run.catchWindow=0;
     tapTether(i);
     chargeSignal(i);
     if(burst) {
@@ -447,7 +514,14 @@ void advanceFlight(const Input& i,float dt) {
         launchBurst(direction);
     }
     if(run.buffer>0 && run.burst<=0 && (run.coyote>0||run.anchor>=0)) {
+        // Jumping off a taut rope keeps tangential speed. Steering into
+        // the release gives a bit more reach than dropping straight down.
+        if(run.anchor>=0 && run.velocity.x*steer>32) {
+            run.velocity.x+=steer*25;
+            emit(centerOfPlayer(),6,Chalk,35,.25f);
+        }
         run.velocity.y=min(run.velocity.y,-167.f);
+        cue("jump");
         run.grounded=false;
         run.ride=run.anchor=-1;
         run.coyote=run.buffer=0;
@@ -458,6 +532,7 @@ void advanceFlight(const Input& i,float dt) {
        near(station.anchors[run.anchor],{float(i.tx)+run.camera,float(i.ty)},17.f)) reel=-1;
     const int slices=max(1,int(ceilf(dt/Step)));
     for(int n=0;n<slices;++n) stepPlayer(steer,reel,dt/slices);
+    recordPosition();
     collectibles();
     if(run.signals!=3 && near(centerOfPlayer(),{station.exitX,station.exitY-14},28) && run.callout<=0)
         say("Both relays needed",1.3f);
@@ -501,93 +576,8 @@ void ridgelines(int x,int y,int w,int h,const Palette& tone,float camera) {
     }
 }
 
-void skyline(float time,const Palette& tone) {
-    const float scroll=run.camera*.28f;
-    const auto shade=mix(tone.near,tone.shadow,.42f);
-    const auto pale=mix(shade,tone.trim,.31f);
-    if(run.station==5) {
-        const int x=342-int(scroll*.34f);
-        ring(x,128,45,shade);
-        ring(x,128,40,pale,time*.30f,Pi*1.75f);
-        for(int n=0;n<8;++n) {
-            const Vec ray=polar(time*.15f+n*Pi/4);
-            line(x+pixel(ray.x*15),128+pixel(ray.y*15),x+pixel(ray.x*39),128+pixel(ray.y*39),shade);
-        }
-        dot(x,128,5,pale);
-        return;
-    }
-    for(int n=-1;n<6;++n) {
-        const int x=n*91-int(scroll)%91;
-        const int world=n+int(scroll)/91;
-        const int base=158+(world+2)*17%27;
-        const float height=32.f+(world+2)*11%29;
-        switch(run.station) {
-            case 0:{
-                const int hub=base-int(height);
-                rect(x-1,hub,3,int(height),shade);
-                const float rotation=time*(.63f+world%3*.11f);
-                for(int blade=0;blade<3;++blade) {
-                    const auto tip=polar(rotation+blade*2*Pi/3)*15;
-                    const auto wing=polar(rotation+blade*2*Pi/3+.37f)*5;
-                    triangle({float(x),float(hub)},{x+tip.x,hub+tip.y},{x+wing.x,hub+wing.y},pale);
-                }
-                dot(x,hub,2,shade);
-                break;
-            }
-            case 1:
-                triangle({float(x-13),float(base)},{float(x+6),base-height},{float(x+13),float(base)},shade);
-                triangle({float(x+6),base-height},{float(x+16),base-height*.27f},{float(x+9),float(base)},pale);
-                triangle({float(x-22),float(base)},{float(x-16),base-height*.53f},{float(x-7),float(base)},shade);
-                break;
-            case 2:{
-                const int top=base-int(height)*3/4;
-                rect(x-28,top,3,base-top,shade);
-                rect(x+29,top,3,base-top,shade);
-                rect(x-28,top,60,3,shade);
-                for(int k=0;k<5;++k) rect(x-24+k*12,top+5,6,int(height*.42f),pale);
-                ring(x+1,top+7,22,shade,0,Pi);
-                break;
-            }
-            case 3:
-                ring(x,base-19,20,shade,time*.62f+world,Pi*1.14f);
-                ring(x,base-19,26,pale,-time*.45f+world,Pi*.75f);
-                rect(x-15,base+7,31,2,shade);
-                break;
-            default:{
-                const int top=base-int(height);
-                rect(x-1,top,3,base-top,shade);
-                line(x,top+16,x-18,top+3,shade);
-                line(x,top+19,x+16,top+8,shade);
-                for(int branch=-2;branch<=2;++branch) {
-                    const int xx=x+branch*7, yy=top+abs(branch)*3;
-                    dot(xx,yy,10+abs(branch)%2*2,shade);
-                    if(branch%2) dot(xx+pixel(sinf(time*1.6f+branch)*2),yy+10,2,pale);
-                }
-                break;
-            }
-        }
-    }
-}
-
 void sky(float time) {
-    const auto& tone=current().tone;
-    gradient(0,0,Width,Height,tone.sky,tone.horizon);
-    stars(0,36,400,104,tone.sky,Chalk,time,run.station);
-    const int sunX=310-int(run.camera*.043f);
-    dot(sunX,77,29,mix(tone.horizon,tone.trim,.18f));
-    dot(sunX,77,24,mix(tone.horizon,tone.trim,.48f));
-    dot(sunX,77,19,mix(tone.horizon,Gold,.69f));
-    ridgelines(0,28,Width,194,tone,run.camera);
-    skyline(time,tone);
-    for(int cloud=0;cloud<10;++cloud) {
-        const int y=74+(cloud*37)%135;
-        const int shift=int(fmodf(run.camera*.27f+time*(4+cloud%4),478.f));
-        const int x=(cloud*87+790-shift)%478-43;
-        const auto tint=mix(tone.horizon,tone.distant,.54f+.038f*(cloud%4));
-        rect(x,y,39+cloud%5*7,1,tint);
-        rect(x+17,y+3,20+cloud%4*12,1,mix(tint,tone.trim,.10f));
-    }
-    gradient(0,205,400,35,mix(tone.near,Ink,.04f),mix(tone.near,Ink,.77f));
+    landscape(2,time,run.camera,run.station);
 }
 
 void deckPlatform(const Platform& deck,const Palette& tone,float clock) {
@@ -609,6 +599,13 @@ void deckPlatform(const Platform& deck,const Palette& tone,float clock) {
         const int support=x+(side?w-16:11);
         quad({float(support-5),float(y+13)},{float(support+9),float(y+13)},
              {float(support+2),float(y+24)},{float(support-2),float(y+24)},steel);
+    }
+    for(int j=5;j+12<w;j+=16) {
+        const int drop=12+(j*37)%24;
+        line(x+j,y+11,x+j+8,y+drop,steel);
+        line(x+j+8,y+drop,x+j+16,y+11,steel);
+        if(j%3==0) line(x+j+8,y+drop,x+j+8,y+drop+9,steel);
+        rect(x+j,y+6,5,2,j%3?rgb(0xdb774a):Chalk);
     }
     if(moving) {
         const int center=x+w/2;
@@ -739,7 +736,8 @@ void touchAction(int x,int width,const char* label,bool active,uint16_t accent) 
 // Draw the flight controls on the touchscreen when touch mode is active.
 void flightHud(bool touch) {
     const auto& station=current();
-    roundPanel(10,8,145,24,8,Ink);
+    const int labelWidth=textWidth(station.name)+18;
+    roundPanel(10,8,labelWidth,24,8,Ink);
     text(19,15,station.name,Chalk);
     roundPanel(305,8,54,24,8,Ink);
     for(int n=0;n<SignalCount;++n) {
@@ -748,9 +746,17 @@ void flightHud(bool touch) {
         lozenge(float(x),20.f,5.f,linked?Lime:Raised,linked?Aqua:Panel);
     }
     if(run.callout>0) {
-        const int w=min(180,textWidth(run.note)+20);
-        roundPanel(200-w/2,10,w,21,7,Ink);
-        centered(200,16,run.note,Chalk);
+        const int w=textWidth(run.note)+16;
+        const int center=10+labelWidth+(295-labelWidth)/2;
+        const int y=w>287-labelWidth ? 36 : 9;
+        roundPanel(center-w/2,y,w,22,6,Ink);
+        centered(center,y+6,run.note,Chalk);
+    } else if(pace.count>0) {
+        char timer[20];
+        formatTime(uint32_t(run.time*1000),timer);
+        const int center=10+labelWidth+(295-labelWidth)/2;
+        roundPanel(center-43,8,86,24,8,Ink);
+        centered(center,15,timer,run.time*1000<pace.millis?Aqua:Sun);
     }
     const int bx=touch?188:348, by=touch?218:226;
     roundPanel(bx-13,by-8,26,16,7,Ink);
@@ -773,6 +779,25 @@ void flightHud(bool touch) {
 void flight(float time,bool touch) {
     const auto& station=current();
     sky(time);
+    for(int n=0;n<MaxAnchors;++n) {
+        const auto at=station.anchors[n];
+        if(at.x<=0||(run.hoops&(1u<<n))) continue;
+        const auto ringAt=gate(at);
+        const int x=pixel(screenX(ringAt.x)),y=pixel(ringAt.y);
+        if(!visible(x)) continue;
+        for(int k=0;k<2;k++) {
+            const float phase=k*Pi+time*1.8f;
+            ring(x,y,10,Ink,phase,2.6f);
+            ring(x,y,9,Gold,phase,2.6f);
+            ring(x,y,8,Chalk,phase,.8f);
+        }
+        for(int k=-3;k<=2;k+=4){
+            stroke(x+k,y-3,x+k+3,y,1.6f,Ink);
+            stroke(x+k,y+3,x+k+3,y,1.6f,Ink);
+            stroke(x+k,y-2,x+k+2,y,.8f,Chalk);
+            stroke(x+k,y+2,x+k+2,y,.8f,Chalk);
+        }
+    }
     for(const auto& vent:station.vents) if(vent.w>0) ventGraphic(vent,time,station.tone.near);
     for(const auto& deck:station.platforms) if(deck.w>0) deckPlatform(deck,station.tone,run.clock);
     for(const auto& barrier:station.barriers) if(barrier.w>0) barrierGraphic(barrier,time,station.tone);
@@ -804,6 +829,29 @@ void flight(float time,bool touch) {
         const auto color=mix(particle.tone,station.tone.near,fade*.81f);
         rect(x,y,fade<.38f?2:1,fade<.3f?2:1,color);
     }
+    // A fine mint outline follows my fastest route. Never connect two
+    // samples over a fall and respawn with a line across the whole map.
+    const float cursor=run.time*SamplesPerSecond;
+    const int j=int(cursor);
+    if(j>=0&&j+1<pace.count) {
+        auto sample=[](int i) {
+            return Vec{screenX(pace.samples[i].x),float(pace.samples[i].y)};
+        };
+        auto a=sample(j),b=sample(j+1);
+        const Vec pos=length2(b-a)<1024?a+(b-a)*(cursor-j):a;
+        if(visible(pos.x)&&length2(pos-Vec{screenX(run.position.x),run.position.y})>180) {
+            for(int k=0;k<8&&k<=j;k++) {
+                const auto pt=sample(j-k);
+                if(length2(pt-pos)>8100) break;
+                fillEllipse(pt.x,pt.y-9,1.35f-.1f*k,1.35f-.1f*k,mix(Aqua,Ink,.09f*k));
+            }
+            const int x=pixel(pos.x),y=pixel(pos.y);
+            ring(x,y-17,4,Aqua);
+            line(x-2,y-12,x-4,y-5,Aqua);line(x+2,y-12,x+4,y-5,Aqua);
+            line(x-4,y-5,x+4,y-5,Aqua);
+            line(x-1,y-5,x-3,y,Aqua);line(x+1,y-5,x+3,y,Aqua);
+        }
+    }
     const float x=screenX(run.position.x), y=run.position.y;
     if(run.burst>0) {
         const auto direction=unit(run.burstVector);
@@ -815,6 +863,12 @@ void flight(float time,bool touch) {
             line(pixel(origin.x-direction.x*4),pixel(origin.y-direction.y*4),
                  pixel(tail.x),pixel(tail.y),color);
         }
+    }
+    const int dir=run.facing;
+    for(int i=0;i<14;++i) {
+        float dy=2*sinf(time*8-i*.43f),lift=limit(run.velocity.y*.03f,-5,5);
+        stroke(x-i*dir,y-15+dy-lift*i/14,x-(i+1)*dir,y-15+dy-lift*(i+1)/14,
+               2.7f-i*.14f,run.sail>0?Chalk:rgb(0xf24d2c));
     }
     const float stride=run.grounded ? sinf(time*(4+fabsf(run.velocity.x)*.087f))*min(2.7f,fabsf(run.velocity.x)*.03f) : 1.4f;
     if(run.shield<=0 || int(run.shield*16)%2==0)
@@ -972,5 +1026,5 @@ void art(int x,int y,int w,int h,float time,bool wide) {
 
 uint32_t record() { return uint32_t(countBits(deckRead(CacheKey)&((1u<<StationCount)-1u))); }
 const char* recordLabel() { return "Weatherglass"; }
-const char* controls() { return "Arrows move, up/down reel · Z jump · X burst · C tether · V link"; }
+const char* controls() { return "Arrows move, up/down reel · Z jump · X burst · C tether · V link · Cross gold rings in midair to recharge your burst. Chain them for speed. Race your best route on the next run."; }
 }

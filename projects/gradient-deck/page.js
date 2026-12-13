@@ -15,6 +15,7 @@ document.querySelectorAll('[data-play]').forEach(link => {
     event.preventDefault();
     selection = new URL(link.href).searchParams.get('game');
     stopComparison();
+    stopPreviews();
     player.showModal();
     if (display.hasAttribute('src')) runPlayer();
     else display.src = '/projects/gradient-deck/play.html?embed';
@@ -200,6 +201,59 @@ for (const clip of clips) clip.addEventListener('error', () => {
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden) stopComparison(); });
 
+
+// Use recordings of real runs. Keep the poster available for readers
+// who disable motion, and never run a preview behind the game itself.
+const previews = new Map();
+function stopPreviews() {
+  for (const video of previews.values()) {
+    video.pause();
+    video.classList.remove('running');
+  }
+}
+function preview(link) {
+  if (reducedMotion.matches || player.open || document.hidden) return;
+  let video = previews.get(link);
+  if (!video) {
+    video = document.createElement('video');
+    video.setAttribute('aria-hidden','true');
+    video.muted = true;
+    video.playsInline = true;
+    video.src = link.querySelector('img').dataset.clip;
+    video.onplaying = () => video.classList.add('running');
+    video.onended = () => video.classList.remove('running');
+    link.append(video);
+    previews.set(link,video);
+  }
+  if (video.paused) {
+    video.currentTime=0;
+    video.play().catch(()=>video.classList.remove('running'));
+  }
+}
+const shelf=document.querySelector('.shelf');
+for (const link of shelf.querySelectorAll('a')) {
+  link.onpointerenter = e => { if(e.pointerType==='mouse') preview(link) };
+  link.onfocus = () => { if(link.matches(':focus-visible')) preview(link) };
+}
+player.addEventListener('close',stopPreviews);
+document.addEventListener('visibilitychange',()=>{if(document.hidden) stopPreviews()});
+reducedMotion.addEventListener('change',stopPreviews);
+if ('IntersectionObserver' in window && !navigator.connection?.saveData) {
+  const seen = new WeakSet();
+  const monitor = new IntersectionObserver(entries=>{
+    for(const entry of entries) {
+      const link=entry.target;
+      if(!entry.isIntersecting) {
+        const video=previews.get(link);
+        if(video) { video.pause(); video.classList.remove('running') }
+      } else if(entry.intersectionRatio>.6&&!seen.has(link)) {
+        seen.add(link);
+        preview(link);
+      }
+    }
+  },{threshold:[0,.65]});
+  for(const link of shelf.querySelectorAll('a')) monitor.observe(link);
+}
 
 const product = document.querySelector('.product');
 const fine = matchMedia('(hover:hover) and (pointer:fine)');

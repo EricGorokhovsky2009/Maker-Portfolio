@@ -12,6 +12,11 @@
   let pending = new URLSearchParams(location.search).get('game');
   const screen = document.querySelector("#deck");
   const context = screen.getContext("2d", {alpha: false});
+  const plates = new DeckScenery(context);
+  const audio = new DeckAudio(screen);
+  const layer = document.createElement("canvas");
+  layer.width=screen.width; layer.height=screen.height;
+  const ink = layer.getContext("2d");
   const frame = context.createImageData(screen.width, screen.height);
   const rgba = new Uint32Array(frame.data.buffer);
   const palette = new Uint32Array(65536);
@@ -28,7 +33,7 @@
   const keys = new Set();
   const mapped = new Set([
     "KeyW","KeyA","KeyS","KeyD","ArrowUp","ArrowLeft","ArrowDown","ArrowRight",
-    "KeyZ","KeyX","KeyC","KeyV","KeyI","KeyJ","KeyK","KeyL","KeyP","Escape","Enter","Space"
+    "KeyZ","KeyX","KeyC","KeyV","KeyQ","KeyI","KeyJ","KeyK","KeyL","KeyP","Escape","Enter","Space"
   ]);
   let runtime, lastRead = 0, lastPaint = -100, pointer = null, touch = [-1,-1], controlSource = "touch", menuHeld = false;
   let priorView = -1, priorTitle = -2, priorSelected = -1, priorLesson = -1;
@@ -153,19 +158,28 @@
     const buttons = virtualButtons | (key("KeyZ","Enter","Space") || pressed(activePad,0) ? 1 : 0) |
       (key("KeyX") || pressed(activePad,1) ? 2 : 0) |
       (key("KeyC") || pressed(activePad,2) ? 4 : 0) |
-      (key("KeyV") || pressed(activePad,3) ? 8 : 0);
+      (key("KeyV") || pressed(activePad,3) ? 8 : 0) |
+      (priorView===2 && (priorTitle===0||priorTitle===4) && (key("KeyQ") || pressed(activePad,4)) ? 16 : 0);
     paintInput(lx,ly,rx,ry,buttons);
     const dt = bound((now - lastRead) / 1000, 0, .1);
     lastRead = Math.max(now,lastRead);
     if (!bindings.open) runtime._deck_preview_tick(lx,ly,rx,ry,buttons,touch[0],touch[1],
       Number(Boolean(activePad) || controlSource !== "touch"),dt,now>>>0);
-    if (!forcePaint && (now - lastPaint < 31 || !runtime._deck_preview_dirty())) return;
+    if (!forcePaint && (now - lastPaint < (priorView===2?15:31) || !runtime._deck_preview_dirty())) return;
     lastPaint = now;
+    runtime.panorama=null;
     runtime._deck_preview_draw(now>>>0);
     const start = runtime._deck_preview_pixels() >>> 1;
     const pixels = runtime.HEAPU16.subarray(start,start + rgba.length);
+    // Gameplay and menus are rendered by the original C++ rasterizer. Only
+    // the far scenery is painted below its transparent pixels on the web.
+    palette[0x0821]=runtime.panorama?0:0xff080408;
     for (let i = 0; i < rgba.length; i++) rgba[i] = palette[pixels[i]];
-    context.putImageData(frame,0,0);
+    if (runtime.panorama) {
+      plates.draw(...runtime.panorama);
+      ink.putImageData(frame,0,0);
+      context.drawImage(layer,0,0);
+    } else context.putImageData(frame,0,0);
     updateScreenLabel(runtime._deck_preview_view(),runtime._deck_preview_title(),runtime._deck_preview_selected());
   }
   const previousAxes = [0,0,0,0];
@@ -275,6 +289,7 @@
   }
   function sleep() {
     asleep = true;
+    audio.hush();
     if (bindings.open) bindings.close();
     cancelAnimationFrame(loopId);
     clearInput();
@@ -282,6 +297,7 @@
   window.deckPlayer = {open,sleep};
   loadGradientDeck().then(result => {
     runtime = result;
+    runtime.sound = (action,value) => audio.play(action,value);
     runtime._deck_preview_init(performance.now()>>>0);
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
     const updateMotion = () => runtime._deck_preview_reduce_motion(Number(motion.matches));

@@ -4,6 +4,13 @@
   if (angle) {
     angle.oninput = () => {
       document.querySelector('.wing').style.transform = 'rotate(' + (-angle.value) + 'deg)';
+      const radians=angle.value*Math.PI/180;
+      const x=402+181*Math.cos(radians), y=181-181*Math.sin(radians);
+      const lower=297+54*Math.max(0,Math.sin(radians)), upper=81-70*Math.max(0,-Math.sin(radians));
+      document.querySelector('.airfoil .air path').setAttribute('d',
+        'M660 47Q440 52 20 47M660 90C515 68 265 '+upper+' 20 91M660 302C322 289 210 '+lower+' 20 '+lower+'M660 339H20');
+      document.querySelector('.angle-arc').setAttribute('d',
+        'M583 181A181 181 0 0 '+(radians<0?1:0)+' '+x+' '+y);
       document.getElementById('reading').value = angle.value + '°';
       angle.setAttribute('aria-valuetext', angle.value + ' degrees');
     };
@@ -35,6 +42,27 @@
       };
     }
     gallery.append(picks);
+    const mentions=[...gallery.closest('.chapter').querySelectorAll('[data-show]')];
+    function indicate() {
+      mentions.forEach(link=>link.classList.toggle('current',!figures[link.dataset.show].hidden));
+    }
+    picks.addEventListener('click',indicate);
+    indicate();
+    for (const link of mentions) {
+      const show=()=>{
+        const index=Number(link.dataset.show);
+        if (figures[index].hidden) picks.children[index].click();
+      };
+      link.onpointerenter=e=>{ if(e.pointerType==='mouse') show() };
+      link.onfocus=show;
+      link.onclick=e=>{
+        if(e.metaKey||e.ctrlKey||e.shiftKey) return;
+        e.preventDefault();
+        show();
+        const b=gallery.getBoundingClientRect();
+        if(b.top<0 || b.bottom>innerHeight) gallery.scrollIntoView({behavior:reduced.matches?'instant':'smooth',block:'center'});
+      };
+    }
   }
 
   const dialog = document.createElement('dialog');
@@ -51,6 +79,35 @@
       photo.alt = link.querySelector('img').alt;
       dialog.showModal();
     };
+  }
+
+  const drawing=document.querySelector('.parts-drawing');
+  if (drawing) {
+    const parts=[...drawing.querySelectorAll('[data-part]')];
+    const buttons=[];
+    function choose(index) {
+      parts.forEach((part,i)=>{
+        part.classList.toggle('chosen',i===index);
+        buttons[i].setAttribute('aria-pressed',i===index);
+      });
+    }
+    for (const mention of document.querySelectorAll('[data-point]')) {
+      const button=document.createElement('button');
+      const index=parts.findIndex(part=>part.dataset.part===mention.dataset.point);
+      button.textContent=mention.textContent; button.type='button';
+      button.className='locator';
+      button.onclick=()=>{
+        choose(index);
+        if(drawing.getBoundingClientRect().bottom>innerHeight)
+          drawing.scrollIntoView({behavior:reduced.matches?'instant':'smooth',block:'center'});
+      };
+      button.onpointerenter=e=>{if(e.pointerType==='mouse')choose(index)};
+      buttons[index]=button;
+      mention.replaceWith(button);
+      parts[index].style.cursor='pointer';
+      parts[index].onclick=()=>choose(index);
+    }
+    choose(0);
   }
 
   const play = document.querySelector('.demo-start');
