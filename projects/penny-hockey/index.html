@@ -9,10 +9,10 @@
   <link rel="canonical" href="https://ericmakes.dev/projects/penny-hockey/">
   <link rel="icon" href="/assets/mark.svg?v=2ef0187179">
   <link rel="preload" href="/assets/fonts/anton.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/css/style.css?v=5e4b8f0d0b">
-  <link rel="stylesheet" href="/css/story.css?v=0382746fe8">
-  <script src="/js/app.js?v=1000f87aef" defer></script>
-  <script src="/js/story.js?v=e55aa63776" defer></script>
+  <link rel="stylesheet" href="/css/style.css?v=1c9804ddd4">
+  <link rel="stylesheet" href="/css/story.css?v=80dc67abeb">
+  <script src="/js/app.js?v=ea3c8cdf10" defer></script>
+  <script src="/js/story.js?v=361e292990" defer></script>
 </head>
 <body class="story" id="top">
   <header class="top wrap">
@@ -57,14 +57,40 @@
       </div>
       <div class="gallery"><figure><a class="photo " href="/assets/img/penny-3.jpg"><img src="/assets/img/penny-3.jpg" alt="Behind the scoreboard with the cover off." loading="lazy" decoding="async"></a><figcaption>Behind the scoreboard with the cover off.</figcaption></figure><figure><a class="photo " href="/assets/img/penny-4.jpg"><img src="/assets/img/penny-4.jpg" alt="The printed cover back in place." loading="lazy" decoding="async"></a><figcaption>The printed cover back in place.</figcaption></figure><figure><a class="photo " href="/assets/img/penny-2.jpg"><img src="/assets/img/penny-2.jpg" alt="The LEDs and display turned on." loading="lazy" decoding="async"></a><figcaption>The LEDs and display turned on.</figcaption></figure></div>
     </section>
-    <section class="chapter wrap">
+    <section class="chapter wrap cost" id="budget">
       <div class="prose">
         <h2>What it cost</h2>
-        <p>The limit on the design brief was $30. My spreadsheet came out to $50.80 including the electronics. The Arduino alone was $27.99 and the LCD added another $9.99.</p>
-        <p>If I had to get it down to $30, the first thing I’d change would be how I kept score.</p>
-        <a class="open" href="https://docs.google.com/spreadsheets/d/1zCJV9oX_zeRclELbMxfEqKXgYyKjvXPL6HiYZ4cQJu4/edit?gid=0#gid=0">See the spreadsheet <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+        <p>I was supposed to spend $30. I could’ve made the whole board, including the 3D printed parts and the screws, for $8.90. Then I decided I wanted an electronic scoreboard.</p>
+        <p>The Arduino alone was $27.99. By the time I added the LCD, the lights and everything I needed to wire it up, I was $20.80 over budget. If I had to get it down to $30, the first thing I’d change would be how I kept score.</p>
+        <a class="open" href="https://docs.google.com/spreadsheets/d/1zCJV9oX_zeRclELbMxfEqKXgYyKjvXPL6HiYZ4cQJu4/edit?gid=0#gid=0">Open my Google Sheet <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
       </div>
-      <a class="photo " href="/assets/img/penny-materials.png"><img src="/assets/img/penny-materials.png" alt="My original materials spreadsheet, including the $50.80 total." loading="lazy" decoding="async"></a>
+      <div class="receipt">
+        <table>
+          <caption>Penny Hockey</caption>
+          <thead><tr><th scope="col">Material</th><th scope="col">Size / qty</th><th scope="col">Cost</th></tr></thead>
+          <tbody>
+            <tr class="subtotal"><th colspan="2" scope="rowgroup">Board</th><td>$8.90</td></tr>
+            <tr><th scope="row">Wood frame</th><td>48 in</td><td>$0.64</td></tr>
+            <tr><th scope="row">Acrylic</th><td>9 × 12 in</td><td>$3.49</td></tr>
+            <tr><th scope="row">PLA filament</th><td>222 g</td><td>$3.33</td></tr>
+            <tr><th scope="row">Player screws</th><td>#8-32 × 1 in</td><td>$0.83</td></tr>
+            <tr><th scope="row">Nuts</th><td>#8-32</td><td>$0.61</td></tr>
+          </tbody>
+          <tbody>
+            <tr class="subtotal"><th colspan="2" scope="rowgroup">Electronics</th><td>$41.90</td></tr>
+            <tr><th scope="row">Arduino Uno R4</th><td>1</td><td>$27.99</td></tr>
+            <tr><th scope="row">Breadboard</th><td>1</td><td>$1.31</td></tr>
+            <tr><th scope="row">LED strip</th><td>32 in</td><td>$2.27</td></tr>
+            <tr><th scope="row">LCD</th><td>1</td><td>$9.99</td></tr>
+            <tr><th scope="row">Wire</th><td></td><td>$0.23</td></tr>
+            <tr><th scope="row">Pushbuttons</th><td></td><td>$0.11</td></tr>
+          </tbody>
+          <tfoot><tr>
+            <th colspan="2" scope="row">Total</th>
+            <td><span>$50.80<svg viewBox="0 0 150 65" aria-hidden="true"><path d="M118 9C82-2 10 6 5 35 -1 71 145 66 144 31 143 9 81 2 39 13"/></svg></span></td>
+          </tr></tfoot>
+        </table>
+      </div>
     </section>
     <details class="references wrap"><summary>Design references</summary><ul>
                 <li>3dmakernow (2019). <em>Arduino breadboard 83×55mm</em> [3D model]. Autodesk.</li>

@@ -1139,6 +1139,11 @@ void start() {
     nav.clear();
 }
 
+// Start at the saved or first unlocked location when opened from the web.
+void playNow() {
+    deploy();
+}
+
 void update(const Input& input,float dt,uint32_t now) {
     if(screen==Screen::Chart) {
         if(clears==15u&&(press(input,X)||tap(input,267,15,95,22))) {

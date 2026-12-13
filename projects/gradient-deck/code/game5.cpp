@@ -827,6 +827,11 @@ void start() {
     readDraft();
 }
 
+// Start at the saved or first unlocked location when opened from the web.
+void playNow() {
+    openBench(game.highlighted,game.hasBench);
+}
+
 void update(const Input& input,float dt,uint32_t now) {
     game.flash=max(0.f,game.flash-dt);
     if(game.screen==Screen::Restored) {

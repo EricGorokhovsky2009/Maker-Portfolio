@@ -9,10 +9,10 @@
   <link rel="canonical" href="https://ericmakes.dev/projects/chemistry-station/">
   <link rel="icon" href="/assets/mark.svg?v=2ef0187179">
   <link rel="preload" href="/assets/fonts/anton.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/css/style.css?v=5e4b8f0d0b">
-  <link rel="stylesheet" href="/css/story.css?v=0382746fe8">
-  <script src="/js/app.js?v=1000f87aef" defer></script>
-  <script src="/js/story.js?v=e55aa63776" defer></script>
+  <link rel="stylesheet" href="/css/style.css?v=1c9804ddd4">
+  <link rel="stylesheet" href="/css/story.css?v=80dc67abeb">
+  <script src="/js/app.js?v=ea3c8cdf10" defer></script>
+  <script src="/js/story.js?v=361e292990" defer></script>
 </head>
 <body class="story" id="top">
   <header class="top wrap">
@@ -27,37 +27,9 @@
           <p>I wanted to see how much I was pouring into a beaker without having to move it back and forth between a stirrer and a scale.</p>
         </div>
         <div class="visual" aria-hidden="true">
-          <svg viewBox="0 0 800 450" class="art" aria-hidden="true" fill="none" stroke="#ffd9ba" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round">
-            <defs>
-              <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><path d="M0 0V6" stroke-width="2"/></pattern>
-            </defs>
-            <g transform="translate(0 -10)">
-              <path d="M186 322L350 413L622 349L678 304L413 271Z" fill="url(#hatch)" stroke="none" opacity=".5"/>
-              <g class="base">
-                <path d="M169 251L169 323Q169 329 179 334L323 400Q333 405 346 403L635 324Q643 322 643 313V244L411 223Z" fill="#161615"/>
-                <path d="M169 251L169 323Q169 329 179 334L323 400Q333 405 346 403V331Z" fill="url(#hatch)"/>
-                <path d="M176 244L456 185Q468 183 478 187L632 237Q656 245 633 251L350 331Q339 334 327 330L176 262Q160 252 176 244Z" fill="#201b19"/>
-                <path d="M177 274L324 341Q336 346 351 341L642 262" stroke-width="2"/>
-                <path d="M380 344L540 299V337L380 381Z" fill="#20231d"/>
-                <path d="M391 348L530 309V330L391 369Z" fill="#ff8852" stroke-width="1.5"/>
-                <path d="M410 351L439 343M445 341L475 333M410 356L464 341" stroke-width="2"/>
-                <path d="M561 309L568 307M583 303L590 301M605 297L612 295" stroke="#ff905e" stroke-width="11"/>
-              </g>
-              <ellipse cx="400" cy="251" rx="146" ry="39" fill="#ff612e"/>
-              <ellipse cx="400" cy="246" rx="146" ry="39" fill="#100f0e"/>
-              <g class="vessel">
-                <path d="M298 87L304 234C308 275 494 273 496 234L502 87" fill="#25201e"/>
-                <path d="M317 161L320 232C330 259 472 259 480 232L483 161Z" fill="#a83312" stroke-width="1.8"/>
-                <path d="M306 159Q313 190 400 190Q487 189 493 159L491 230C484 267 318 267 310 228Z" fill="#d34716" stroke="none"/>
-                <ellipse cx="400" cy="159" rx="93" ry="23" fill="#ff7046" stroke-width="2"/>
-                <path d="M318 130L319 213M328 145L329 200" stroke="white" stroke-width="6"/>
-                <path d="M485 111L483 234M448 122L473 117M456 135L474 131M454 149L472 145M450 164L471 160M455 178L471 175M455 194L471 190M448 210L470 205" stroke-width="2"/>
-                <ellipse cx="400" cy="87" rx="104" ry="27" fill="#23201c"/>
-                <ellipse cx="400" cy="87" rx="96" ry="21" fill="#3c3632" stroke-width="2"/>
-                <g class="stir"><rect x="361" y="225" width="78" height="14" rx="7" fill="#fffcde" transform="rotate(-12 400 232)" stroke-width="2.2"/></g>
-                <path class="swirl" d="M338 158C339 144 439 139 459 154C475 170 360 182 354 159C354 149 436 152 426 161Q384 173 379 158" stroke="white" stroke-width="4"/>
-              </g>
-              </g></svg>
+          <div class="print"><img src="/assets/img/chemistry/concept.webp?v=cd995df824" alt="" decoding="async"></div>
+              <div class="print"><img src="/assets/img/chemistry/part-4.webp?v=e732a6ed14" alt="" decoding="async"></div>
+              <div class="print"><img src="/assets/img/chemistry/part-3.webp?v=9852a18ca5" alt="" decoding="async"></div>
         </div>
       </div>
     </section>
@@ -67,61 +39,21 @@
         <p>For my 2026 Maker Faire project, I designed a chemistry station that could stir a liquid, pour from a vial and weigh what went into the beaker. I wanted the reading on a screen right in front of me.</p>
         <p>The part I had to think about was the base. It has to support the beaker and let the scale pick up small changes in weight. At the same time, there’s a motor spinning directly underneath it.</p>
       </div>
+      <a class="photo sheet" href="/assets/img/chemistry/concept.webp"><img src="/assets/img/chemistry/concept.webp?v=cd995df824" alt="Our original front, back and side sketches from April 8, 2026" loading="lazy" decoding="async"></a>
     </section>
     <section class="chapter wrap">
       <div class="prose">
         <h2>The five printed parts</h2>
-        <p>I split the CAD into five parts. <span data-point="base">The base</span> holds the motor, and <span data-point="holder">a separate piece</span> holds the magnets on it. <span data-point="scale">The scale</span> sits above that. The last two pieces are <span data-point="pourer">the vial pourer</span> and <span data-point="servo">an insert</span> that changes the direction the servo turns.</p>
+        <p>I split the CAD into five parts. <a data-show="0" href="/assets/img/chemistry/part-1.webp">The base</a> holds the motor, and <a data-show="1" href="/assets/img/chemistry/part-2.webp">a separate piece</a> holds the magnets on it. <a data-show="2" href="/assets/img/chemistry/part-3.webp">The scale</a> sits above that. The last two pieces are <a data-show="3" href="/assets/img/chemistry/part-4.webp">the vial pourer</a> and <a data-show="4" href="/assets/img/chemistry/part-5.webp">an insert</a> that changes the direction the servo turns.</p>
         <p>The idea is that the magnets spin under the beaker and the stir bar follows them inside it. That leaves the top open for the vial.</p>
       </div>
-      <svg class="parts-drawing" viewBox="0 0 570 458" role="img" aria-label="The stirrer base below the magnets and scale. The servo insert and vial pourer sit above the beaker.">
-        <g stroke="currentColor" stroke-width="2" fill="#171615">
-          <path d="M198 126V423" stroke-dasharray="5 8" stroke="#847970"/>
-          <g data-part="base">
-            <path d="M44 353v42l136 50 169-64v-42" fill="#292420"/>
-            <path d="M44 353l170-62 135 48-169 64Z"/>
-            <ellipse cx="198" cy="348" rx="63" ry="20" fill="#0e0e0d"/>
-            <path d="M184 344v-21h27v21" fill="#3d3731"/>
-            <path d="M180 403v42M210 402l67-26v17l-67 26Z"/>
-            <path d="M315 383H394"/><text x="406" y="390">Stirrer base</text>
-          </g>
-          <g data-part="holder">
-            <ellipse cx="198" cy="284" rx="82" ry="24"/>
-            <ellipse cx="198" cy="277" rx="82" ry="24" fill="#28221c"/>
-            <g class="turntable">
-              <rect x="125" y="271" width="146" height="12" rx="6" fill="currentColor"/>
-              <circle cx="141" cy="277" r="10"/><circle cx="255" cy="277" r="10"/>
-            </g>
-            <path d="M280 277H394"/><text x="406" y="284">Magnet holder</text>
-          </g>
-          <g data-part="scale">
-            <ellipse cx="198" cy="224" rx="130" ry="33" fill="#37312a"/>
-            <ellipse cx="198" cy="212" rx="130" ry="33"/>
-            <ellipse cx="198" cy="212" rx="100" ry="24" stroke-dasharray="6 5"/>
-            <path d="M327 212H394"/><text x="406" y="219">Scale</text>
-          </g>
-          <g opacity=".78">
-            <path d="M129 95l5 85c5 28 123 28 128 0l5-85Z" fill="#262725"/>
-            <ellipse cx="198" cy="95" rx="69" ry="18"/>
-            <path d="M133 145l2 36c8 23 118 23 126-1l3-35Z" fill="#a13d1d"/>
-            <ellipse cx="198" cy="145" rx="65" ry="14" fill="#ff6336"/>
-            <path d="M245 125h14m-8 8h8m-14 8h14" stroke="#fff3ce"/>
-          </g>
-          <g data-part="pourer">
-            <g class="pour">
-              <path d="M314 12l18 32-84 45-18-32Z" fill="#28221e"/>
-              <path d="M313 20l10 19-76 40-10-19Z" fill="#d95022"/>
-              <path d="M265 31l29 54 20-11-27-53Z" fill="#3c3528"/>
-            </g>
-            <path d="M328 34H394"/><text x="406" y="41">Vial pourer</text>
-          </g>
-          <g data-part="servo">
-            <path d="M295 68l44 33-13 14-40-35Z" fill="#32271f"/>
-            <circle cx="296" cy="72" r="14"/><circle cx="296" cy="72" r="5" fill="currentColor"/>
-            <path d="M337 104H394"/><text x="406" y="111">Servo insert</text>
-          </g>
-        </g>
-      </svg>
+      <div class="gallery components">
+        <figure><a class="photo" href="/assets/img/chemistry/part-1.webp"><img src="/assets/img/chemistry/part-1.webp?v=55574d6f1d" alt="Stirrer base" loading="lazy" decoding="async"></a><figcaption>Stirrer base</figcaption></figure>
+        <figure><a class="photo" href="/assets/img/chemistry/part-2.webp"><img src="/assets/img/chemistry/part-2.webp?v=bb20ab8723" alt="Magnet holder" loading="lazy" decoding="async"></a><figcaption>Magnet holder</figcaption></figure>
+        <figure><a class="photo" href="/assets/img/chemistry/part-3.webp"><img src="/assets/img/chemistry/part-3.webp?v=9852a18ca5" alt="Scale" loading="lazy" decoding="async"></a><figcaption>Scale</figcaption></figure>
+        <figure><a class="photo" href="/assets/img/chemistry/part-4.webp"><img src="/assets/img/chemistry/part-4.webp?v=e732a6ed14" alt="Vial pourer" loading="lazy" decoding="async"></a><figcaption>Vial pourer</figcaption></figure>
+        <figure><a class="photo" href="/assets/img/chemistry/part-5.webp"><img src="/assets/img/chemistry/part-5.webp?v=2c6e165dd6" alt="Servo insert" loading="lazy" decoding="async"></a><figcaption>Servo insert</figcaption></figure>
+      </div>
     </section>
     <section class="chapter wrap">
       <div class="prose">

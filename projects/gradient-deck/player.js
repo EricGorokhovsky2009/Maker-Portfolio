@@ -121,6 +121,9 @@
   });
   tutorialButton.addEventListener("click", () => {
     bindings.close();
+    // The dialog's close event runs later. Return keyboard control before
+    // the first lesson is painted so an immediate Enter advances the page.
+    screen.focus({preventScroll:true});
     runtime._deck_preview_tutorial();
     step(performance.now(),true);
   });
@@ -144,6 +147,45 @@
     try { return Array.from(navigator.getGamepads?.() || []).find(pad => pad?.connected); }
     catch (_) { return undefined; }
   }
+  // The menu uses frames captured from these same five games. Composite
+  // the controls over each image so the C++ buttons retain their hit areas.
+  let coversChanged=false, hasCover=false;
+  const covers=[
+    '/assets/img/gradient-deck/plays/lantern-tide.webp?v=f3aa98949f',
+    '/assets/img/gradient-deck/plays/skyloom.webp?v=316c035d73',
+    '/assets/img/gradient-deck/plays/rimehaven.webp?v=4c919c4258',
+    '/assets/img/gradient-deck/plays/ghostfreight.webp?v=b29dcfdf07',
+    '/assets/img/gradient-deck/plays/glass-meridian.webp?v=f3033d399d'
+  ].map(src=>{
+    const image=new Image();
+    image.onload=()=>{ coversChanged=true };
+    image.decoding='async';
+    image.src=src;
+    return image;
+  });
+  function preview(id,x,y,w,h,banner) {
+    const img=covers[id];
+    if (!img?.naturalWidth) return false;
+    hasCover=true;
+    const scale=screen.width/400;
+    x*=scale; y*=scale; w*=scale; h*=scale;
+    // Crop the large banner to the actual board, keeping the in-game
+    // action buttons out of the way of Play and How to play.
+    const board=banner ? [.76,1,.62,1,.78][id] : 1;
+    const width=img.naturalWidth*board;
+    const factor=Math.max(w/width,h/img.naturalHeight);
+    const sw=w/factor,sh=h/factor;
+    context.drawImage(img,(width-sw)/2,(img.naturalHeight-sh)/2,sw,sh,x,y,w,h);
+    if (banner) {
+      const shade=context.createLinearGradient(x,y,x+w,y);
+      shade.addColorStop(0,'#04090ff7');
+      shade.addColorStop(.4,'#060b14d9');
+      shade.addColorStop(.8,'#060b1400');
+      context.fillStyle=shade;
+      context.fillRect(x,y,w,h);
+    }
+    return true;
+  }
   function step(now, forcePaint = false) {
     if (!runtime || asleep) return;
     const activePad = bindings.open ? undefined : connectedGamepad();
@@ -165,18 +207,17 @@
     lastRead = Math.max(now,lastRead);
     if (!bindings.open) runtime._deck_preview_tick(lx,ly,rx,ry,buttons,touch[0],touch[1],
       Number(Boolean(activePad) || controlSource !== "touch"),dt,now>>>0);
-    if (!forcePaint && (now - lastPaint < (priorView===2?15:31) || !runtime._deck_preview_dirty())) return;
+    if (!forcePaint && !coversChanged && (now - lastPaint < (priorView===2?15:31) || !runtime._deck_preview_dirty())) return;
     lastPaint = now;
     runtime.panorama=null;
+    coversChanged=hasCover=false;
     runtime._deck_preview_draw(now>>>0);
     const start = runtime._deck_preview_pixels() >>> 1;
     const pixels = runtime.HEAPU16.subarray(start,start + rgba.length);
-    // Gameplay and menus are rendered by the original C++ rasterizer. Only
-    // the far scenery is painted below its transparent pixels on the web.
-    palette[0x0821]=runtime.panorama?0:0xff080408;
+    palette[0x0821]=runtime.panorama||hasCover?0:0xff080408;
     for (let i = 0; i < rgba.length; i++) rgba[i] = palette[pixels[i]];
-    if (runtime.panorama) {
-      plates.draw(...runtime.panorama);
+    if (runtime.panorama||hasCover) {
+      if (runtime.panorama) plates.draw(...runtime.panorama);
       ink.putImageData(frame,0,0);
       context.drawImage(layer,0,0);
     } else context.putImageData(frame,0,0);
@@ -295,8 +336,11 @@
     clearInput();
   }
   window.deckPlayer = {open,sleep};
-  loadGradientDeck().then(result => {
+  loadGradientDeck({
+    locateFile: (file,base) => file==='runtime.wasm' ? 'runtime.wasm?v=c3399a9f20' : base+file
+  }).then(result => {
     runtime = result;
+    runtime.preview = preview;
     runtime.sound = (action,value) => audio.play(action,value);
     runtime._deck_preview_init(performance.now()>>>0);
     const motion = matchMedia('(prefers-reduced-motion: reduce)');

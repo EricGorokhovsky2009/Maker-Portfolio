@@ -949,6 +949,11 @@ void start() {
     run.phase=Phase::Chart;
 }
 
+// Start at the saved or first unlocked location when opened from the web.
+void playNow() {
+    selectStation(run.choice);
+}
+
 bool backRequested(const Input& input) {
     return run.phase==Phase::Chart&&(press(input,B)||tap(input,6,192,36,44));
 }

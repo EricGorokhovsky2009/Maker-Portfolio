@@ -1,5 +1,13 @@
 #include "game_registry.h"
 #include "tutorial.h"
+#include "studio.h"
+
+namespace game1 { void playNow(); }
+namespace game2 { void playNow(); }
+namespace game3 { void playNow(); }
+namespace game4 { void playNow(); }
+namespace game5 { void playNow(); }
+
 
 namespace deck {
 namespace {
@@ -32,7 +40,6 @@ struct Shell {
     bool shelfSwiped=false;
     bool dirty=true, pauseLatched=false, touchMode=true;
     bool controller=false, reducedMotion=false, keyboard=false;
-    unsigned tutorialsSeen=0;
     uint32_t pauseStarted=0, readAt=0, startAt=0, calibrationNotice=0;
     bool holdingPause=false;
     float gameClock[GameCount]={}, focus[GameCount]={};
@@ -275,11 +282,6 @@ void updateRecords(const Input& i) {
 constexpr int PauseTop=96, PausePitch=26, PauseItems=4;
 
 void finishTutorial() {
-    const unsigned flag=1u<<os.running;
-    if(!(os.tutorialsSeen&flag)) {
-        os.tutorialsSeen|=flag;
-        deckWrite("lessonsSeen",os.tutorialsSeen);
-    }
     screen(os.afterTutorial);
 }
 
@@ -357,6 +359,20 @@ void shelfTitle(int center,int y,const char* title,uint16_t tone) {
     tileTitle(center,y,width,first,tone);
     tileTitle(center,y+10,width,split+1,tone);
 }
+// Keep the original covers available offline. In the browser, reserve the
+// same pixels for full-resolution gameplay from the matching web build.
+void preview(int id,int x,int y,int w,int h,float time,bool banner=false) {
+#ifdef __EMSCRIPTEN__
+    if(EM_ASM_INT({
+        return Module["preview"] && Module["preview"]($0,$1,$2,$3,$4,$5) ? 1 : 0;
+    },id,x,y,w,h,int(banner))) {
+        roundPanel(x,y,w,h,banner?10:5,rgb(0x080408));
+        return;
+    }
+#endif
+    if(banner) featuredCover(id,x,y,w,h,time);
+    else cover(id,x,y,w,h,time);
+}
 void home(float time) {
     for(int n=0;n<4;++n) {
         const int h=5+n*2;
@@ -366,7 +382,7 @@ void home(float time) {
     homeIcons();
     const auto& game=Games[os.choice].info;
     const auto tint=game.accent;
-    featuredCover(os.choice,10,35,380,113,time);
+    preview(os.choice,10,35,380,113,time,true);
     const bool large=textWidth(game.name,true)<=212;
     const int titleY=large?66:74;
     text(25,titleY+1,game.name,Black,large);
@@ -387,7 +403,7 @@ void home(float time) {
             const bool focused=id==os.choice && os.homeAction<0;
             roundPanel(x,y,CoverWidth,h,8,focused?tint:colors().shade);
             roundPanel(x+2,y+2,CoverWidth-4,h-4,6,Night);
-            cover(id,x+4,y+4,CoverWidth-8,h-28,time);
+            preview(id,x+4,y+4,CoverWidth-8,h-28,time);
             shelfTitle(x+CoverWidth/2,y+h-23,Games[id].info.name,focused?Chalk:Dim);
         }
     }
@@ -401,7 +417,7 @@ void collection(float time) {
         const bool chosen=id==os.choice;
         roundPanel(tile.x,tile.y,TileWidth,TileHeight,8,chosen?game.accent:colors().shade);
         roundPanel(tile.x+2,tile.y+2,TileWidth-4,TileHeight-4,7,Night);
-        cover(id,tile.x+4,tile.y+4,TileWidth-8,54,time);
+        preview(id,tile.x+4,tile.y+4,TileWidth-8,54,time);
         tileTitle(tile.x+TileWidth/2,tile.y+64,TileWidth-10,game.name,chosen?Chalk:Dim);
     }
 }
@@ -504,7 +520,6 @@ void start(uint32_t now) {
     os.startAt=now;
     os.readAt=now;
     os.theme=int(min(2u,deckRead("theme")));
-    os.tutorialsSeen=deckRead("lessonsSeen");
     os.choice=int(min(unsigned(GameCount-1),deckRead("gameSelect")));
     os.focus[os.choice]=1;
 }
@@ -584,8 +599,16 @@ int selectedTitle() { return os.choice; }
 void openTitle(int id) {
     if(id<0||id>=GameCount) return;
     choose(id);
+    const bool fresh=!os.started[id];
     enterGame(id,false);
-    if(!(os.tutorialsSeen&(1u<<id))) openTutorial();
+    // The web library goes straight into the level. Returning to an open
+    // title keeps its state, and Restart still goes to the level picker.
+    if(fresh) {
+        static constexpr void (*begin[GameCount])()={
+            game1::playNow,game2::playNow,game3::playNow,game4::playNow,game5::playNow
+        };
+        begin[id]();
+    }
 }
 void openTutorial() {
     if(os.screen==Screen::Tutorial) return;

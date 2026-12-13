@@ -26,7 +26,13 @@
 .airfoil label { display: flex; justify-content: space-between; gap: 10px }
 .airfoil input { width: 100%; min-height: 40px; margin: 8px 0 0; accent-color: var(--orange); cursor: grab }
 .airfoil text { paint-order:stroke; stroke:var(--black); stroke-width:7px }
-.wing { transform-origin: 402px 181px }
+.wing { transform-origin:402px 181px }
+.profile { position:relative; margin-bottom:1.2em; touch-action:pan-y; cursor:grab; background:radial-gradient(ellipse,#1e365d,transparent 72%); user-select:none }
+.profile svg { position:relative }
+.profile .wing { touch-action:none }
+.profile:active { cursor:grabbing }
+.airfoil input { accent-color:var(--orange) }
+.airfoil output { color:var(--orange); font-weight:680 }
 output { font-variant-numeric: tabular-nums }
 .part-list { padding-left: 0; list-style-position: inside }
 .part-list li { border-bottom: 1px solid var(--hair); padding-block: .6em; font-size: clamp(22px,2vw,38px) }
@@ -76,21 +82,33 @@ body:has(dialog[open]) { overflow: hidden }
   .note-copy:only-child p { font-size: 19px }
 }
 
-.prose [data-show], .prose .locator {
+.prose [data-show] {
   color: inherit; font: inherit; letter-spacing: inherit; text-decoration: underline;
   text-decoration-thickness: 1px; text-underline-offset: .19em; text-decoration-color: #ff713fb5;
 }
-.prose :is([data-show],.locator):is(:hover,[aria-pressed=true],.current) { color: #ff8051 }
-.parts-drawing { display: block; color: #e2dacd; width: 100%; height: auto; overflow: visible }
-.parts-drawing text { fill: currentColor; stroke: none; font: 550 20px var(--body) }
-.parts-drawing [data-part] { transition: color .2s, transform .42s cubic-bezier(.2,.77,.2,1) }
-.parts-drawing .chosen { color: #ff7847; transform: translateX(5px) }
-.parts-drawing .turntable { transform-origin: 198px 277px }
-.parts-drawing .pour { transform-origin: 296px 72px }
+.prose [data-show]:is(:hover,[aria-pressed=true],.current) { color: #ff8051 }
 
-@media (prefers-reduced-motion:no-preference) {
-  .chosen .turntable { animation: magnet 2.4s linear infinite }
-  .chosen .pour { animation: pouring 1.8s ease-in-out infinite alternate }
-  @keyframes magnet { from { transform: scaleY(.36) rotate(0deg) } to { transform: scaleY(.36) rotate(360deg) } }
-  @keyframes pouring { to { transform:rotate(-24deg) } }
+.sheet img { width:auto; max-height:min(68svh,820px) }
+.components .photo { background:#445264 }
+.receipt {
+  background:#f2eddf; color:#26231e; padding:clamp(24px,3.5vw,64px) 7%;
+  max-width:640px; width:100%; justify-self:center; rotate:1deg;
+  --edge:linear-gradient(135deg,transparent 25%,#000 0) left top / 12px 12px repeat-x;
+  mask:var(--edge),linear-gradient(315deg,transparent 25%,#000 0) left bottom / 12px 12px repeat-x,
+    linear-gradient(#000 0 0) 0 50% / 100% calc(100% - 22px) no-repeat;
+}
+.receipt table { width:100%; border-spacing:0; font-size:clamp(15px,1.16vw,20px); line-height:1.2; letter-spacing:-.024em; font-variant-numeric:tabular-nums }
+.receipt caption { font:400 clamp(38px,4.5vw,76px)/1 var(--display); text-transform:uppercase; letter-spacing:-.01em; padding-bottom:.35em }
+.receipt th,.receipt td { padding:.22em 0; text-align:left; font-weight:500 }
+.receipt thead th { color:#625d50; font-size:.9em; padding-block:.55em; border-top:2px solid }
+.receipt td:last-child,.receipt th:last-child { text-align:right; font-variant-numeric:tabular-nums }
+.receipt tbody tr:not(.subtotal) td:nth-child(2) { color:#575247; font-size:.88em }
+.receipt tbody .subtotal>* { font-weight:760; border-top:1px dashed #766d5d; padding:.64em 0 .38em }
+.receipt tbody tr:last-child>* { padding-bottom:.72em }
+.receipt tfoot>* >* { border-top:2px solid; font-weight:750; font-size:clamp(24px,2.5vw,38px); letter-spacing:-.04em; padding-top:.54em }
+.receipt tfoot span { position:relative }
+.receipt svg { position:absolute; inset:-21% auto auto -16%; width:132%; height:150%; color:#e54818; stroke-width:3 }
+@media (max-width:500px) {
+  .receipt { padding-inline:5.5% }
+  .receipt table { font-size:clamp(13px,3.8vw,17px) }
 }

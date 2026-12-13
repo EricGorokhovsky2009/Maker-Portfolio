@@ -10,49 +10,44 @@
   <link rel="icon" href="assets/mark.svg?v=2ef0187179">
   <link rel="preload" href="assets/fonts/anton.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="projects/gradient-deck/BricolageGrotesque.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="css/style.css?v=5e4b8f0d0b">
+  <link rel="stylesheet" href="css/style.css?v=1c9804ddd4">
   <script src="js/routes.js?v=964cfb0b10"></script>
   <script>
     if (!location.hash && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
       document.documentElement.classList.add('opening');
     }
   </script>
-  <script defer src="js/app.js?v=1000f87aef"></script>
+  <script defer src="js/app.js?v=ea3c8cdf10"></script>
+  <script defer src="js/wind.js?v=6a1ca11dd1"></script>
 </head>
 <body id="home">
   <a class="skip" href="#projects">Skip to projects</a>
+  <header class="top wrap site-nav">
+    <button class="replay" aria-label="Replay the opening" title="Replay the opening" hidden>
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 19A11 11 0 1 0 7 10"/><path d="M6 3v8h8"/></svg>
+      <span>Replay</span>
+    </button>
+    <a class="up" href="#home" aria-label="Back to top" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V3M4 11 12 3 20 11"/></svg></a>
+    <nav aria-label="Main">
+      <a href="#projects">Projects</a>
+      <a href="#notebook">Notebook</a>
+      <a href="#about">About</a>
+    </nav>
+  </header>
   <main>
     <section class="sequence" aria-label="Eric Makes">
       <div class="stage">
-        <header class="top wrap">
-          <button class="replay" aria-label="Replay the opening" title="Replay the opening" hidden>
-            <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 19A11 11 0 1 0 7 10"/><path d="M6 3v8h8"/></svg>
-          </button>
-          <nav aria-label="Main">
-            <a href="#projects">Projects</a>
-            <a href="#notebook">Notebook</a>
-            <a href="#about">About</a>
-          </nav>
-        </header>
         <div class="lead">
           <h1 class="mast" aria-label="Eric Makes"><span>ERIC</span> <span>MAKES</span></h1>
           <div class="samples" role="group" aria-label="Projects">
             <a class="sample snapshot tunnel" href="projects/wind-tunnel/" aria-label="Wind Tunnel">
-              <img src="assets/img/intro/wind.webp?v=5ed3c5aa7d" alt="">
-              <svg class="ink" viewBox="0 0 360 224" aria-hidden="true">
-                <path d="M345 94C232 93 209 52 148 66S63 105 15 104M342 108C230 108 204 67 153 80S72 118 16 118"/>
-                <path d="M345 143C260 145 214 126 144 131S61 151 16 151M341 157C245 162 200 139 140 145S72 166 17 166"/>
-              </svg>
+              <img src="assets/img/intro/wind.webp?v=5ed3c5aa7d" alt="" decoding="async">
             </a>
-            <a class="sample sketch lab" href="projects/chemistry-station/" aria-label="Chemistry Test Station">
-              <svg class="ink" viewBox="0 0 260 270" aria-hidden="true">
-                <path fill="#201c18" d="M17 172L65 144 194 137 244 158 244 208 143 249Q130 253 122 249L16 216Z"/>
-                <path d="M17 172L125 209Q132 211 143 207L244 158M132 210L132 250M17 180L129 219 244 170M54 155Q6 174 105 190C210 202 253 151 185 144"/>
-                <path fill="#181819" d="M58 45L67 155C71 191 199 184 201 151L209 44Q128 79 58 45Z"/>
-                <path fill="#ed5224" d="M73 112Q129 136 194 108L192 151C178 173 90 176 76 154Z"/>
-                <path d="M60 48C12 19 251 9 209 44 198 58 77 64 60 48M74 44C89 28 173 28 197 39M74 75L80 139M83 84L86 113M190 69L175 72M188 79L180 81M187 90L173 92M186 101L179 102"/>
-                <path d="M73 111C93 90 206 90 193 111 176 137 65 124 98 110 114 103 181 100 166 111 147 122 116 114 129 111"/>
-                <path fill="#ff632d" d="M143 221L199 198 199 215 143 237ZM209 201L213 199M220 196L225 194M231 191L235 189"/>
+            <a class="sample lab" href="projects/chemistry-station/" aria-label="Chemistry Test Station">
+              <img src="assets/img/intro/lab.webp?v=9a112b7d1b" width="588" height="740" alt="Our pencil sketch for the chemistry test station" decoding="async">
+              <svg class="ink" viewBox="0 0 684 860" aria-hidden="true">
+                <path d="M220 72C139 52 57 106 43 201S197 322 228 225 198 51 136 79"/>
+                <path d="M443 101Q331 81 209 131M236 102L205 132 249 131"/>
               </svg>
             </a>
             <a class="sample snapshot rink" href="projects/penny-hockey/" aria-label="Penny Hockey">
@@ -62,15 +57,8 @@
             <a class="sample snapshot plan" href="projects/lego-football/" aria-label="LEGO Football Field">
               <img src="assets/img/intro/field.webp?v=a6c3c314b1" alt="">
             </a>
-            <a class="sample sketch handheld" href="projects/gradient-deck/" aria-label="Gradient Deck">
-              <svg class="ink" viewBox="0 0 354 180" aria-hidden="true">
-                <path fill="#171718" d="M27 22Q11 23 10 42L11 136Q11 157 34 156L323 157Q343 158 343 138L344 42Q344 24 326 23Z"/>
-                <path d="M71 24L70 154M281 24L282 155M84 36L268 35 269 141 84 143Z"/>
-                <path fill="#32211b" d="M94 45L259 44 259 132 94 133Z"/>
-                <path stroke="#ff693d" d="M103 91L134 60 165 81 195 55 248 103M103 103L155 72 179 96 200 81 232 103M104 115L246 115"/>
-                <path d="M19 69A21 21 0 1 0 61 69 21 21 0 1 0 19 69M26 69A14 14 0 1 0 54 69 14 14 0 1 0 26 69M294 111A20 20 0 1 0 334 111 20 20 0 1 0 294 111M301 111A13 13 0 1 0 327 111 13 13 0 1 0 301 111"/>
-                <path fill="#ff693d" d="M306 43a7 7 0 1 0 14 0 7 7 0 1 0-14 0M306 75a7 7 0 1 0 14 0 7 7 0 1 0-14 0M290 59a7 7 0 1 0 14 0 7 7 0 1 0-14 0M322 59a7 7 0 1 0 14 0 7 7 0 1 0-14 0"/>
-              </svg>
+            <a class="sample handheld" href="projects/gradient-deck/" aria-label="Gradient Deck">
+              <img src="assets/img/intro/deck.webp?v=3190e61793" width="780" height="499" alt="The two joysticks, four buttons and screen on my Gradient Deck" decoding="async">
             </a>
           </div>
           <div class="byline wrap">
@@ -80,7 +68,37 @@
         </div>
       </div>
     </section>
-    <section class="reel" id="projects" aria-label="Projects">
+    <section class="directory wrap" id="projects" aria-labelledby="works-title">
+      <h2 id="works-title">Projects</h2>
+      <div class="project-list">
+        <a href="projects/wind-tunnel/">
+          <img src="assets/img/intro/wind.webp?v=5ed3c5aa7d" alt="" loading="lazy" decoding="async">
+          <span>Wind Tunnel</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg>
+        </a>
+        <a href="projects/penny-hockey/">
+          <img src="assets/img/intro/hockey.webp?v=5f98a00774" alt="" loading="lazy" decoding="async">
+          <span>Penny Hockey</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg>
+        </a>
+        <a href="projects/gradient-deck/">
+          <img src="assets/img/intro/deck.webp?v=3190e61793" alt="" loading="lazy" decoding="async">
+          <span>Gradient Deck</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg>
+        </a>
+        <a href="projects/chemistry-station/">
+          <img src="assets/img/intro/lab.webp?v=9a112b7d1b" alt="" loading="lazy" decoding="async">
+          <span>Chemistry Test Station</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg>
+        </a>
+        <a href="projects/lego-football/">
+          <img src="assets/img/intro/field.webp?v=a6c3c314b1" alt="" loading="lazy" decoding="async">
+          <span>LEGO Football Field</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg>
+        </a>
+      </div>
+    </section>
+    <section class="reel" aria-label="Project walkthroughs">
       <section class="film wind-tunnel" aria-label="Wind Tunnel">
           <div class="frame wrap">
             <div class="film-copy">
@@ -89,13 +107,17 @@
               <a class="open" href="projects/wind-tunnel/">See the wind tunnel <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
             </div>
             <a class="visual" tabindex="-1" aria-hidden="true" href="projects/wind-tunnel/">
-              <img src="assets/img/wind-hero.png" alt="" loading="lazy" decoding="async"><svg class="art" viewBox="0 0 800 450" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g stroke="#cfebff" stroke-width="1.5" class="air">
-                  <path d="M817 205C492 205 440 126 309 157S116 239-12 262"/>
-                  <path d="M817 224C511 224 420 152 304 181S110 258-12 278"/>
-                  <path d="M817 244C519 244 412 179 300 202S94 280-12 292"/>
-                  <path d="M817 306Q492 307 434 334T-30 361"/>
-                  <path d="M817 323Q532 325 432 355T-30 382"/>
-                </g></svg>
+              <img src="assets/img/wind-hero.png" width="1220" height="557" alt="" loading="lazy" decoding="async">
+              <svg class="art" viewBox="0 0 1220 557" aria-hidden="true">
+                <g class="jets">
+                  <path d="M681 279C591 279 566 199 454 206S162 292 0 344"/>
+                  <path d="M683 328C602 328 600 241 490 243S220 301 0 377"/>
+                  <path d="M681 367C590 367 590 307 475 307S198 367 0 413"/>
+                  <path d="M681 412C583 412 574 459 470 459S165 447 0 453"/>
+                  <path d="M681 453C590 453 573 492 453 492S179 474 0 493"/>
+                </g>
+              </svg>
+              <canvas class="smoke" aria-hidden="true"></canvas>
             </a>
           </div>
         </section>
@@ -119,7 +141,7 @@
               <a class="open" href="projects/gradient-deck/">Play it and see how I made it <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
             </div>
             <a class="visual deck-link" href="projects/gradient-deck/" tabindex="-1" aria-hidden="true">
-              <img src="assets/img/gradient-deck/hero.webp?v=b0074627f7" width="2000" height="1280" alt="" loading="lazy" decoding="async">
+              <img src="assets/img/gradient-deck/hero.webp?v=6777ab4099" width="2000" height="1280" alt="" loading="lazy" decoding="async">
             </a>
           </div>
         </section>
@@ -131,37 +153,9 @@
               <a class="open" href="projects/chemistry-station/">See the design <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
             </div>
             <a class="visual" tabindex="-1" aria-hidden="true" href="projects/chemistry-station/">
-              <svg viewBox="0 0 800 450" class="art" aria-hidden="true" fill="none" stroke="#ffd9ba" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round">
-                <defs>
-                  <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><path d="M0 0V6" stroke-width="2"/></pattern>
-                </defs>
-                <g transform="translate(0 -10)">
-                  <path d="M186 322L350 413L622 349L678 304L413 271Z" fill="url(#hatch)" stroke="none" opacity=".5"/>
-                  <g class="base">
-                    <path d="M169 251L169 323Q169 329 179 334L323 400Q333 405 346 403L635 324Q643 322 643 313V244L411 223Z" fill="#161615"/>
-                    <path d="M169 251L169 323Q169 329 179 334L323 400Q333 405 346 403V331Z" fill="url(#hatch)"/>
-                    <path d="M176 244L456 185Q468 183 478 187L632 237Q656 245 633 251L350 331Q339 334 327 330L176 262Q160 252 176 244Z" fill="#201b19"/>
-                    <path d="M177 274L324 341Q336 346 351 341L642 262" stroke-width="2"/>
-                    <path d="M380 344L540 299V337L380 381Z" fill="#20231d"/>
-                    <path d="M391 348L530 309V330L391 369Z" fill="#ff8852" stroke-width="1.5"/>
-                    <path d="M410 351L439 343M445 341L475 333M410 356L464 341" stroke-width="2"/>
-                    <path d="M561 309L568 307M583 303L590 301M605 297L612 295" stroke="#ff905e" stroke-width="11"/>
-                  </g>
-                  <ellipse cx="400" cy="251" rx="146" ry="39" fill="#ff612e"/>
-                  <ellipse cx="400" cy="246" rx="146" ry="39" fill="#100f0e"/>
-                  <g class="vessel">
-                    <path d="M298 87L304 234C308 275 494 273 496 234L502 87" fill="#25201e"/>
-                    <path d="M317 161L320 232C330 259 472 259 480 232L483 161Z" fill="#a83312" stroke-width="1.8"/>
-                    <path d="M306 159Q313 190 400 190Q487 189 493 159L491 230C484 267 318 267 310 228Z" fill="#d34716" stroke="none"/>
-                    <ellipse cx="400" cy="159" rx="93" ry="23" fill="#ff7046" stroke-width="2"/>
-                    <path d="M318 130L319 213M328 145L329 200" stroke="white" stroke-width="6"/>
-                    <path d="M485 111L483 234M448 122L473 117M456 135L474 131M454 149L472 145M450 164L471 160M455 178L471 175M455 194L471 190M448 210L470 205" stroke-width="2"/>
-                    <ellipse cx="400" cy="87" rx="104" ry="27" fill="#23201c"/>
-                    <ellipse cx="400" cy="87" rx="96" ry="21" fill="#3c3632" stroke-width="2"/>
-                    <g class="stir"><rect x="361" y="225" width="78" height="14" rx="7" fill="#fffcde" transform="rotate(-12 400 232)" stroke-width="2.2"/></g>
-                    <path class="swirl" d="M338 158C339 144 439 139 459 154C475 170 360 182 354 159C354 149 436 152 426 161Q384 173 379 158" stroke="white" stroke-width="4"/>
-                  </g>
-                  </g></svg>
+              <div class="print"><img loading="lazy" src="assets/img/chemistry/concept.webp?v=cd995df824" alt="" decoding="async"></div>
+              <div class="print"><img loading="lazy" src="assets/img/chemistry/part-4.webp?v=e732a6ed14" alt="" decoding="async"></div>
+              <div class="print"><img loading="lazy" src="assets/img/chemistry/part-3.webp?v=9852a18ca5" alt="" decoding="async"></div>
             </a>
           </div>
         </section>

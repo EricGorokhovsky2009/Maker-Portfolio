@@ -22,6 +22,9 @@ function update(file, pattern, base=dirname(file)) {
 // the worker, while new Worker() and fetch() here are relative to index.html.
 update(resolve(root,'js/deck.js'),/(import ')(\.\.\/projects\/gradient-deck\/geometry\.js)(?:\?v=\w+)?/g);
 update(resolve(root,'js/app.js'),/(')(js\/deck\.js|assets\/models\/deck\.json|assets\/img\/gradient-deck\/library\.webp)(?:\?v=\w+)?/g,root);
+const games=resolve(root,'projects/gradient-deck');
+update(resolve(games,'player.js'),/(\?\s*')(runtime\.wasm)(?:\?v=\w+)?(?=')/g);
+update(resolve(games,'player.js'),/(')(\/assets\/img\/gradient-deck\/plays\/[\w-]+\.webp)(?:\?v=\w+)?(?=')/g);
 function pages(dir) {
   for (const entry of readdirSync(dir,{withFileTypes:true})) {
     const file=resolve(dir,entry.name);
@@ -32,5 +35,13 @@ function pages(dir) {
 function page(file) {
   update(file,/(<(?:script|link|img) [^>]*?(?:src|href)=")(?!https?:)([^"?#]+\.(?:js|css|svg|webp))(?:\?v=\w+)?(?=")/g);
 }
+// Hash the finished player, including its script and WebAssembly versions.
+page(resolve(games,'play.html'));
+const player=version('/projects/gradient-deck/play.html',root).split('?v=')[1];
+const article=resolve(games,'index.html');
+const html=readFileSync(article,'utf8');
+const linked=html.replace(/(href="\/projects\/gradient-deck\/play\.html)(\?game=\d+)?(?:[?&]v=\w+)?"/g,
+  (_,url,game)=>url+(game?game+'&':'?')+'v='+player+'"');
+if (html!==linked) writeFileSync(article,linked);
 page(resolve(root,'index.html'));
 for (const dir of ['notebook','projects']) pages(resolve(root,dir));

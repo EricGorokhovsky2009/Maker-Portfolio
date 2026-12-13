@@ -9,10 +9,11 @@
   <link rel="canonical" href="https://ericmakes.dev/projects/wind-tunnel/">
   <link rel="icon" href="/assets/mark.svg?v=2ef0187179">
   <link rel="preload" href="/assets/fonts/anton.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/css/style.css?v=5e4b8f0d0b">
-  <link rel="stylesheet" href="/css/story.css?v=0382746fe8">
-  <script src="/js/app.js?v=1000f87aef" defer></script>
-  <script src="/js/story.js?v=e55aa63776" defer></script>
+  <link rel="stylesheet" href="/css/style.css?v=1c9804ddd4">
+  <link rel="stylesheet" href="/css/story.css?v=80dc67abeb">
+  <script src="/js/app.js?v=ea3c8cdf10" defer></script>
+  <script src="/js/story.js?v=361e292990" defer></script>
+  <script defer src="/js/wind.js?v=6a1ca11dd1"></script>
 </head>
 <body class="story" id="top">
   <header class="top wrap">
@@ -27,13 +28,17 @@
           <p>I glued hundreds of straws together to get the air to go straight. It still blew the smoke away too fast.</p>
         </div>
         <div class="visual" aria-hidden="true">
-          <img src="/assets/img/wind-hero.png" alt="" loading="eager" decoding="async"><svg class="art" viewBox="0 0 800 450" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g stroke="#cfebff" stroke-width="1.5" class="air">
-              <path d="M817 205C492 205 440 126 309 157S116 239-12 262"/>
-              <path d="M817 224C511 224 420 152 304 181S110 258-12 278"/>
-              <path d="M817 244C519 244 412 179 300 202S94 280-12 292"/>
-              <path d="M817 306Q492 307 434 334T-30 361"/>
-              <path d="M817 323Q532 325 432 355T-30 382"/>
-            </g></svg>
+          <img src="/assets/img/wind-hero.png" width="1220" height="557" alt="" loading="eager" decoding="async">
+              <svg class="art" viewBox="0 0 1220 557" aria-hidden="true">
+                <g class="jets">
+                  <path d="M681 279C591 279 566 199 454 206S162 292 0 344"/>
+                  <path d="M683 328C602 328 600 241 490 243S220 301 0 377"/>
+                  <path d="M681 367C590 367 590 307 475 307S198 367 0 413"/>
+                  <path d="M681 412C583 412 574 459 470 459S165 447 0 453"/>
+                  <path d="M681 453C590 453 573 492 453 492S179 474 0 493"/>
+                </g>
+              </svg>
+              <canvas class="smoke" aria-hidden="true"></canvas>
         </div>
       </div>
     </section>
@@ -49,29 +54,38 @@
     <section class="chapter wrap">
       <div class="prose">
         <h2>Tilting the wing</h2>
-        <p>I used a servo to change the angle of attack. That’s the angle between the wing’s chord line and the air coming toward it. You can move the slider to see what I mean.</p>
+        <p>I used a servo to change the angle of attack. That’s the angle between the wing’s chord line and the air coming toward it. Drag the nose of the wing or move the slider to see how the angle changes. I drew the airflow here to show what I wanted to see in the tunnel.</p>
         <p>I also wanted to know how much force was on the wing. I mounted two load cells at a right angle to each other. One measured lift and the other measured drag. The Arduino plotted both readings as the angle changed.</p>
       </div>
       <div class="airfoil">
-      <svg class="art" viewBox="0 0 680 360" role="img" aria-label="A side view of the wing rotating relative to the airflow">
-        <g stroke="#a0bde0" class="air" opacity=".65"><path d="M660 53H20M660 89H20M660 301H20M660 335H20"/></g>
-        <path d="M90 181H586" stroke="#b0c5df" stroke-dasharray="5 6"/>
-        <g stroke-width="3" stroke="#bcddff">
-          <path d="M402 150V24M393 33L402 24L411 33"/>
-          <path d="M413 273H297M306 264L297 273L306 282"/>
-        </g>
-        <g stroke="none" fill="#dbeeff" font-size="23" font-weight="600">
-          <text x="420" y="32">Lift</text><text x="426" y="281">Drag</text>
-        </g>
-        <g class="wing" fill="#e6e4da" stroke="#171614" stroke-width="2">
-          <path d="M114 181Q387 55 529 137C605 184 523 231 417 221Q326 216 114 181Z"/>
-          <path d="M114 181H556" stroke-dasharray="10 6"/>
-          <path d="M556 181H600" stroke="#ff794d" stroke-dasharray="4 5"/>
-          <circle cx="402" cy="181" r="10" fill="#ff5824"/>
-        </g>
-        <path class="angle-arc" stroke="#ff6b38" stroke-width="4"/>
-      </svg>
-      <label for="angle">Angle of attack <output for="angle" id="reading">0°</output></label>
+        <div class="profile">
+          <canvas class="smoke" aria-hidden="true"></canvas>
+          <svg class="art" viewBox="0 0 680 360" role="img" aria-label="The air moves from right to left around the wing. Tilt the wing by dragging its nose or using the slider.">
+            <defs>
+              <linearGradient id="foil" x2="0" y2="1">
+                <stop stop-color="#9ac3f2"/><stop offset=".22" stop-color="#517eda"/>
+                <stop offset=".84" stop-color="#1e3c76"/><stop offset="1" stop-color="#152341"/>
+              </linearGradient>
+            </defs>
+            <path d="M79 181H650" stroke="#f2e7d7" stroke-dasharray="5 6" opacity=".6"/>
+            <g class="wing" fill="url(#foil)" stroke="#c6dcff" stroke-width="2">
+              <path class="surface" d="M114 181Q387 55 529 137C605 184 523 231 417 221Q326 216 114 181Z"/>
+              <path d="M114 181H556" stroke="#ddeaff" stroke-dasharray="10 6"/>
+              <path d="M556 181H622" stroke="#ff794d" stroke-dasharray="4 5"/>
+              <circle cx="402" cy="181" r="12" fill="#182238"/>
+              <circle cx="402" cy="181" r="5" fill="#ff5824" stroke="none"/>
+            </g>
+            <path class="angle-arc" stroke="#ff6b38" stroke-width="4"/>
+            <g stroke-width="3" stroke="#eef5ff">
+              <path d="M402 157V23M393 32L402 23L411 32"/>
+              <path d="M399 181H270M282 172L270 181L282 190"/>
+            </g>
+            <g stroke="none" fill="#f2f6fc" font-size="22" font-weight="600">
+              <text x="420" y="39">Lift</text><text x="290" y="168">Drag</text>
+            </g>
+          </svg>
+        </div>
+        <label for="angle">Angle of attack <output for="angle" id="reading">0°</output></label>
       <input id="angle" type="range" min="-12" max="24" value="0" step="1">
     </div>
     </section>

@@ -9,9 +9,9 @@ Serve this directory at the root of a static HTTP server. There’s no build ste
 ## The animations
 
 * `js/app.js` measures the actual letters, pictures and SVG paths on the page. The cursors use those positions to type, resize, trace drawings and place the photos.
-* The five drawings and photos in the opening link straight to the projects. The page waits until the reader approaches Gradient Deck before loading its 3D model.
+* Each item in the opening links to its project. The project index fits on one screen and leads into the animated walkthroughs. The cursors replay when a section comes back into view. The page waits until the reader approaches Gradient Deck before loading its 3D model.
 * `js/deck.js` runs in a worker. It renders Gradient Deck and projects each part’s position back to the page for the cursors. If the CAD changes, copy the updated model data from the assembly guide to `assets/models/deck.json` and run `node scripts/prepare-deck.mjs` to bake its outlines.
-* `js/story.js` runs the photo galleries and the adjustable wing.
+* `js/story.js` runs the photo galleries. `js/wind.js` draws the airflow on the tunnel photo and the adjustable wing diagram. The streamlines illustrate the intended flow.
 
 After changing scripts, styles or artwork, run `node scripts/version-assets.mjs` and include the updated references in the same commit. This keeps cached files from different releases from getting mixed together.
 
@@ -21,7 +21,7 @@ The site uses locally hosted Anton and Bricolage Grotesque. The font licenses ar
 
 ## Gradient Deck
 
-The web editions of the five games live in `projects/gradient-deck/code/`. The player loads the checked-in `runtime.js` and `runtime.wasm`. Canvas draws the moving backgrounds in `scenery.js` behind the C++ artwork. Game actions send short sound cues to `audio.js`. The game picker uses silent recordings from this build. The two Skyloom replays in the write-up show the earlier handheld version.
+The web editions of the five games live in `projects/gradient-deck/code/`. The player loads the checked-in `runtime.js` and `runtime.wasm`. Canvas draws the moving backgrounds in `scenery.js` behind the C++ artwork. Game actions send short sound cues to `audio.js`. The game picker uses silent recordings from this build. Selecting a title starts the game immediately. Open Controls and select How to play for the tutorial. The two Skyloom replays in the write-up show the earlier handheld version.
 
 To rebuild the player, put Emscripten on your PATH (tested with 7.0.5) and point the build at a checkout of Gradient Deck’s shared firmware. It reads the rasterizer, assets, tutorials, registry and preview backend from that folder. It writes only the two runtime files here.
 

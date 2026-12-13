@@ -18,7 +18,11 @@ document.querySelectorAll('[data-play]').forEach(link => {
     stopPreviews();
     player.showModal();
     if (display.hasAttribute('src')) runPlayer();
-    else display.src = '/projects/gradient-deck/play.html?embed';
+    else {
+      const url=new URL(link.href);
+      url.searchParams.set('embed','1');
+      display.src=url.href;
+    }
   });
 });
 document.getElementById('close-player').onclick = () => player.close();

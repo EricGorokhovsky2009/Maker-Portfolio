@@ -1084,6 +1084,11 @@ void start() {
     game.save[1]=deckRead("g1Storm")&bits;
     game.mission=int(min(unsigned(highestUnlocked()),deckRead("g1Mission")));
 }
+
+// Start at the saved or first unlocked location when opened from the web.
+void playNow() {
+    startMission();
+}
 void update(const Input& i,float dt,uint32_t now) {
     tickEffects(limit(dt,0.f,.12f));
     if(acting()) return;

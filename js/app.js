@@ -164,7 +164,7 @@
       };
       const [bytes,screen]=await Promise.all([
         fetch('assets/models/deck.json?v=c47037eba8').then(r=>r.arrayBuffer()),
-        fetch('assets/img/gradient-deck/library.webp?v=8fe4ba2929').then(r=>r.blob())
+        fetch('assets/img/gradient-deck/library.webp?v=a800af2423').then(r=>r.blob())
       ]);
       if (!dead) worker.postMessage({canvas:surface,bytes,screen},[surface,bytes]);
     }
@@ -193,8 +193,8 @@
     const replay = one('.replay');
     replay.hidden=false;
     replay.disabled=true;
-    const team=crew(stage,10);
-    const highlight=element(one('.crew',stage),'highlight');
+    const team=crew(stage.parentElement,10);
+    const highlight=element(one('.crew',stage.parentElement),'highlight');
     let edit, downStroke, replayStrokes, art;
     const introLength = 4090;
     let w,h,rects,writeCaption,previous=null,frame=0;
@@ -202,7 +202,7 @@
     let visible=true,p=0,goal=0,lastIntro=-1;
     function measure() {
       w=stage.clientWidth; h=stage.clientHeight;
-      const elements=[title,...words,...links,...samples];
+      const elements=[title,...words,...samples];
       const transforms=elements.map(el=>el.style.transform);
       elements.forEach(el=>el.style.transform='');
       const bounds = stage.getBoundingClientRect();
@@ -210,7 +210,7 @@
         const b = el.getBoundingClientRect();
         const stops = [];
         const r = document.createRange();
-        for (let j=1; j<=el.textContent.length; j++) {
+        for (let j=1; el.parentElement===title && j<=el.textContent.length; j++) {
           r.setStart(el.firstChild, 0);
           r.setEnd(el.firstChild, j);
           stops.push(Math.min(1, r.getBoundingClientRect().width / b.width));
@@ -276,29 +276,22 @@
         impact[i]=impact[i+8]=range(t,grab,grab+210);
       });
 
-      // Each link is set separately so the rightmost pointer is still editing
-      // while the first has already moved on to the photos.
+      // Keep navigation readable while the handles snap into place.
       [2,6,7].forEach((i,j)=>{
-        const box=rects[j+2], link=links[j], a=starts[i];
-        const f=settle(range(t,a+400,a+900));
-        const dx=(1-f)*box.w*(j-1)*.16, dy=(1-f)*(j%2 ? -22:21);
-        const write=range(t,a+100,a+420);
-        const edge=box.stops[Math.ceil(write*box.stops.length)-1]||0;
-        link.style.clipPath=write===1 ? '' : 'inset(0 '+((1-edge)*100)+'% 0 0)';
-        link.style.transform=f===1 ? '' : 'translate('+dx+'px,'+dy+'px)';
-        const b={x:box.x+dx-4,y:box.y+dy+7,w:box.w+8,h:box.h-14};
-        const tip={x:b.x+4+edge*box.w,y:b.y+b.h*.67};
-        team[i].type(tip,b.h*.76,write<1 ? curve(t,a+70,a+150):0);
-        team[i].select(b,windowed(t,a+420,a+805,90));
-        points[i]=fly(tip,{x:b.x+b.w,y:b.y+b.h},curve(t,a+330,a+442));
-        pressure[i]=pulse(t,a+452,90);
-        impact[i]=range(t,a+450,a+642);
+        const box=rects[j+2], a=starts[i]+240;
+        const finish=a+390;
+        const edge=curve(t,a,finish);
+        const b={...box,w:box.w*edge};
+        team[i].select(b,windowed(t,a,finish+142,100));
+        points[i]={x:b.x+b.w,y:b.y+b.h};
+        pressure[i]=pulse(t,a,90);
+        impact[i]=range(t,finish,finish+190);
       });
       // Draw the replay arrow in two strokes before joining the assembly.
       const arc=replayStrokes[0](curve(t,140,795));
       const head=replayStrokes[1](curve(t,842,1090));
       points[3]=fly(arc,head,curve(t,795,842));
-      replay.style.opacity=curve(t,130,173)*(1-curve(p,.02,.12));
+
       pressure[3]=Math.max(pulse(t,154,72),pulse(t,1090,83));
       impact[3]=range(t,1090,1300);
 
@@ -332,10 +325,10 @@
     // moves the print and its grip points, including on portrait layouts.
     const actions=[
       {pair:[0,8],start:1630,end:2550,dx:-.32,dy:.11,turn:-.42},
-      {pair:[3,6],start:1430,end:3070},
+      {pair:[3,6],start:1480,end:2360,dx:.04,dy:.32,turn:.29},
       {pair:[5,9],start:1990,end:3080,dx:-.04,dy:.43,turn:.49},
       {pair:[2,7],start:1360,end:2280,dx:.38,dy:-.06,turn:.38},
-      {pair:[1,4],start:2000,end:3690}
+      {pair:[1,4],start:2800,end:3690,dx:.27,dy:.18,turn:-.48}
     ];
     function placeWork(t,points) {
       function work(id,tip,start,end) {
@@ -352,23 +345,6 @@
       samples.forEach((el,i)=>{
         const {pair,start,end,dx,dy,turn}=actions[i];
         const {cx,cy,width,height,theta,strokes}=art[i];
-        if (!turn) {
-          // Draw each path from its actual start. Run two pens in parallel.
-          pair.forEach((id,k)=>{
-            const paths=strokes.filter((_,j)=>j%2===k);
-            const begin=i===4&&k ? 2790:start+123*k;
-            const progress=range(t,begin,end)*paths.length;
-            let tip;
-            paths.forEach(({line,pen},j)=>{
-              const fraction=curve(progress,j,j+1);
-              const pt=pen(fraction);
-              line.style.fillOpacity=fraction===1?'':fraction;
-              if (!tip||progress>=j) tip=pt;
-            });
-            work(id,tip,begin,end);
-          });
-          return;
-        }
         const left=1-settle(range(t,start,end));
         const x=w*dx*left,y=h*dy*left,r=turn*left,s=1-.48*left;
         const angle=theta+r;
@@ -393,17 +369,17 @@
       // and suspended tabs cannot silently eat the rest of the lettering.
       const dt=previous===null?0:Math.max(0,now-previous);
       previous=now;
-      p=mix(p,goal,1-Math.exp(-dt/70));
-      if (Math.abs(p-goal)<.0002) p=goal;
-      intro=Math.min(introLength,Math.max(intro+Math.min(dt,34),introLength*curve(p,.08,.52)));
+      p=goal;
+      intro=Math.min(introLength,Math.max(intro+Math.min(dt,34),introLength*curve(p,.28,.72)));
       if (intro!==lastIntro) {
         placeWork(intro,compose(intro));
         lastIntro=intro;
         document.documentElement.classList.remove('opening');
         stage.classList.toggle('building',intro<introLength);
       }
-      replay.disabled=intro<introLength||p>.02;
-      if (intro===introLength) replay.style.opacity=1-curve(p,.02,.12);
+      const locked=intro<introLength||p>.02;
+      if (replay.disabled!==locked) replay.disabled=locked;
+
       const fade=curve(p,0,.6);
       title.style.transform=fade?'translateY('+(-fade*40)+'%) scale('+(1+.18*fade)+')':'';
       title.style.opacity=1-fade;
@@ -413,22 +389,31 @@
           el.style.transform=k?'translate('+(k*(i-2)*21)+'%,'+(-k*(48+i*14))+'%) rotate('+(k*(i-2)*13)+'deg)':'';
         });
       }
-      if (intro<introLength||p!==goal) queue();
+      if (intro<introLength) queue();
     }
     replay.onclick=()=>{ intro=0; previous=null; queue() };
 
     addEventListener('scroll',scroll,{passive:true});
     document.addEventListener('visibilitychange',()=>{ previous=null; queue() });
+    let leftOpening=false;
     new IntersectionObserver(([entry]) => {
       visible=entry.isIntersecting;
-      // Only the visible version of a project can own its page transition.
+      if (!visible) {
+        previous=null;
+        leftOpening=entry.boundingClientRect.bottom<=0;
+      }
+      // Coming back from a different section replays the build once, without
+      // restarting it on small wheel movements or trapping the reader here.
+      if (leftOpening && entry.intersectionRatio>=.74) {
+        leftOpening=false;
+        intro=0; previous=null;
+      }
       document.body.classList.toggle('overview',entry.intersectionRatio>.5);
-      if (!visible) previous=null;
       queue();
-    },{threshold:[0,.5]}).observe(stage);
+    },{threshold:[0,.5,.75]}).observe(stage);
     new ResizeObserver(()=>{
       if (stage.clientWidth!==w || stage.clientHeight!==h) measure();
-    },{threshold:[0,.5]}).observe(stage);
+    }).observe(stage);
     measure();
     if (document.fonts.status!=='loaded') document.fonts.ready.then(measure);
   }
@@ -437,10 +422,10 @@
     const visual=one('.visual',section), heading=one('h1,h2',section);
     const prints=all('.print',visual), action=one('.open',section);
     const lines=all('.art path',visual).filter(el=>!el.closest('defs')&&!el.classList.contains('swirl'));
-    const wind=section.classList.contains('wind-tunnel');
     const consoleBuild=section.classList.contains('console');
-    const leads=wind ? lines.map((_,i)=>i) : [1,3,5,9,13];
-    const team=crew(section,5+(consoleBuild?10:prints.length||leads.length),n+1);
+    const smoke=one('.smoke',visual);
+    if(smoke) smoke.progress=Array(lines.length).fill(0);
+    const team=crew(section,5+(consoleBuild?10:prints.length||lines.length),n+1);
     const article=document.body.classList.contains('story');
     let name,body,width,height,box,link,strokes,photos;
     let model, mx=0, my=0;
@@ -539,38 +524,88 @@
         move(5+i,local(px,py),a,b,left+box.w/2,top+box.h);
       });
       strokes.forEach((stroke,i)=>{
-        const lead=leads.indexOf(i);
-        const a=wind?.13+i*.079:.11+i*.023;
-        const b=wind?.62+i*.072:.62+i*.021;
+        const a=.13+i*.062;
+        const b=.61+i*.072;
         const fraction=curve(t,a,b),tip=stroke(fraction);
-        lines[i].style.fillOpacity=fraction===1?'':fraction;
-        if (lead!==-1) move(5+lead,local(tip.x,tip.y),a,b,left+box.w*(lead%2),top+box.h*(1-lead%2));
+        if (smoke) smoke.progress[i]=fraction;
+        move(5+i,local(tip.x,tip.y),a,b,left+box.w,top+box.h*(i+1)/6);
       });
     }
     function advance(now) {
       frame=0;
       const top=section.getBoundingClientRect().top;
-      const progress=range(innerHeight-top,.22*Math.min(height,innerHeight),innerHeight);
+      const amount=Math.min(innerHeight,top+height)-Math.max(0,top);
+      const progress=range(amount,.32*Math.min(height,innerHeight),Math.min(height,innerHeight));
       if (started==null && (progress>0||article)) started=now;
       const elapsed=started==null ? 0:(now-started)/2180;
       const scrub=article?0:Math.min(progress,elapsed*1.42);
-      current=top<-.52*height ? 1:Math.min(1,Math.max(current,elapsed,scrub));
+      current=Math.min(1,Math.max(current,elapsed,scrub));
       draw(current);
       if (inView && current<1 && started!=null) frame=requestAnimationFrame(advance);
     }
     function schedule() { if (!frame&&inView) frame=requestAnimationFrame(advance) }
     new IntersectionObserver(([entry])=>{
-      inView=entry.isIntersecting;
-      if (!inView && entry.boundingClientRect.top>=innerHeight) {
-        current=-1; started=null;
+      // A sliver of the previous project can remain on screen even when
+      // its neighbour is centered. Rearm there so the return trip works too.
+      const visible=entry.isIntersecting && entry.intersectionRatio>=.06;
+      if (inView===visible) return;
+      inView=visible;
+      if (!inView) {
+        cancelAnimationFrame(frame);
+        frame=0; current=-1; started=null;
+        return;
       }
-      if (inView) { measure(); schedule() }
-    },{threshold:[0,.08,.17,.24,.4,.7]}).observe(section);
+      measure();
+      schedule();
+    },{threshold:[0,.06]}).observe(section);
     addEventListener('scroll',()=>{if(inView&&started==null)schedule()},{passive:true});
-    new ResizeObserver(()=>{ if (inView) { measure(); schedule() } }).observe(section);
+    new ResizeObserver(([entry])=>{
+      const size=entry.contentRect;
+      if (inView&&(size.width!==width||size.height!==height)) { measure(); schedule() }
+    }).observe(section);
     section.addEventListener('focusin',()=>{ if(!name)measure(); current=1; draw(1) });
-    document.fonts.ready.then(()=>{ if(inView){measure();schedule()} });
+    if (document.fonts.status!=='loaded')
+      document.fonts.ready.then(()=>{ if(inView){measure();schedule()} });
   }
+
+  // Use the actual link arrows and the circle on the receipt as pen paths.
+  // The text and links stay available throughout, in either scroll direction.
+  function traceDetails(section,selector) {
+    const paths=all(selector,section);
+    let team,animation=0,started=false;
+    function trace() {
+      team ||= crew(section,paths.length,1);
+      const bounds=section.getBoundingClientRect();
+      const tips=paths.map(path=>penPath(path,bounds));
+      const start=performance.now();
+      function draw(now) {
+        let more=false;
+        tips.forEach((pen,i)=>{
+          const t=now-start-i*92;
+          const finish=tips.length===1?1080:620;
+          const tip=pen(curve(t,190,finish));
+          const bow=1-curve(t,0,180),end=curve(t,finish,finish+240);
+          const pt={x:tip.x-74*bow+18*end,y:tip.y+22*bow-22*end};
+          team[i].point(pt,curve(t,0,140)*(1-end),pulse(t,190,64),range(t,finish,finish+210));
+          more ||= t<finish+240;
+        });
+        animation=more ? requestAnimationFrame(draw):0;
+      }
+      animation=requestAnimationFrame(draw);
+    }
+    new IntersectionObserver(([entry])=>{
+      if (!entry.isIntersecting) {
+        cancelAnimationFrame(animation);
+        paths.forEach(path=>{path.style.strokeDasharray='';path.style.strokeDashoffset=''});
+        team?.forEach(cursor=>cursor.point(null,0));
+        started=false;
+      } else if (!started && entry.intersectionRatio>=.43) {
+        started=true;
+        trace();
+      }
+    },{threshold:[0,.43]}).observe(one('tfoot',section)||section);
+  }
+
 
   function revealNotes() {
     const watch = new IntersectionObserver(list => {
@@ -583,15 +618,53 @@
         ],{duration:760,easing:'cubic-bezier(.16,.7,.16,1)'});
       });
     });
-    all('.entry,.shelf h2,.bio p,.chapter,.note-art,.note-copy').forEach(el=>watch.observe(el));
+    all('.shelf h2,.bio p,.chapter:not(.cost),.note-art,.note-copy').forEach(el=>watch.observe(el));
   }
 
   if (!motion.matches) {
-    all('.film').forEach(filmEdits);
+    // Create the lower cursor layers shortly before they are visible.
+    const watch=new IntersectionObserver(entries=>{
+      for (const entry of entries) if (entry.isIntersecting) {
+        watch.unobserve(entry.target);
+        filmEdits(entry.target,films.indexOf(entry.target));
+      }
+    },{rootMargin:'85% 0px'});
+    const films=all('.film');
+    films.forEach(section=>watch.observe(section));
     revealNotes();
+    const list=one('.project-list'), notes=one('#notebook .entries'), budget=one('.cost');
+    if(list) traceDetails(list,'a svg path');
+    if(notes) traceDetails(notes,'a svg path');
+    if(budget) traceDetails(budget,'.receipt svg path');
   }
 
 
   const stage = one('.stage');
-  if (stage && !motion.matches) opening(stage);
+  if (stage && !motion.matches) requestAnimationFrame(()=>opening(stage));
+  if (stage) {
+    const nav=one('.site-nav'), up=one('.up'), replay=one('.replay');
+    const links=all('nav a',nav), sections=links.map(a=>one(a.hash));
+    let previous,frame;
+    function update() {
+      frame=0;
+      const top=scrollY<innerHeight*.13;
+      const current=sections.findLastIndex(el=>el.getBoundingClientRect().top<innerHeight*.36);
+      const bottom=scrollY+innerHeight>=document.documentElement.scrollHeight-3;
+      const next=bottom?2:current;
+      if (next!==previous) {
+        previous=next;
+        links.forEach((el,i)=>{
+          if(i===next) el.setAttribute('aria-current','location');
+          else el.removeAttribute('aria-current');
+        });
+      }
+      if(up.hidden!==top) up.hidden=top;
+      // Keep its layout box available while measuring the arrow path.
+      replay.classList.toggle('away',!top);
+    }
+    function queue(){ if(!frame) frame=requestAnimationFrame(update) }
+    addEventListener('scroll',queue,{passive:true});
+    addEventListener('resize',queue);
+    update();
+  }
 })();

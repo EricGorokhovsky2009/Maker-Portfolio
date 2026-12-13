@@ -1128,6 +1128,12 @@ void start() {
     } else colony.selection=maxSite();
 }
 
+// Start at the saved or first unlocked location when opened from the web.
+void playNow() {
+    if(colony.haveSaved) resume();
+    else beginSite(colony.selection);
+}
+
 void update(const Input& input,float dt,uint32_t now) {
     colony.now=now;
     colony.dockPulse=max(0.f,colony.dockPulse-dt);
