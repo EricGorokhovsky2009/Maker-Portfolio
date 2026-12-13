@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Wind Tunnel · Eric Gorokhovsky</title>
+  <meta name="description" content="I glued hundreds of straws together to get the air to go straight. It still blew the smoke away too fast.">
+  <meta name="theme-color" content="#0e0e0d">
+  <link rel="canonical" href="https://ericmakes.dev/projects/wind-tunnel/">
+  <link rel="icon" href="/assets/mark.svg">
+  <link rel="preload" href="/assets/fonts/anton.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/story.css">
+  <script src="/js/app.js" defer></script>
+  <script src="/js/story.js" defer></script>
+</head>
+<body class="story" id="top">
+  <header class="top wrap">
+    <a class="back" href="/#projects"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18m-7-7 7 7-7 7"/></svg>All projects</a>
+    <nav aria-label="Main"><a href="/">Home</a><a href="/#notebook">Notebook</a></nav>
+  </header>
+  <main>
+    <section class="film wind-tunnel" aria-label="Wind Tunnel">
+      <div class="frame wrap">
+        <div class="film-copy">
+          <h1>Wind Tunnel</h1>
+          <p>I glued hundreds of straws together to get the air to go straight. It still blew the smoke away too fast.</p>
+        </div>
+        <div class="visual" aria-hidden="true">
+          <img src="/assets/img/wind-hero.png" alt="" loading="eager" decoding="async"><svg class="art" viewBox="0 0 800 450" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g stroke="#cfebff" stroke-width="1.5" class="air">
+              <path d="M817 205C492 205 440 126 309 157S116 239-12 262"/>
+              <path d="M817 224C511 224 420 152 304 181S110 258-12 278"/>
+              <path d="M817 244C519 244 412 179 300 202S94 280-12 292"/>
+              <path d="M817 306Q492 307 434 334T-30 361"/>
+              <path d="M817 323Q532 325 432 355T-30 382"/>
+            </g></svg>
+        </div>
+      </div>
+    </section>
+    <section class="chapter wrap">
+      <div class="prose">
+        <h2>Why all the straws?</h2>
+        <p>For Maker Faire in 2025 I wanted people to be able to change the angle of a wing and actually see what happened to the air going over it.</p>
+        <p>I made the tunnel out of foam board with acrylic windows so you could see inside. I 3D printed the adapter for the fan. Between the fan and the wing I put in a whole bunch of straws. Each one gives the air a straight path to follow before it gets to the wing.</p>
+        <a class="open" href="https://a360.co/3YvrCkQ">Open the Fusion model <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+      </div>
+      <a class="photo paper" href="/assets/img/wind-photo.png"><img src="/assets/img/wind-photo.png" alt="My Fusion 360 assembly of the tunnel, fan, test section and base." loading="lazy" decoding="async"></a>
+    </section>
+    <section class="chapter wrap">
+      <div class="prose">
+        <h2>Tilting the wing</h2>
+        <p>I used a servo to change the angle of attack. That’s the angle between the wing’s chord line and the air coming toward it. You can move the slider to see what I mean.</p>
+        <p>I also wanted to know how much force was on the wing. I mounted two load cells at a right angle to each other. One measured lift and the other measured drag. The Arduino plotted both readings as the angle changed.</p>
+      </div>
+      <div class="airfoil">
+      <svg class="art" viewBox="0 0 680 360" role="img" aria-label="A side view of the wing rotating relative to the airflow">
+        <g stroke="#a0bde0" class="air" opacity=".65"><path d="M660 53H20M660 89H20M660 281H20M660 317H20"/></g>
+        <g class="wing" fill="#e6e4da" stroke="#171614" stroke-width="2">
+          <path d="M114 181Q387 55 529 137C605 184 523 231 417 221Q326 216 114 181Z"/>
+          <path d="M114 181H555" stroke-dasharray="10 6"/>
+          <circle cx="402" cy="181" r="10" fill="#ff5824"/>
+        </g>
+      </svg>
+      <label for="angle">Angle of attack <output for="angle" id="reading">0°</output></label>
+      <input id="angle" type="range" min="-12" max="24" value="0" step="1">
+    </div>
+    </section>
+    <section class="chapter wrap">
+      <div class="prose">
+        <h2>The fan was too strong</h2>
+        <p>I thought the smoke would be the easy part. Even on the lowest setting, the fan moved the air so fast that the smoke spread out before you could get a good look at it.</p>
+        <p>If I made another one, I’d try a bigger smoke generator. I’d also use a sheet of honeycomb mesh. Attaching all those straws one at a time took forever.</p>
+      </div>
+      <a class="photo " href="/assets/img/wind-hero.png"><img src="/assets/img/wind-hero.png" alt="The airfoil inside the blue-lit test section." loading="lazy" decoding="async"></a>
+    </section>
+    <a class="next wrap" href="/projects/penny-hockey/"><span>Penny Hockey</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></a>
+  </main>
+  <footer class="wrap">
+    <a href="/#projects" class="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18m-7-7 7 7-7 7"/></svg>All projects</a>
+    <a href="#top">Back to top <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V4m-7 7 7-7 7 7"/></svg></a>
+  </footer>
+</body>
+</html>

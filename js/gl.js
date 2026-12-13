@@ -889,6 +889,7 @@
   };
 
   window.EGGL = {
+    pause(value) { S.paused = value; },
     _diagram: DIAGRAM, _dissolve: DISSOLVE,   // exposed for layout checks
     boot() {
       if (S.mode !== 'pre') return;
@@ -919,7 +920,7 @@
 
   function frame(now) {
     requestAnimationFrame(frame);
-    if (document.hidden) { last = now; return; }
+    if (document.hidden || S.paused) { last = now; return; }
     const dt = Math.min((now - last) / 1000, 0.033);
     last = now;
     const time = now / 1000;

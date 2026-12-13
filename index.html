@@ -1,685 +1,174 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Eric Gorokhovsky — Maker Portfolio</title>
-  <meta name="description" content="Eric Gorokhovsky builds instruments that measure, games that glow, and machines that move air. Maker portfolio — Gradient Deck, the Maker Faire 2026 chemistry test station, wind tunnel, penny hockey, Lego football field, and a hand-written WebGL engine running this page.">
-  <meta name="theme-color" content="#050608">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Inter:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Eric Makes · Eric Gorokhovsky</title>
+  <meta name="description" content="I’m Eric Gorokhovsky. Here’s how I made my handheld game console, a wind tunnel, a light-up penny hockey game and my other projects at Glenbrook South.">
+  <meta name="theme-color" content="#0e0e0d">
+  <meta property="og:image" content="https://ericmakes.dev/assets/img/gradient-deck/hero.webp">
+  <link rel="icon" href="assets/mark.svg">
+  <link rel="preload" href="assets/fonts/anton.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="projects/gradient-deck/BricolageGrotesque.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/models/deck.json" as="fetch" crossorigin media="(prefers-reduced-motion:no-preference)">
+  <link rel="modulepreload" href="js/vendor/three.module.min.js" media="(prefers-reduced-motion:no-preference)">
   <link rel="stylesheet" href="css/style.css">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%23050608'/><text x='50' y='68' font-size='52' text-anchor='middle' fill='%2362d9ff' font-family='monospace' font-weight='bold'>EG</text></svg>">
+  <script src="js/routes.js"></script>
+  <script defer src="projects/gradient-deck/geometry.js"></script>
+  <script defer src="js/app.js"></script>
 </head>
-<body class="loading">
-
-  <!-- ████ WEBGL PARTICLE-MORPH ENGINE — hand-written, js/gl.js ████ -->
-  <canvas id="gl" aria-hidden="true"></canvas>
-  <div class="grain" aria-hidden="true"></div>
-
-  <!-- ████ PRELOADER ████ -->
-  <div class="preloader" aria-hidden="true">
-    <div class="pre-core">
-      <p class="pre-tag mono">ERIC GOROKHOVSKY — MAKER PORTFOLIO</p>
-    </div>
-  </div>
-
-  <!-- ████ PID INTRO CAPTIONS — name what each block is doing ████ -->
-  <div class="pid-tags mono" aria-hidden="true">
-    <span class="pt-p" style="--x:33%"><em>P</em>PROPORTIONAL — OUTPUT JUMPS WITH INPUT</span>
-    <span class="pt-i" style="--x:50%"><em>I</em>INTEGRAL — AREA ADDS UP OVER TIME</span>
-    <span class="pt-d" style="--x:67%"><em>D</em>DERIVATIVE — READS THE TREND AHEAD</span>
-  </div>
-
-  <!-- ████ HUD ████ -->
-  <header class="hud hud-top">
-    <a class="logo mono" href="#home" data-nav>EG<span>/v3</span></a>
-    <nav class="nav-links" aria-label="Primary">
-      <a href="#profile" data-nav data-scramble>PROFILE</a>
-      <a href="#school" data-nav data-scramble>SCHOOL&nbsp;PROJECTS</a>
-      <a href="#personal" data-nav data-scramble>PERSONAL</a>
-      <a href="#contact" data-nav data-scramble>CONTACT</a>
-    </nav>
-    <button class="burger" aria-label="Open menu" aria-expanded="false"><span></span><span></span></button>
-  </header>
-  <div class="hud hud-bottom" aria-hidden="true">
-    <p class="hud-sec mono"><span id="hud-index">00</span> / 04 — <span id="hud-name">HOME</span></p>
-    <p class="hud-coords mono">42.0698°N&nbsp;&nbsp;87.7878°W — GLENVIEW, IL</p>
-    <div class="hud-progress"><span id="hud-bar"></span><em class="mono" id="hud-pct">0%</em></div>
-  </div>
-
-  <!-- ████ MOBILE MENU ████ -->
-  <div class="menu" aria-hidden="true">
-    <a href="#profile" data-nav data-split>PROFILE</a>
-    <a href="#school" data-nav data-split>SCHOOL PROJECTS</a>
-    <a href="#personal" data-nav data-split>PERSONAL</a>
-    <a href="#contact" data-nav data-split>CONTACT</a>
-  </div>
-
-  <!-- ████ SCROLL CONTENT ████ -->
-  <div id="scroll-wrap">
-    <main id="content">
-
-      <!-- ── 00 · HERO ─────────────────────────────────────── -->
-      <section class="s s-hero" id="home" data-name="HOME" data-shape="0">
-        <p class="hero-kicker mono" data-reveal>MAKER PORTFOLIO — SCIENCE &amp; ENGINEERING LEARNING COMMUNITY</p>
-        <h1 class="hero-name" aria-label="Eric Gorokhovsky">
-          <span class="hn-line" data-split>ERIC</span>
-          <span class="hn-line" data-split>GOROKHOVSKY</span>
-        </h1>
-        <div class="hero-foot">
-          <p class="hero-sub" data-reveal>I build instruments that measure, games that glow,
-          and machines that move air — then I engineer the website to match.</p>
-          <div class="hero-scroll mono" data-reveal aria-hidden="true">SCROLL<span class="scroll-line"></span></div>
-        </div>
-      </section>
-
-      <!-- ── 01 · PROFILE ──────────────────────────────────── -->
-      <section class="s s-profile" id="profile" data-name="PROFILE" data-shape="1">
-        <p class="sec-label mono" data-reveal>[ 01 / PROFILE ]</p>
-        <h2 class="sec-title" id="age-title" data-split-words>Sixteen years old. Builder of working things.</h2>
-        <div class="profile-grid">
-          <div class="profile-copy" data-reveal>
-            <p>I'm Eric — a student in the Science &amp; Engineering Learning Community at Glenbrook
-            South High School in Glenview, Illinois. I swim, I have two older brothers, and I spend an
-            unreasonable amount of time in the makerspace.</p>
-            <p>My projects start as labeled sketches, become Fusion&nbsp;360 assemblies, and end up as
-            physical machines with Arduinos inside — load cells, servos, LCDs, soldered LED strips.
-            Gradient Deck is my first personal build, from the case to the game library.</p>
-            <p>Everything on this page — including the 26,000-particle simulation running behind
-            this text — was built from scratch. No frameworks. No templates.</p>
-          </div>
-          <dl class="dossier mono" data-reveal>
-            <div><dt>NAME</dt><dd>Eric Gorokhovsky</dd></div>
-            <div><dt>AGE</dt><dd id="age-dd">16</dd></div>
-            <div><dt>PROGRAM</dt><dd>SELC — Glenbrook South HS</dd></div>
-            <div><dt>BASE</dt><dd>Glenview, Illinois</dd></div>
-            <div><dt>FOCUS</dt><dd>Mechatronics · CAD · Fabrication</dd></div>
-            <div><dt>STATUS</dt><dd class="ok">OPERATIONAL</dd></div>
-          </dl>
-        </div>
-        <div class="skills-marquee" aria-hidden="true">
-          <div class="skills-track mono">
-            <span>FUSION 360</span><span>ARDUINO</span><span>LOAD CELLS</span><span>LASER CUTTING</span>
-            <span>3D PRINTING</span><span>SOLDERING</span><span>WOODWORKING</span><span>SERVO CONTROL</span>
-            <span>WEBGL</span><span>CIRCUIT DESIGN</span>
-            <span>FUSION 360</span><span>ARDUINO</span><span>LOAD CELLS</span><span>LASER CUTTING</span>
-            <span>3D PRINTING</span><span>SOLDERING</span><span>WOODWORKING</span><span>SERVO CONTROL</span>
-            <span>WEBGL</span><span>CIRCUIT DESIGN</span>
-          </div>
-        </div>
-      </section>
-
-      <!-- ── 02 · SCHOOL PROJECTS ──────────────────────────── -->
-      <section class="s s-school" id="school" data-name="SCHOOL PROJECTS" data-shape="2">
-        <p class="sec-label mono" data-reveal>[ 02 / SCHOOL PROJECTS ]</p>
-        <h2 class="sec-title" data-split-words>Built, wired, tested, shipped.</h2>
-        <p class="sec-lead" data-reveal>Five builds from the SELC program. Hover a row and the
-        swarm behind the page flies into that machine — every particle glowing with its own speed.
-        Open it for the full story: sketches, CAD, budgets, honest failure notes.</p>
-
-        <div class="proj-list">
-          <a class="proj" href="#/p/chem" data-case="case-chem" data-pshape="9" data-img="" data-reveal>
-            <span class="proj-idx mono">01</span>
-            <span class="proj-title">Chemistry Test Station</span>
-            <span class="proj-meta mono">MAKER FAIRE 2026 · 4-IN-1 · IN PROGRESS</span>
-            <span class="proj-arrow" aria-hidden="true">↗</span>
-          </a>
-          <a class="proj" href="#/p/wind" data-case="case-wind" data-pshape="5" data-img="assets/img/wind-hero.png" data-reveal>
-            <span class="proj-idx mono">02</span>
-            <span class="proj-title">Wind Tunnel</span>
-            <span class="proj-meta mono">MAKER FAIRE 2025 · AERODYNAMICS</span>
-            <span class="proj-arrow" aria-hidden="true">↗</span>
-          </a>
-          <a class="proj" href="#/p/penny" data-case="case-penny" data-pshape="6" data-img="assets/img/penny-1.jpg" data-reveal>
-            <span class="proj-idx mono">03</span>
-            <span class="proj-title">Penny Hockey</span>
-            <span class="proj-meta mono">SOLO BUILD · $30 BUDGET · 2024</span>
-            <span class="proj-arrow" aria-hidden="true">↗</span>
-          </a>
-          <a class="proj" href="#/p/lego" data-case="case-lego" data-pshape="7" data-img="assets/img/lego-assembly.png" data-reveal>
-            <span class="proj-idx mono">04</span>
-            <span class="proj-title">Lego Football Field</span>
-            <span class="proj-meta mono">TEAM BUILD · FUSION 360</span>
-            <span class="proj-arrow" aria-hidden="true">↗</span>
-          </a>
-          <a class="proj" href="#/p/site" data-case="case-site" data-pshape="8" data-img="" data-reveal>
-            <span class="proj-idx mono">05</span>
-            <span class="proj-title">This Website</span>
-            <span class="proj-meta mono">CUSTOM WEBGL ENGINE · 0 DEPENDENCIES</span>
-            <span class="proj-arrow" aria-hidden="true">↗</span>
-          </a>
-        </div>
-
-        <div class="logs">
-          <p class="logs-label mono" data-reveal>FIELD&nbsp;LOG — SELC&nbsp;JOURNAL</p>
-          <div class="logs-grid">
-            <a class="log" href="#/l/lantern" data-case="case-lantern" data-reveal><span class="mono">2025-01-08</span>Laser Engraved Lantern<i>+</i></a>
-            <a class="log" href="#/l/edp" data-case="case-edp" data-reveal><span class="mono">2025-01-08</span>EDP vs. Scientific Method<i>+</i></a>
-            <a class="log" href="#/l/baez" data-case="case-baez" data-reveal><span class="mono">2025-01-08</span>Hispanic Heritage Month<i>+</i></a>
-            <a class="log" href="#/l/pennylog" data-case="case-pennylog" data-reveal><span class="mono">2024-12-05</span>Penny Hockey — Debrief<i>+</i></a>
-            <a class="log" href="#/l/arduino" data-case="case-arduino" data-reveal><span class="mono">2024-11-22</span>Introduction to Arduino<i>+</i></a>
-            <a class="log" href="#/l/smart" data-case="case-smart" data-reveal><span class="mono">2024-11-22</span>SMART Goals<i>+</i></a>
-          </div>
-        </div>
-      </section>
-
-      <!-- ── 03 · PERSONAL ─────────────────────────────────── -->
-      <section class="s s-personal" id="personal" data-name="PERSONAL" data-shape="3">
-        <p class="sec-label mono" data-reveal>[ 03 / PERSONAL ]</p>
-        <h2 class="sec-title" data-split-words>Personal builds</h2>
-        <a class="deck-project" href="#/p/gradient-deck" data-case="case-gradient-deck" data-reveal>
-          <div class="deck-project-copy">
-            <h3>Gradient Deck</h3>
-            <p>A 3D-printed handheld with a 7-inch touchscreen and five original games.</p>
-            <span class="mono">View project <span aria-hidden="true">↗</span></span>
-          </div>
-          <img src="assets/img/gradient-deck/handheld.webp" width="1440" height="700" alt="" loading="lazy" decoding="async">
-        </a>
-      </section>
-
-      <!-- ── 04 · CONTACT ──────────────────────────────────── -->
-      <section class="s s-contact" id="contact" data-name="CONTACT" data-shape="4">
-        <p class="sec-label mono" data-reveal>[ 04 / CONTACT ]</p>
-        <h2 class="contact-title" aria-label="Let's build.">
-          <span class="hn-line" data-split>LET'S</span>
-          <span class="hn-line" data-split>BUILD.</span>
-        </h2>
-        <p class="sec-lead" data-reveal>Find me at the Glenbrook South Maker Faire — May 13, 2026 —
-        or read this site's blueprints below.</p>
-        <div class="contact-links" data-reveal>
-          <a class="c-link mono" href="https://github.com/EricGorokhovsky2009/EricGorokhovsky2009.github.io" target="_blank" rel="noopener" data-repo data-scramble>SOURCE&nbsp;CODE&nbsp;↗</a>
-        </div>
-        <footer class="footer">
-          <p class="mono">EG/v3 — designed &amp; engineered from scratch. No frameworks. No templates.</p>
-          <p class="mono">© 2026 ERIC GOROKHOVSKY · GLENVIEW, IL</p>
-        </footer>
-      </section>
-
-    </main>
-  </div>
-
-  <!-- ████ CASE STUDY LAYER ████ -->
-  <div class="case-layer" aria-hidden="true">
-    <button class="case-close mono" aria-label="Close case study">[ ESC ] CLOSE ✕</button>
-    <div class="case-scroll">
-
-      <article class="case deck-case" id="case-gradient-deck" aria-labelledby="gradient-deck-title">
-        <header class="case-head deck-head">
-          <h2 id="gradient-deck-title">Gradient Deck</h2>
-          <p class="deck-lead">I built a handheld around a 7-inch touchscreen, then gave it its own game library.</p>
-          <div class="case-links">
-            <a class="mono deck-primary" href="projects/gradient-deck/play.html" target="_blank" rel="noopener">Play in your browser <span aria-hidden="true">↗</span></a>
-            <a class="mono" href="projects/gradient-deck/assembly.html" target="_blank" rel="noopener">Explore the 3D assembly <span aria-hidden="true">↗</span></a>
-          </div>
+<body id="home">
+  <a class="skip" href="#projects">Skip to projects</a>
+  <main>
+    <section class="sequence" aria-label="Eric Makes">
+      <span id="projects"></span>
+      <div class="stage">
+        <header class="top wrap">
+          <a class="brand" href="#home" aria-label="Eric Gorokhovsky"><img src="assets/mark.svg" width="64" height="46" alt=""></a>
+          <nav aria-label="Main">
+            <a href="#projects">Projects</a>
+            <a href="#notebook">Notebook</a>
+            <a href="#about">About</a>
+          </nav>
         </header>
-        <figure class="case-hero deck-hero">
-          <img src="assets/img/gradient-deck/handheld.webp" width="1440" height="700"
-            alt="CAD rendering of Gradient Deck with its two analog sticks, four face buttons, and the actual game launcher shown on the touchscreen" decoding="async">
-          <figcaption class="mono">Enclosure CAD with the firmware launcher shown on the display</figcaption>
-        </figure>
-        <div class="case-body">
-          <dl class="deck-spec">
-            <div><dt>Display</dt><dd>7&Prime; · 800 × 480 touchscreen</dd></div>
-            <div><dt>Boards</dt><dd>ESP32-S3 + Arduino Nano</dd></div>
-            <div><dt>Enclosure</dt><dd>Six 3D-printed parts</dd></div>
-          </dl>
-          <section class="deck-build deck-section" aria-labelledby="deck-build">
-            <h3 id="deck-build">Build log</h3>
-            <p>The first model was sized like a pocket console. By the time the screen grew to seven inches, the project had turned into three builds happening at once: the shell, the controls, and the games.</p>
-
-            <div class="deck-stage deck-hardware">
-              <div>
-                <h4>From a pocket console to a two-grip handheld</h4>
-                <p>The first SolidCraft layout was about 160 mm wide. I placed a 2.8-inch display shield, a Teensy, two sticks, and four buttons into a fit draft to see how much space the hardware would actually take. The compact version assumed a custom carrier board.</p>
-                <p>The Waveshare touchscreen changed the layout completely. It already had an ESP32-S3 on the driver board, so I could use the same hardware to drive the display and run the games. I kept the two sticks and four buttons from the first design and moved them out into separate grips.</p>
-              </div>
-              <figure class="deck-parts">
-                <img src="assets/img/gradient-deck/first-fit.webp" width="730" height="534"
-                  alt="Original compact CAD fit draft with a small center display, two sticks, and buttons split on both sides" loading="lazy" decoding="async">
-                <figcaption class="mono">First-fit CAD, before switching to the 7-inch display</figcaption>
-              </figure>
+        <button class="replay" aria-label="Replay the opening" title="Replay the opening" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v6h6M4 10a8.3 8.3 0 1 1 1 7"/></svg></button>
+        <div class="lead">
+          <h1 class="mast" aria-label="Eric Makes"><span>ERIC</span> <span>MAKES</span></h1>
+          <div class="scene-copy wrap">
+            <div class="deck-copy">
+              <h2>Gradient <br>Deck</h2>
+              <p>I was going to make a game console that fit in my pocket. The screen I ended up getting was bigger than my first design.</p>
+              <a class="open" href="projects/gradient-deck/">Play it and see how I made it <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
             </div>
-
-            <div class="deck-stage deck-hardware">
-              <div>
-                <h4>Design the case from the screen out</h4>
-                <p>I started the new tray from the display drawing: glass outline, corner radius, and four mounting points. The tray model leaves 0.35 mm of clearance around the glass and a 3 mm ledge under its border. I chamfered the underside of the ledge so it could print without supports there.</p>
-                <p>A joystick needs space at three different heights. Its cap needs room to tilt, its shaft needs an opening, and its circuit board needs a pocket behind the face. The grip shells give each of those its own space. The left stick sits high, with the right stick lower to leave room for the face buttons.</p>
-                <p>The grips locate on tongues in the tray and fasten from inside. Slots between the parts carry the wiring. I also modeled windows for USB-C and microSD and access holes for BOOT and RESET. The full CAD assembly is about 310 × 116 × 37 mm.</p>
-              </div>
-              <figure class="deck-parts">
-                <img src="assets/img/gradient-deck/enclosure.webp" width="960" height="600" alt="Center tray, two grip shells, two removable covers, and the button retainer laid out in CAD" loading="lazy" decoding="async">
-                <figcaption class="mono">The six printed parts laid out separately</figcaption>
-              </figure>
+          </div>
+          <a class="deck-link" href="projects/gradient-deck/" aria-label="Open Gradient Deck">
+            <img src="assets/img/gradient-deck/hero.webp" width="2000" height="1280" alt="Gradient Deck, my 3D printed handheld game console" fetchpriority="high">
+          </a>
+          <div class="byline wrap">
+            <p>I’m Eric Gorokhovsky.<br>I go to Glenbrook South.<br>I made these for school and for fun.</p>
+            <a href="#projects" class="down" aria-label="Scroll to projects"><svg viewBox="0 0 44 44" aria-hidden="true"><path d="M22 3V40M4 22 22 40 40 22"/></svg></a>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="reel" aria-label="More projects">
+      <section class="film wind-tunnel" aria-label="Wind Tunnel">
+          <div class="frame wrap">
+            <div class="film-copy">
+              <h2>Wind Tunnel</h2>
+              <p>I glued hundreds of straws together to get the air to go straight. It still blew the smoke away too fast.</p>
+              <a class="open" href="projects/wind-tunnel/">See the wind tunnel <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
             </div>
-
-            <div class="deck-stage">
-              <h4>Assembly order mattered</h4>
-              <p>I laid out all six parts on a Bambu H2C plate for black PLA. The assembly plan starts with a dry fit of the display, sticks, and switches so clearance problems are visible before soldering and closing the case.</p>
-              <div class="deck-hardware deck-assembly">
-                <ol class="deck-steps">
-                  <li><strong>Populate the grips.</strong> The four switches drop into the right shell cap-first. The retainer fits over their legs and is held by four M3 × 8 mm screws. The exposed legs on the back are where the wires need to land.</li>
-                  <li><strong>Route the harnesses.</strong> The joystick boards sit in their pockets. The wires pass through the side slots before the two grips bolt to the tray using three M3 × 12 mm screws per side.</li>
-                  <li><strong>Test with access to the joints.</strong> The rear covers use four M3 × 12 mm screws per grip. The display sits on its rim and fastens from the rear with four M3 × 10 mm screws, so it can be lifted out again for service.</li>
-                </ol>
-                <figure class="deck-parts">
-                  <img src="assets/img/gradient-deck/button-plate.webp" width="840" height="640"
-                    alt="Back of the right grip in CAD with the button retainer mounted behind the four switches" loading="lazy" decoding="async">
-                  <figcaption class="mono"><a href="projects/gradient-deck/assembly.html?step=3" target="_blank" rel="noopener">Button retainer from the back · open this assembly step ↗</a></figcaption>
-                </figure>
-              </div>
-              <div class="case-links deck-build-links">
-                <a class="mono" href="projects/gradient-deck/enclosure.3mf" download="gradient-deck-H2C.3mf">Download the unsliced H2C project</a>
-                <a class="mono" href="projects/gradient-deck/assembly.html?step=1" target="_blank" rel="noopener">Walk through the assembly <span aria-hidden="true">↗</span></a>
-              </div>
+            <a class="visual" tabindex="-1" aria-hidden="true" href="projects/wind-tunnel/">
+              <img src="assets/img/wind-hero.png" alt="" loading="lazy" decoding="async"><svg class="art" viewBox="0 0 800 450" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g stroke="#cfebff" stroke-width="1.5" class="air">
+                  <path d="M817 205C492 205 440 126 309 157S116 239-12 262"/>
+                  <path d="M817 224C511 224 420 152 304 181S110 258-12 278"/>
+                  <path d="M817 244C519 244 412 179 300 202S94 280-12 292"/>
+                  <path d="M817 306Q492 307 434 334T-30 361"/>
+                  <path d="M817 323Q532 325 432 355T-30 382"/>
+                </g></svg>
+            </a>
+          </div>
+        </section>
+        <section class="film penny-hockey" aria-label="Penny Hockey">
+          <div class="frame wrap">
+            <div class="film-copy">
+              <h2>Penny Hockey</h2>
+              <p>We had to make a board game. I wanted mine to look like an air hockey table, so I added lights and a scoreboard.</p>
+              <a class="open" href="projects/penny-hockey/">See how I wired it <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
             </div>
-
-            <div class="deck-stage">
-              <h4>Get a working console before wiring the controller</h4>
-              <p>The shortest path to a working build was the panel on USB. I could flash the ESP32-S3 over UART and bring up the launcher with touch while the controller harness was still being worked out. Keeping the prototype on USB also let me bench-test without having to solve battery mounting, charging, and cable routing in the same pass.</p>
-              <p>Once the display booted on its own, the next job was to give both grips a way to talk to it. A classic Arduino Nano took over the four analog axes and four digital buttons. The Nano and display could be powered separately during testing, with the controller connection carrying I²C and a shared ground.</p>
-              <p>That raised a separate question about signal voltage. The classic Nano uses 5 V logic, while the Waveshare board has an H2 selector for the level at its external I²C header. Getting both boards to power on was only one check. I also needed the Nano to return valid packets and the controls to move correctly in the launcher.</p>
-              <div class="deck-columns">
-                <div>
-                  <h5>From a stick to a game</h5>
-                  <p>The Nano sends an 11-byte packet with four axis readings, a button bitmask, and a checksum. The ESP32 checks the packet before applying it to the menu or game. Touch remains available if the controller is unplugged.</p>
-                </div>
-                <div>
-                  <h5>When the controls felt wrong</h5>
-                  <p>The first on-screen tests showed that some axes arrived rotated or on the other stick. I added a five-position calibration and a button-mapping screen. The button layout is Y on top, A on the right, B on the bottom, and X on the left.</p>
-                </div>
-              </div>
+            <a class="visual" tabindex="-1" aria-hidden="true" href="projects/penny-hockey/">
+              <div class="print"><img src="assets/img/penny-sketch-2.jpg" alt="" loading="lazy" decoding="async"></div><div class="print"><img src="assets/img/penny-cad.png" alt="" loading="lazy" decoding="async"></div><div class="print"><img src="assets/img/penny-2.jpg" alt="" loading="lazy" decoding="async"></div>
+            </a>
+          </div>
+        </section>
+        <section class="film chemistry-station" aria-label="Chemistry Test Station">
+          <div class="frame wrap">
+            <div class="film-copy">
+              <h2>Chemistry Test Station</h2>
+              <p>I wanted to see how much I was pouring into a beaker without having to move it back and forth between a stirrer and a scale.</p>
+              <a class="open" href="projects/chemistry-station/">See the design <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
             </div>
-
-            <div class="deck-stage deck-hardware">
-              <div>
-                <h4>Make it feel like a console when it boots</h4>
-                <p>The goal was to plug in the handheld and land straight in a game library. I built the launcher around large covers and two choices: play or learn. Input, pause menus, lessons, and records live in the launcher so each game can focus on its own rules.</p>
-                <p>The UI went through a second visual pass after the first build looked too pixelated. I sharpened the text and shapes at the panel's native resolution and built short animated lessons into each title. In Skyloom, for example, the lesson shows the grapple and swing in motion before the player enters the first stage.</p>
-                <p>The browser build compiles the same C++ game code to WebAssembly. That let me try the launcher on a keyboard and touch screen while iterating on the wired controls.</p>
-              </div>
-              <figure class="deck-parts">
-                <img src="assets/img/gradient-deck/launcher.webp" width="1200" height="720"
-                  alt="Gradient Deck launcher with the Lantern Tide cover, Play and How to play buttons, and five game tiles" loading="lazy" decoding="async">
-                <figcaption class="mono">Launcher running in the browser</figcaption>
-              </figure>
+            <a class="visual" tabindex="-1" aria-hidden="true" href="projects/chemistry-station/">
+              <svg viewBox="0 0 800 450" class="art" aria-hidden="true" fill="none" stroke="#ffd9ba" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round">
+                <defs>
+                  <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><path d="M0 0V6" stroke-width="2"/></pattern>
+                </defs>
+                <g transform="translate(0 -10)">
+                  <path d="M186 322L350 413L622 349L678 304L413 271Z" fill="url(#hatch)" stroke="none" opacity=".5"/>
+                  <g class="base">
+                    <path d="M169 251L169 323Q169 329 179 334L323 400Q333 405 346 403L635 324Q643 322 643 313V244L411 223Z" fill="#161615"/>
+                    <path d="M169 251L169 323Q169 329 179 334L323 400Q333 405 346 403V331Z" fill="url(#hatch)"/>
+                    <path d="M176 244L456 185Q468 183 478 187L632 237Q656 245 633 251L350 331Q339 334 327 330L176 262Q160 252 176 244Z" fill="#201b19"/>
+                    <path d="M177 274L324 341Q336 346 351 341L642 262" stroke-width="2"/>
+                    <path d="M380 344L540 299V337L380 381Z" fill="#20231d"/>
+                    <path d="M391 348L530 309V330L391 369Z" fill="#ff8852" stroke-width="1.5"/>
+                    <path d="M410 351L439 343M445 341L475 333M410 356L464 341" stroke-width="2"/>
+                    <path d="M561 309L568 307M583 303L590 301M605 297L612 295" stroke="#ff905e" stroke-width="11"/>
+                  </g>
+                  <ellipse cx="400" cy="251" rx="146" ry="39" fill="#ff612e"/>
+                  <ellipse cx="400" cy="246" rx="146" ry="39" fill="#100f0e"/>
+                  <g class="vessel">
+                    <path d="M298 87L304 234C308 275 494 273 496 234L502 87" fill="#25201e"/>
+                    <path d="M317 161L320 232C330 259 472 259 480 232L483 161Z" fill="#a83312" stroke-width="1.8"/>
+                    <path d="M306 159Q313 190 400 190Q487 189 493 159L491 230C484 267 318 267 310 228Z" fill="#d34716" stroke="none"/>
+                    <ellipse cx="400" cy="159" rx="93" ry="23" fill="#ff7046" stroke-width="2"/>
+                    <path d="M318 130L319 213M328 145L329 200" stroke="white" stroke-width="6"/>
+                    <path d="M485 111L483 234M448 122L473 117M456 135L474 131M454 149L472 145M450 164L471 160M455 178L471 175M455 194L471 190M448 210L470 205" stroke-width="2"/>
+                    <ellipse cx="400" cy="87" rx="104" ry="27" fill="#23201c"/>
+                    <ellipse cx="400" cy="87" rx="96" ry="21" fill="#3c3632" stroke-width="2"/>
+                    <g class="stir"><rect x="361" y="225" width="78" height="14" rx="7" fill="#fffcde" transform="rotate(-12 400 232)" stroke-width="2.2"/></g>
+                    <path class="swirl" d="M338 158C339 144 439 139 459 154C475 170 360 182 354 159C354 149 436 152 426 161Q384 173 379 158" stroke="white" stroke-width="4"/>
+                  </g>
+                  </g></svg>
+            </a>
+          </div>
+        </section>
+        <section class="film lego-football" aria-label="LEGO Football Field">
+          <div class="frame wrap">
+            <div class="film-copy">
+              <h2>LEGO Football Field</h2>
+              <p>I’ve always liked building with LEGO. This time my group had to make the bricks too.</p>
+              <a class="open" href="projects/lego-football/">See the drawings <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
             </div>
-          </section>
-          <section class="deck-library" aria-labelledby="deck-games">
-            <h3 id="deck-games">The game library</h3>
-            <p>The library covers five different kinds of play, from turn-based tactics to arcade flight. Each title opens with six animated lessons, which can also be replayed from the pause menu.</p>
-            <ul class="deck-games">
-              <li><img src="assets/img/gradient-deck/lantern-tide.webp" width="320" height="180" alt="" loading="lazy" decoding="async"><h4>Lantern Tide</h4><span>Lead a three-role rescue crew through coastal tactics missions. Clear the campaign to unlock Storm missions.</span></li>
-              <li><img src="assets/img/gradient-deck/skyloom.webp" width="320" height="180" alt="" loading="lazy" decoding="async"><h4>Skyloom</h4><span>Grapple, reel, and burst between floating weather stations. Search side routes for hidden Weatherglass.</span></li>
-              <li><img src="assets/img/gradient-deck/rimehaven.webp" width="320" height="180" alt="" loading="lazy" decoding="async"><h4>Rimehaven</h4><span>Balance heat, food, and power in three winter settlements, then evacuate each crew before the weather closes in.</span></li>
-              <li><img src="assets/img/gradient-deck/ghostfreight.webp" width="320" height="180" alt="" loading="lazy" decoding="async"><h4>Ghostfreight</h4><span>Pilot a skiff through salvage, escort, and sabotage contracts. Clear the campaign to unlock Night Shift.</span></li>
-              <li><img src="assets/img/gradient-deck/glass-meridian.webp" width="320" height="180" alt="" loading="lazy" decoding="async"><h4>Glass Meridian</h4><span>Rotate mirrors, splitters, and filters to route colored beams across twelve optical puzzles.</span></li>
-            </ul>
-          </section>
-          <section class="deck-testing" aria-labelledby="deck-testing">
-            <h3 id="deck-testing">What bench testing revealed</h3>
-            <dl class="deck-notes">
-              <div><dt>Boot and saves</dt><dd>The first new image took about 104 seconds to write over serial. The upload hash matched, and the device reported “Gradient Deck ready” after reset. I wrote only the application partition so the existing saves and controller settings stayed in place.</dd></div>
-              <div><dt>Screen jitter</dt><dd>I lowered the pixel clock from 16 MHz to 12 MHz and reduced how often the UI redraws to ease competition for display memory bandwidth. The change booted successfully. Its effect still needs a visual check on the panel.</dd></div>
-              <div><dt>Left stick</dt><dd>Sideways travel registered, but holding fully up still failed calibration. The Nano was talking to the display, so the next check moved to the four raw analog readings and the individual wires between the stick and Nano. The cause of the missing travel is still open.</dd></div>
-            </dl>
-          </section>
-        </div>
-      </article>
-
-      <!-- CHEMISTRY TEST STATION -->
-      <article class="case" id="case-chem" data-pshape="9" style="--ac:#7ae582;">
-        <header class="case-head">
-          <p class="case-kicker mono">SCHOOL // 01 — MAKER FAIRE 2026 · IN PROGRESS</p>
-          <h2>Multi-Purpose Chemistry Test Station</h2>
-          <dl class="case-meta mono">
-            <div><dt>SYSTEM</dt><dd>4-in-1 lab station</dd></div>
-            <div><dt>TOOLS</dt><dd>Stirrer · pourer · scale · LCD</dd></div>
-            <div><dt>POWER</dt><dd>&lt;12V — no flames, no pressure</dd></div>
-            <div><dt>TIMELINE</dt><dd>16.5 wks → May 13, 2026</dd></div>
-          </dl>
-        </header>
-        <div class="case-body">
-          <h3>Four lab tools. One station. One microcontroller.</h3>
-          <p>Modern chemistry experiments mean juggling multiple separate tools at once —
-          inefficient, inaccurate, and cluttered. Each component exists commercially on its own,
-          but <strong>no integrated product combines all four functions</strong>. The advantage of
-          this design is consolidation: everything you need in a single station.</p>
-          <p>The build: a <strong>magnetic stirrer</strong> driven by a rotating magnetic field, a
-          <strong>servo-controlled vial pourer</strong> running on PWM signals, a <strong>load-cell
-          scale</strong>, and a <strong>20×4 LCD display interface</strong>, combined into one
-          3D-printed station. A single microcontroller coordinates everything in real time — it
-          processes the analog signals from the load cells, applies calibration equations, and
-          manages concurrent operations across multiple sensors and outputs simultaneously. The
-          3D-printed chassis has to stay rigid and stable while supporting active components in
-          operation.</p>
-          <p>The 16.5 weeks run through four phases — <strong>brainstorming, parts research,
-          prototype construction, and testing</strong> — under Makerspace safety guidelines: no
-          hazardous chemicals, no pressurized systems, no open flames.</p>
-          <div class="case-stats">
-            <div><em>4</em><small>tools in one station</small></div>
-            <div><em>1</em><small>microcontroller running it all</small></div>
-            <div><em>5</em><small>3D-printable parts</small></div>
-            <div><em>&lt;12V</em><small>no open flames, no pressurized systems</small></div>
+            <a class="visual" tabindex="-1" aria-hidden="true" href="projects/lego-football/">
+              <div class="print"><img src="assets/img/lego-sketch.png" alt="" loading="lazy" decoding="async"></div><div class="print"><img src="assets/img/lego-parts.png" alt="" loading="lazy" decoding="async"></div><div class="print"><img src="assets/img/lego-assembly.png" alt="" loading="lazy" decoding="async"></div>
+            </a>
           </div>
-          <h3>Where it stands</h3>
-          <p>Modeled in CAD as <strong>five printable parts</strong>: the magnetic stirrer base, a
-          holder for the PTFE magnets on the motor, the scale, the vial pourer, and an insert that
-          changes the servo's direction. The code combines load-cell calibration with custom servo
-          and LCD control. The project spans electronics, microcontroller programming, mechanical
-          engineering, and chemistry principles like stoichiometry and liquid-transfer accuracy —
-          what makes it distinct isn't any one component, it's <strong>their integration into one
-          cohesive, calibrated, user-friendly station</strong>. A model for affordable, compact lab
-          automation at the student level.</p>
-          <p><strong>Presenting at the Glenbrook South Maker Faire — May 13, 2026.</strong></p>
-          <ul class="case-chips mono"><li>Magnetic stirring</li><li>Servo control</li><li>Load cells</li><li>LCD</li><li>3D printing</li><li>Engineering design process</li></ul>
-        </div>
-      </article>
-
-      <!-- WIND TUNNEL -->
-      <article class="case" id="case-wind" data-pshape="5" style="--ac:#62d9ff;">
-        <header class="case-head">
-          <p class="case-kicker mono">SCHOOL // 02 — MAKER FAIRE 2025 · AERODYNAMICS</p>
-          <h2>Wind Tunnel</h2>
-          <dl class="case-meta mono">
-            <div><dt>MEASURES</dt><dd>Lift &amp; drag, live</dd></div>
-            <div><dt>VISUALIZATION</dt><dd>Smoke generator</dd></div>
-            <div><dt>CONTROLLER</dt><dd>Arduino + servo</dd></div>
-            <div><dt>MATERIALS</dt><dd>Foam board · acrylic · PLA</dd></div>
-          </dl>
-          <p class="case-links"><a class="mono" href="https://a360.co/3YvrCkQ" target="_blank" rel="noopener">FUSION&nbsp;360 MODEL&nbsp;↗</a></p>
-        </header>
-        <figure class="case-hero"><img src="assets/img/wind-hero.png" alt="The wind tunnel test section glowing blue with an airfoil mounted inside" loading="lazy"><figcaption class="mono">Test section, airfoil mounted, lights on</figcaption></figure>
-        <div class="case-body">
-          <h3>Aerodynamics you can actually see.</h3>
-          <p>Most people have no portable, affordable way to study aerodynamic forces and airflow.
-          The objective: an accessible tool for learning aerodynamics intuitively, with uncomplicated
-          operation.</p>
-          <p>The tunnel is <strong>foam board with acrylic windows</strong> and a 3D-printed fan
-          adapter. Hundreds of straws channel incoming airflow to cut turbulence before the test
-          section. Inside, <strong>two perpendicular load cells</strong> isolate and measure lift and
-          drag independently, while a <strong>servo sweeps the angle of attack</strong>. An Arduino
-          reads everything and plots the forces live — you watch lift build as the angle changes. A
-          smoke generator makes flow separation something you see happen, not a textbook diagram.</p>
-          <div class="case-stats">
-            <div><em>2</em><small>load cells — lift ⊥ drag</small></div>
-            <div><em>1</em><small>servo sweeping angle of attack</small></div>
-            <div><em>LIVE</em><small>force plotting over Arduino</small></div>
-            <div><em>SMOKE</em><small>flow made visible</small></div>
+        </section>
+        <section class="film website" aria-label="This Website">
+          <div class="frame wrap">
+            <div class="film-copy">
+              <h2>This Website</h2>
+              <p>I kept seeing videos of a bunch of cursors making a website at the same time. I wanted you to be able to scroll through mine as they made it.</p>
+              <a class="open" href="projects/website/">See how it works <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+            </div>
+            <a class="visual" tabindex="-1" aria-hidden="true" href="projects/website/">
+              <canvas class="cursor-type" width="1350" height="900"></canvas><img class="backup" src="assets/mark.svg" alt="">
+            </a>
           </div>
-          <figure class="case-wide"><img src="assets/img/wind-photo.png" alt="Fusion 360 render of the full wind tunnel: fan housing, flow straightener, clear test section and instrument bay" loading="lazy"><figcaption class="mono"><a href="https://a360.co/3YvrCkQ" target="_blank" rel="noopener">Full assembly — fan, flow straightener, test section, instrument bay · open in Fusion&nbsp;360 ↗</a></figcaption></figure>
-          <h3>The physics on display</h3>
-          <p>The tunnel demonstrates <strong>lift and drag force measurement, flow visualization,
-          and aerodynamic phenomena observation</strong> — all built on Arduino circuits, servo
-          motors, load cells, and potentiometers working together.</p>
-          <h3>Honest notes</h3>
-          <p>The airflow was too fast even on the lowest fan setting, resulting in unavoidable
-          turbulence — too much speed also disperses the smoke. And attaching all the straws took a
-          significant amount of time. Next revision: a <strong>fine honeycomb mesh</strong> instead
-          of individual straws, and a larger smoke generator with higher smoke output. The goal was
-          never a perfect lab instrument; it was a tunnel anyone could build, afford, and learn real
-          aerodynamics from. It pulled that off at Maker Faire 2025.</p>
-          <ul class="case-chips mono"><li>Load cells</li><li>Live data plotting</li><li>Laser cutting</li><li>3D modeling</li><li>3D printing</li></ul>
-        </div>
-      </article>
-
-      <!-- PENNY HOCKEY -->
-      <article class="case" id="case-penny" data-pshape="6" style="--ac:#ffb454;">
-        <header class="case-head">
-          <p class="case-kicker mono">SCHOOL // 03 — DESIGN BRIEF · SOLO BUILD · DEC 2024</p>
-          <h2>Penny Hockey</h2>
-          <dl class="case-meta mono">
-            <div><dt>FOR</dt><dd>Kids ages 5+</dd></div>
-            <div><dt>SURFACE</dt><dd>9″ × 12″ plexiglass</dd></div>
-            <div><dt>BUDGET</dt><dd>$30 max</dd></div>
-            <div><dt>BUILT</dt><dd>Solo — December 2024</dd></div>
-          </dl>
-          <p class="case-links"><a class="mono" href="https://a360.co/4iy5cXE" target="_blank" rel="noopener">FUSION&nbsp;360 MODEL&nbsp;↗</a><a class="mono" href="https://docs.google.com/spreadsheets/d/1zCJV9oX_zeRclELbMxfEqKXgYyKjvXPL6HiYZ4cQJu4/edit?gid=0#gid=0" target="_blank" rel="noopener">MATERIALS&nbsp;&amp;&nbsp;BUDGET&nbsp;↗</a></p>
-        </header>
-        <figure class="case-hero"><img src="assets/img/penny-1.jpg" alt="The finished penny hockey board with red corners, LED strips and an LCD scoreboard" loading="lazy"><figcaption class="mono">The finished board — LEDs on, scoreboard live</figcaption></figure>
-        <div class="case-body">
-          <h3>Less screen time. More game time.</h3>
-          <p>The design brief — <strong>client company: Amazon · target consumer: kids ages 5+ ·
-          designer: Eric Gorokhovsky</strong>. The problem: more and more kids are spending too much
-          time on smartphones and tablets — excessive screen time contributes to attention
-          difficulties, reduced social interaction, and decreased physical activity. The design
-          statement: <strong>create a fun and engaging board game that encourages kids to play
-          instead of using digital devices</strong>, with bright colors, lights, and engaging
-          gameplay.</p>
-          <p>The constraints, in full:</p>
-          <ul class="case-list">
-            <li>Must be designed and made individually</li>
-            <li>Playing surface size: 9″ × 12″</li>
-            <li>Any extra materials must be documented with labeled sketches</li>
-            <li>Walls must be ¾″ wide and 1¼″ tall</li>
-            <li>Total cost must be $30 or less</li>
-          </ul>
-          <p>I studied various penny hockey designs and rules — classic wooden boards, an oak penny
-          hockey build, a rough-sawn maple and walnut board, and arcade air hockey tables — and
-          decided to incorporate a wooden frame with <strong>player pieces to block shots from
-          certain angles and rounded inside corners</strong>. Rather than the traditional flat
-          wooden base with a hole, I adapted air hockey table concepts: a <strong>clear plexiglass
-          surface on legs</strong> with a swim logo laser-engraved into it, a slit in the walls for
-          penny movement, plus an LCD display with pushbuttons for scorekeeping and LED lights for
-          visual appeal. Then I studied manufacturing techniques and electronics coding to complete
-          the game.</p>
-          <div class="case-gallery g3">
-            <figure><img src="assets/img/penny-research-1.webp" alt="Research: classic wooden penny hockey board" loading="lazy"><figcaption class="mono">Research: classic board</figcaption></figure>
-            <figure><img src="assets/img/penny-research-2.webp" alt="Research: LED light-up arcade air hockey table" loading="lazy"><figcaption class="mono">Research: LED air hockey</figcaption></figure>
-            <figure><img src="assets/img/penny-research-3.jpg" alt="Research: tabletop penny hockey product" loading="lazy"><figcaption class="mono">Research: tabletop variant</figcaption></figure>
-            <figure><img src="assets/img/penny-sketch-1.jpg" alt="Orthographic concept sketch of the penny hockey board" loading="lazy"><figcaption class="mono">Orthographic sketch</figcaption></figure>
-            <figure><img src="assets/img/penny-sketch-2.jpg" alt="Isometric concept sketch of the penny hockey board" loading="lazy"><figcaption class="mono">Isometric sketch</figcaption></figure>
-            <figure><img src="assets/img/penny-cad.png" alt="Fusion 360 model of the penny hockey board" loading="lazy"><figcaption class="mono"><a href="https://a360.co/4iy5cXE" target="_blank" rel="noopener">Final model — open in Fusion&nbsp;360 ↗</a></figcaption></figure>
-          </div>
-          <h3>The build</h3>
-          <p>The wooden frame uses <strong>dado cuts and miter joints</strong> — every piece cut on
-          the table saw and miter saw, then nailed together. The corner goals were drilled out and
-          shaped with a jigsaw. 3D-printed parts keep the penny moving smoothly, form the feet, and
-          house the electronics — I chose 3D printing because <strong>it made it easier to design
-          exact shapes, ensuring everything fit neatly in a small space</strong>. Inside:
-          <strong>soldered LEDs, an LCD screen, and pushbuttons</strong> wired with solid-core wire,
-          which holds its shape well — all driven by one Arduino managing every component at
-          once.</p>
-          <p>This project was both fun and challenging, and it sharpened a lot of skills: designing
-          precise printable parts, <strong>assembling components every way there is — snapping,
-          gluing, nailing, screwing</strong> — managing multiple Arduino-driven components
-          simultaneously, and soldering and wiring. The skills from this build carry straight into
-          more advanced projects.</p>
-          <div class="case-gallery g2">
-            <figure><img src="assets/img/penny-2.jpg" alt="Penny hockey board during assembly" loading="lazy"><figcaption class="mono">Frame &amp; goals</figcaption></figure>
-            <figure><img src="assets/img/penny-3.jpg" alt="Engraved plexiglass and LED strips" loading="lazy"><figcaption class="mono">Engraved plexiglass + LEDs</figcaption></figure>
-            <figure><img src="assets/img/penny-4.jpg" alt="Electronics housing with LCD scoreboard" loading="lazy"><figcaption class="mono">LCD scoreboard housing</figcaption></figure>
-            <figure><img src="assets/img/penny-5.jpg" alt="Finished penny hockey board" loading="lazy"><figcaption class="mono">Finished board</figcaption></figure>
-          </div>
-          <figure class="case-wide"><img src="assets/img/penny-materials.png" alt="Materials list and budget spreadsheet with vendors, costs and amounts used" loading="lazy"><figcaption class="mono"><a href="https://docs.google.com/spreadsheets/d/1zCJV9oX_zeRclELbMxfEqKXgYyKjvXPL6HiYZ4cQJu4/edit?gid=0#gid=0" target="_blank" rel="noopener">Materials &amp; budget — every screw accounted for, under $30 · open the spreadsheet ↗</a></figcaption></figure>
-          <h3>References</h3>
-          <ul class="case-list case-refs mono">
-            <li>3dmakernow (2019). <em>Arduino breadboard 83×55mm</em> [3D model]. Autodesk.</li>
-            <li>big_red_frog (2014). <em>Arduino Nano V3</em> [3D model]. Autodesk.</li>
-            <li>GBS Engineering (n.d.). <em>Machines and tools</em>.</li>
-            <li>j.jacck44 (2020). <em>LCD 1602 I2C</em> [3D model]. Autodesk.</li>
-            <li>Mike's Woodwork (2010). <em>Oak penny hockey board</em>.</li>
-            <li>School Specialty (n.d.). <em>Triumph air hockey table</em> [product page].</li>
-            <li>Wacky Booth (n.d.). <em>LED 7.5′ air hockey table</em>.</li>
-            <li>Woodworking_Wizard (2017). <em>Penny hockey game board from rough sawn maple and walnut</em>. Reddit.</li>
-          </ul>
-          <ul class="case-chips mono"><li>Table saw &amp; miter saw</li><li>Jigsaw</li><li>Laser engraving</li><li>3D printing</li><li>Soldering</li><li>Arduino</li></ul>
-        </div>
-      </article>
-
-      <!-- LEGO FIELD -->
-      <article class="case" id="case-lego" data-pshape="7" style="--ac:#f0625d;">
-        <header class="case-head">
-          <p class="case-kicker mono">SCHOOL // 04 — TEAM BUILD · FUSION 360</p>
-          <h2>Lego Football Field</h2>
-          <dl class="case-meta mono">
-            <div><dt>DESIGNED IN</dt><dd>Autodesk Fusion 360</dd></div>
-            <div><dt>MADE BY</dt><dd>3D printing, brick by brick</dd></div>
-            <div><dt>OUTPUT</dt><dd>Full assembly + parts list</dd></div>
-          </dl>
-          <p class="case-links"><a class="mono" href="https://a360.co/3DIVPFw" target="_blank" rel="noopener">FUSION&nbsp;360 ASSEMBLY&nbsp;↗</a></p>
-        </header>
-        <figure class="case-hero"><img src="assets/img/lego-assembly.png" alt="Fusion 360 render of the assembled football field with yellow goal posts" loading="lazy"><figcaption class="mono"><a href="https://a360.co/3DIVPFw" target="_blank" rel="noopener">Full assembly — open in Fusion&nbsp;360 ↗</a></figcaption></figure>
-        <div class="case-body">
-          <h3>Two favorite things, one build.</h3>
-          <p>I really liked this project — I like 3D printing and I have always enjoyed building
-          Legos. I was able to use my Fusion 360 skills and helped make a great project: a
-          3D-printed <strong>football field that snaps together brick by brick</strong>, goal posts
-          and all. Concept sketch → full Fusion 360 assembly → printable parts list, so every piece
-          clicks together like the real thing.</p>
-          <div class="case-gallery g3">
-            <figure><img src="assets/img/lego-sketch.png" alt="Concept sketch of the Lego football field" loading="lazy"><figcaption class="mono">Concept sketch</figcaption></figure>
-            <figure><img src="assets/img/lego-assembly.png" alt="Fusion 360 assembly render" loading="lazy"><figcaption class="mono">Assembly</figcaption></figure>
-            <figure><img src="assets/img/lego-parts.png" alt="Printable parts list for the football field" loading="lazy"><figcaption class="mono">Printable parts list</figcaption></figure>
-          </div>
-          <p class="case-note">The whole field is an assembly of studs and bricks we modeled ourselves —
-          anyone with a printer and the parts list can build it too.</p>
-        </div>
-      </article>
-
-      <!-- THIS WEBSITE -->
-      <article class="case" id="case-site" data-pshape="8" style="--ac:#b388ff;">
-        <header class="case-head">
-          <p class="case-kicker mono">SCHOOL // 05 — BONUS BUILD · WEB ENGINEERING</p>
-          <h2>This Website</h2>
-          <dl class="case-meta mono">
-            <div><dt>STACK</dt><dd>HTML · CSS · JS · raw WebGL</dd></div>
-            <div><dt>DEPENDENCIES</dt><dd>Zero</dd></div>
-            <div><dt>HOSTED</dt><dd>GitHub Pages</dd></div>
-            <div><dt>BUDGET</dt><dd>60fps, no exceptions</dd></div>
-          </dl>
-        </header>
-        <div class="case-body">
-          <h3>A website is an engineering project too.</h3>
-          <p>So it went through the same design process as everything else here — and then got rebuilt
-          from scratch when the first two versions weren't good enough. You're looking at
-          <strong>version 3</strong>.</p>
-          <p>What lives behind the page isn't a video or a library — it's <strong>one swarm of
-          26,000 particles, simulated with spring physics on every single frame</strong> in a
-          hand-written WebGL engine. The shapes it forms — a gear, an Arduino, an airfoil, the
-          hockey board, a Lego brick, a globe, a padlock, a chemistry flask — are <strong>sampled
-          procedurally in code</strong>, point by point. Scroll or hover and every particle gets a new target and
-          flies: <strong>each one glows hotter the faster it's moving</strong>, then cools as the
-          machine settles. The cursor is a gentle force field — particles near it brighten and
-          drift aside. No Three.js. No GSAP. No frameworks at all.</p>
-          <div class="case-stats">
-            <div><em>0</em><small>dependencies &amp; frameworks</small></div>
-            <div><em>26K</em><small>particles, spring-simulated per frame</small></div>
-            <div><em>GPU</em><small>all motion on transform/shader</small></div>
-            <div><em>60</em><small>frames per second</small></div>
-          </div>
-          <h3>The rest of the machine</h3>
-          <p>Inertia smooth-scrolling, a scramble-text system, split-character reveals, a custom
-          cursor, hover image previews, and this case-study overlay — each one a small hand-rolled
-          module in one vanilla JS file. Looping work pauses off-screen, the canvas halts when the tab
-          hides, and <strong>prefers-reduced-motion switches the whole site to a calm static
-          mode</strong>. Version-controlled with git, deployed on GitHub Pages, source public like a
-          parts list.</p>
-          <ul class="case-chips mono"><li>Raw WebGL shaders</li><li>Virtual scroll</li><li>IntersectionObserver</li><li>Zero build step</li><li>Reduced-motion support</li></ul>
-        </div>
-      </article>
-
-      <!-- LOGS -->
-      <article class="case case-log" id="case-lantern" style="--ac:#e8c468;">
-        <header class="case-head">
-          <p class="case-kicker mono">FIELD LOG — 2025-01-08</p>
-          <h2>Laser Engraved Lantern</h2>
-        </header>
-        <figure class="case-hero"><img src="assets/img/lantern-cad.png" alt="Fusion 360 render of the lantern with a Titan silhouette cut into the side" loading="lazy"><figcaption class="mono">Fusion 360 render — Titan silhouette</figcaption></figure>
-        <div class="case-body">
-          <p>The first big project I completed in SELC — two weeks, modeled in Fusion 360. The process:
-          design silhouettes in <strong>Adobe Illustrator</strong>, laser-cut the images into wood,
-          assemble with a <strong>nail gun</strong>, spray-paint the structure, and put a candle inside
-          to light it up.</p>
-        </div>
-      </article>
-
-      <article class="case case-log" id="case-edp" style="--ac:#e8c468;">
-        <header class="case-head">
-          <p class="case-kicker mono">FIELD LOG — 2025-01-08</p>
-          <h2>Engineering Design Process vs. Scientific Method</h2>
-        </header>
-        <figure class="case-hero"><img src="assets/img/edp-venn.png" alt="Venn diagram comparing the Engineering Design Process and the Scientific Method" loading="lazy"><figcaption class="mono">My Venn diagram — where they overlap, where they split</figcaption></figure>
-        <div class="case-body">
-          <p>Both are key approaches in their fields. <strong>The Engineering Design Process is about
-          engineering a solution to a problem</strong> — making sure the product is well-made and meets
-          customer needs — <strong>while the Scientific Method observes and draws conclusions about how
-          the world works.</strong> I mapped the overlap in the diagram above.</p>
-        </div>
-      </article>
-
-      <article class="case case-log" id="case-baez" style="--ac:#e8c468;">
-        <header class="case-head">
-          <p class="case-kicker mono">FIELD LOG — 2025-01-08</p>
-          <h2>Hispanic Heritage Month</h2>
-        </header>
-        <figure class="case-hero"><img src="assets/img/baez-1.png" alt="Portrait of physicist Albert Vinicio Baez" loading="lazy"><figcaption class="mono">Albert Vinicio Baez</figcaption></figure>
-        <div class="case-body">
-          <p><strong>Albert Vinicio Baez</strong> was a pioneer in X-ray optics and co-developer of the
-          X-ray reflection microscope. In 1951 he went to Iraq for a year under UNESCO to help
-          establish the physics, chemistry, and biology departments at Baghdad University.</p>
-          <p class="mono case-cite">Al Thompson, George Castro; Albert Vinicio Baez. Physics Today, 1 November 2007; 60 (11): 75–76.</p>
-        </div>
-      </article>
-
-      <article class="case case-log" id="case-pennylog" style="--ac:#e8c468;">
-        <header class="case-head">
-          <p class="case-kicker mono">FIELD LOG — 2024-12-05</p>
-          <h2>Penny Hockey — Debrief</h2>
-        </header>
-        <figure class="case-hero"><img src="assets/img/penny-3.jpg" alt="The penny hockey board mid-build" loading="lazy"><figcaption class="mono">Mid-build</figcaption></figure>
-        <div class="case-body">
-          <p>The Penny Hockey project pulled together almost every skill from the year — woodworking
-          with dado cuts and miter joints, 3D design and printing, soldering LEDs and an LCD, and
-          Arduino programming managing multiple components at once. The full build story lives in
-          <a href="#/p/penny" data-case="case-penny">School Projects // 02 →</a></p>
-        </div>
-      </article>
-
-      <article class="case case-log" id="case-arduino" style="--ac:#e8c468;">
-        <header class="case-head">
-          <p class="case-kicker mono">FIELD LOG — 2024-11-22</p>
-          <h2>Introduction to Arduino</h2>
-        </header>
-        <figure class="case-hero"><img src="assets/img/arduino-circuit.png" alt="Tinkercad circuit with an Arduino, ultrasonic sensor and RGB LED" loading="lazy"><figcaption class="mono">Tinkercad circuit — ultrasonic sensor + RGB LED</figcaption></figure>
-        <div class="case-body">
-          <p>Our first SELC unit, built around the <strong>Arduino R4</strong>: LED blink circuits, a
-          photoresistor project, an RGB nightlight, a buzzer, a digital trumpet, Simon Says, distance
-          sensors, and LCD displays.</p>
-          <p>My favorite used an <strong>ultrasonic sensor to set an RGB LED's color by distance</strong> —
-          red within 10 inches, yellow from 10–20, green past 20. The distance sensor runs on pins
-          11 and 12 (trigger and echo) with the RGB LED on pins 3, 5, and 6. Code credit to
-          <a href="https://learn.sparkfun.com/tutorials" target="_blank" rel="noopener">SparkFun ↗</a>.
-          The unit wrapped with a Venn diagram comparing the three sensor types we used. Overall the
-          introduction to Arduino unit was really fun, and I'm looking forward to using more of the
-          Arduino in the future!</p>
-        </div>
-      </article>
-
-      <article class="case case-log" id="case-smart" style="--ac:#e8c468;">
-        <header class="case-head">
-          <p class="case-kicker mono">FIELD LOG — 2024-11-22</p>
-          <h2>SMART Goals</h2>
-        </header>
-        <div class="case-body">
-          <p>My SMART goals — the very first post, where this whole portfolio started. Specific,
-          measurable, achievable, relevant, time-bound: the same checklist every build here has to
-          pass before it leaves the sketchbook.</p>
-        </div>
-      </article>
-
-    </div>
-  </div>
-
-  <!-- ████ CURSOR + HOVER PREVIEW ████ -->
-  <div class="cursor" aria-hidden="true"><div class="cursor-dot"></div><div class="cursor-ring"><span class="mono">OPEN</span></div></div>
-  <div class="preview" aria-hidden="true"><img alt=""></div>
-
-  <noscript><style>.preloader{display:none}.loading #scroll-wrap{opacity:1}[data-reveal]{opacity:1!important;transform:none!important}</style></noscript>
-
-  <script src="js/gl.js" defer></script>
-  <script src="js/app.js" defer></script>
+        </section>
+    </section>
+    <section id="notebook" class="wrap shelf">
+      <h2>Notebook</h2>
+      <div class="entries">
+        <a class="entry" href="notebook/lantern/"><time datetime="2025-01-08">Jan 8, 2025</time><span>Laser Engraved Lantern</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+        <a class="entry" href="notebook/design-process/"><time datetime="2025-01-08">Jan 8, 2025</time><span>Engineering Design vs. the Scientific Method</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+        <a class="entry" href="notebook/baez/"><time datetime="2025-01-08">Jan 8, 2025</time><span>Hispanic Heritage Month</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+        <a class="entry" href="notebook/penny-hockey/"><time datetime="2024-12-05">Dec 5, 2024</time><span>What I Learned From Penny Hockey</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+        <a class="entry" href="notebook/arduino/"><time datetime="2024-11-22">Nov 22, 2024</time><span>Introduction to Arduino</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+        <a class="entry" href="notebook/smart-goals/"><time datetime="2024-11-22">Nov 22, 2024</time><span>SMART Goals</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+      </div>
+    </section>
+    <section id="about" class="wrap shelf">
+      <h2>About me</h2>
+      <div class="bio">
+        <p>My name is Eric Gorokhovsky. I go to Glenbrook South High School in Glenview, Illinois, and I’m in the Science and Engineering Learning Community. We call it SELC.</p>
+        <p>One of the first things we did was get an LED to blink. By December I was soldering a whole strip of them into a penny hockey board I’d made. That’s probably my favorite part of the class. I get to use what we learned on something I actually want to make.</p>
+        <p>Outside of school I swim, play video games, and hang out with my friends. I have two older brothers.</p>
+      </div>
+    </section>
+  </main>
+  <footer id="contact" class="wrap"><a href="https://github.com/EricGorokhovsky2009/Maker-Portfolio">Source on GitHub <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="#home">Back to top <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V4m-7 7 7-7 7 7"/></svg></a></footer>
 </body>
 </html>

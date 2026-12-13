@@ -1,394 +1,408 @@
-/* ════════════════════════════════════════════════════════════════════════
-   EG/v3 — INTERACTION LAYER
-   Vanilla JS, zero dependencies. Modules:
-     boot sequence · split text · scramble text · virtual inertia scroll
-     section tracking → HUD + particle morphs · custom cursor · hover
-     previews · case-study overlay with hash routing · mobile menu
-   ════════════════════════════════════════════════════════════════════════ */
 (() => {
   'use strict';
-
-  const html = document.documentElement;
-  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const fine = window.matchMedia('(pointer: fine)').matches && !('ontouchstart' in window);
-  const vscroll = fine && !reduced;
-  const lerp = (a, b, t) => a + (b - a) * t;
-  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-
-  if (fine && !reduced) html.classList.add('fine');
-  if (vscroll) html.classList.add('vscroll');
-  else html.classList.add('native-scroll');
-
-  const wrap = document.getElementById('scroll-wrap');
-  const content = document.getElementById('content');
-  const sections = [...document.querySelectorAll('.s')];
-  const ACCENTS = ['#62d9ff', '#7ae582', '#ffb454', '#b388ff', '#62d9ff'];
-  const PSHAPE_ACCENT = { 5: '#62d9ff', 6: '#ffb454', 7: '#f0625d', 8: '#b388ff', 9: '#7ae582' };
-  /* per-section field presence: full in hero/contact, receded behind copy */
-  const DIMS = [1, 0.55, 0.85, 0.6, 1];
-  const SHIFTS = [0, 1.05, 0.9, -1.05, 0];
-
-  /* ── age, computed from 2009-09-24 so it never goes stale ───────────── */
-  const AGE_WORDS = ['Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen',
-    'Eighteen', 'Nineteen', 'Twenty', 'Twenty-one', 'Twenty-two'];
-  const now = new Date();
-  let age = now.getFullYear() - 2009 - ((now.getMonth() < 8 || (now.getMonth() === 8 && now.getDate() < 24)) ? 1 : 0);
-  const ageWord = AGE_WORDS[age - 13] || String(age);
-  const ageTitle = document.getElementById('age-title');
-  if (ageTitle) ageTitle.textContent = `${ageWord} years old. Builder of working things.`;
-  const ageDd = document.getElementById('age-dd');
-  if (ageDd) ageDd.textContent = String(age);
-
-  /* ── split text ─────────────────────────────────────────────────────── */
-  const offsets = new Map();   // shared parent → running char offset
-  document.querySelectorAll('[data-split]').forEach((el) => {
-    const text = el.textContent;
-    const base = offsets.get(el.parentElement) || 0;
-    el.textContent = '';
-    [...text].forEach((c, i) => {
-      const s = document.createElement('span');
-      s.className = 'ch';
-      s.style.setProperty('--i', base + i);
-      s.textContent = c === ' ' ? ' ' : c;
-      el.appendChild(s);
-    });
-    offsets.set(el.parentElement, base + text.length);
+  const one = (s, root = document) => root.querySelector(s);
+  const all = (s, root = document) => [...root.querySelectorAll(s)];
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const range = (n, a, b) => Math.max(0, Math.min(1, (n - a) / (b - a)));
+  const ease = n => n*n*(3-2*n);
+  const curve = (n, a, b) => ease(range(n, a, b));
+  const mix = (a, b, t) => a + (b-a) * t;
+  const fly = (a, b, t) => ({
+    x: mix(a.x, b.x, t),
+    y: mix(a.y, b.y, t) - Math.sin(Math.PI*t) * 42
   });
-  document.querySelectorAll('[data-split-words]').forEach((el) => {
-    const words = el.textContent.split(' ');
-    el.textContent = '';
-    words.forEach((word, i) => {
-      const w = document.createElement('span');
-      w.className = 'w';
-      const inner = document.createElement('i');
-      inner.style.setProperty('--i', i);
-      inner.textContent = word;
-      w.appendChild(inner);
-      el.appendChild(w);
-      if (i < words.length - 1) el.appendChild(document.createTextNode(' '));
-    });
-  });
-
-  /* ── scramble text ──────────────────────────────────────────────────── */
-  const GLYPHS = '01<>/—·';
-  const scramble = (el, finalText, dur = 600) => {
-    if (reduced) { el.textContent = finalText; return; }
-    const from = performance.now();
-    const len = finalText.length;
-    if (el._scr) cancelAnimationFrame(el._scr);
-    const tick = (now) => {
-      const p = clamp((now - from) / dur, 0, 1);
-      let out = '';
-      for (let i = 0; i < len; i++) {
-        out += i / len < p ? finalText[i]
-          : GLYPHS[(Math.random() * GLYPHS.length) | 0];
-      }
-      el.textContent = out;
-      if (p < 1) el._scr = requestAnimationFrame(tick);
-    };
-    el._scr = requestAnimationFrame(tick);
-  };
-  document.querySelectorAll('[data-scramble]').forEach((el) => {
-    const orig = el.textContent;
-    el.addEventListener('pointerenter', () => scramble(el, orig, 450));
-  });
-
-  /* ── preloader / boot — quiet counter, then the screen lifts away ───── */
-  const pre = document.querySelector('.preloader');
-
-  let heroShown = false;
-  const revealHero = () => {
-    if (heroShown) return;
-    heroShown = true;
-    document.querySelectorAll('.s-hero [data-split]').forEach((el) => el.classList.add('in'));
-    document.querySelectorAll('.s-hero [data-reveal]').forEach((el) => el.classList.add('in'));
-  };
-
-  const finishBoot = () => {
-    pre.classList.add('done');
-    document.body.classList.remove('loading');
-    if (window.EGGL) window.EGGL.boot();
-    // the name waits for the ENGINE to say the intro has fully cleared —
-    // the gear lock fires eggl:locked in simulation time, so a slow frame
-    // rate can't make the text outrun the graphs
-    if (reduced || !window.EGGL) {
-      revealHero();
-    } else {
-      addEventListener('eggl:locked', () => setTimeout(revealHero, 450), { once: true });
-      setTimeout(revealHero, 16000);   // safety net if the engine stalls
-    }
-    openFromHash();
-  };
-  if (reduced) {
-    pre.classList.add('lift');
-    requestAnimationFrame(finishBoot);
-  } else {
-    // no counter — the diagram assembling IS the loading screen; hold it
-    // long enough to read, then hand over to the transformations
-    const t0 = performance.now(), DUR = 3000;
-    const pidTags = document.querySelector('.pid-tags');
-    setTimeout(() => pidTags && pidTags.classList.add('in'), 1100);
-    const tick = (nowT) => {
-      if (nowT - t0 < DUR) { requestAnimationFrame(tick); return; }
-      pre.classList.add('lift');
-      setTimeout(() => {
-        finishBoot();
-        // captions stay until the engine says the graphs have dissolved
-        const hideTags = () => pidTags && pidTags.classList.remove('in');
-        addEventListener('eggl:streams', hideTags, { once: true });
-        setTimeout(hideTags, 12000);   // safety net
-      }, 380);
-    };
-    requestAnimationFrame(tick);
+  const palette = ['#ff6935','#b69eff','#f8f6ea','#bddf92','#ffca71','#88bcff'];
+  function element(parent, name, color) {
+    const el = document.createElement('div');
+    el.className = name;
+    el.setAttribute('aria-hidden','true');
+    if (color) el.style.color = color;
+    parent.append(el);
+    return el;
   }
 
-  /* ── layout measurement ─────────────────────────────────────────────── */
-  let docH = 0, winH = window.innerHeight;
-  let anchors = [];          // scrollY at which each section is centered
-  let bounds = [];           // [top, bottom] per section
-  const measure = () => {
-    winH = window.innerHeight;
-    if (vscroll) wrap.style.height = `${content.scrollHeight}px`;
-    docH = (vscroll ? content.scrollHeight : document.body.scrollHeight) - winH;
-    bounds = sections.map((s) => [s.offsetTop, s.offsetTop + s.offsetHeight]);
-    anchors = sections.map((s) =>
-      clamp(s.offsetTop + s.offsetHeight / 2 - winH / 2, 0, Math.max(docH, 1)));
-  };
-  measure();
-  if ('ResizeObserver' in window) new ResizeObserver(measure).observe(content);
-  window.addEventListener('resize', measure);
-
-  /* ── reveal-on-scroll (rAF-driven so it works with transformed content) */
-  let revealables = [
-    ...document.querySelectorAll('[data-reveal]:not(.in)'),
-    ...document.querySelectorAll('[data-split]:not(.in)'),
-    ...document.querySelectorAll('[data-split-words]'),
-  ].filter((el) => !el.closest('.menu') && !el.closest('.case-layer'));
-  const checkReveals = () => {
-    if (!revealables.length) return;
-    const limit = winH * 0.92;
-    revealables = revealables.filter((el) => {
-      const r = el.getBoundingClientRect();
-      if (r.top < limit && r.bottom > 0) { el.classList.add('in'); return false; }
-      return true;
-    });
-  };
-  if (reduced) revealables.forEach((el) => el.classList.add('in'));
-
-  /* ── HUD + particle feed ────────────────────────────────────────────── */
-  const hudIndex = document.getElementById('hud-index');
-  const hudName = document.getElementById('hud-name');
-  const hudBar = document.getElementById('hud-bar');
-  const hudPct = document.getElementById('hud-pct');
-  let hudSec = -1;
-  const updateHud = (y) => {
-    const p = docH > 0 ? clamp(y / docH, 0, 1) : 0;
-    hudBar.style.transform = `scaleX(${p})`;
-    hudPct.textContent = `${Math.round(p * 100)}%`;
-    const mid = y + winH * 0.5;
-    let idx = 0;
-    for (let i = 0; i < bounds.length; i++) {
-      if (mid >= bounds[i][0]) idx = i;
-    }
-    if (idx !== hudSec) {
-      hudSec = idx;
-      hudIndex.textContent = String(idx).padStart(2, '0');
-      scramble(hudName, sections[idx].dataset.name, 500);
-    }
-    if (window.EGGL) {
-      let m = 0;
-      for (let i = 0; i < anchors.length - 1; i++) {
-        if (y >= anchors[i]) {
-          const span = Math.max(anchors[i + 1] - anchors[i], 1);
-          m = i + clamp((y - anchors[i]) / span, 0, 1);
+  function crew(root, count, seed = 0) {
+    const layer = element(root, 'crew');
+    return Array.from({length: count}, (_, i) => {
+      const color = palette[(i+seed) % palette.length];
+      const arrow = element(layer, 'mouse', color);
+      arrow.innerHTML = '<svg viewBox="0 0 28 36"><path d="M1 1v29l7.5-7.5L14 35l5-2.3-5.4-12H25Z"/></svg>';
+      const handles = element(layer, 'handles', color);
+      handles.innerHTML = '<i></i><i></i><i></i><i></i>';
+      const caret = element(layer, 'caret', color);
+      function place(el, x, y, opacity, transform = '') {
+        el.style.opacity = opacity;
+        el.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0) ' + transform;
+      }
+      return {
+        point(pos, opacity, press = 0) {
+          place(arrow, pos.x, pos.y, opacity, 'rotate(' + ((i % 3 - 1)*7 - 9) + 'deg) scale(' + (1 - press*.24) + ')');
+        },
+        select({x,y,w,h}, alpha) {
+          place(handles, x,y, alpha);
+          handles.style.width = w + 'px';
+          handles.style.height = h + 'px';
+        },
+        type(pos, h, alpha) {
+          place(caret, pos.x, pos.y - .72*h, alpha);
+          caret.style.height = h + 'px';
         }
-      }
-      window.EGGL.setMorph(m);
-      const lo = clamp(Math.floor(m), 0, 4);
-      const hi = clamp(Math.ceil(m), 0, 4);
-      const f = m - lo;
-      const wide = window.innerWidth > 900;
-      window.EGGL.setComposition(
-        DIMS[lo] + (DIMS[hi] - DIMS[lo]) * f,
-        wide ? SHIFTS[lo] + (SHIFTS[hi] - SHIFTS[lo]) * f : 0
-      );
-      if (heldShape() == null) {
-        window.EGGL.setColors(ACCENTS[clamp(Math.round(m), 0, 4)], ACCENTS[hi]);
-      }
-    }
-  };
-
-  /* ── cursor + hover preview ─────────────────────────────────────────── */
-  const cursor = document.querySelector('.cursor');
-  const dot = document.querySelector('.cursor-dot');
-  const ringEl = document.querySelector('.cursor-ring');
-  const preview = document.querySelector('.preview');
-  const previewImg = preview.querySelector('img');
-  let mx = innerWidth / 2, my = innerHeight / 2;
-  let dx = mx, dy = my, rx = mx, ry = my, px = mx, py = my;
-
-  window.addEventListener('pointermove', (e) => {
-    mx = e.clientX; my = e.clientY;
-    if (window.EGGL) {
-      window.EGGL.setMouse((mx / innerWidth) * 2 - 1, -((my / innerHeight) * 2 - 1));
-    }
-  }, { passive: true });
-
-  /* hover state → particle override (project rows reshape the field) */
-  let hoverShape = null;   // from hovering a project row
-  let caseShape = null;    // from an open case study
-  const heldShape = () => (caseShape != null ? caseShape : hoverShape);
-  const applyShape = () => {
-    if (!window.EGGL) return;
-    const s = heldShape();
-    window.EGGL.setOverride(s);
-    if (s != null) window.EGGL.setColors(PSHAPE_ACCENT[s] || '#62d9ff', '#e8f4ff');
-  };
-
-  if (fine) {
-    document.addEventListener('pointerover', (e) => {
-      const link = e.target.closest('a, button, .proj, .log');
-      cursor.classList.toggle('is-link', !!link);
-      const proj = e.target.closest('.proj[data-img]');
-      if (proj && proj.dataset.img) {
-        previewImg.src = proj.dataset.img;
-        preview.classList.add('show');
-      } else {
-        preview.classList.remove('show');
-      }
-      const shapeEl = e.target.closest('.proj[data-pshape]');
-      const ns = shapeEl ? +shapeEl.dataset.pshape : null;
-      if (ns !== hoverShape) { hoverShape = ns; applyShape(); }
-    });
-    document.documentElement.addEventListener('pointerleave', () => {
-      if (hoverShape != null) { hoverShape = null; applyShape(); }
+      };
     });
   }
 
-  /* ── virtual inertia scroll + master rAF ────────────────────────────── */
-  let cur = window.scrollY, target = cur;
-  const loop = () => {
-    requestAnimationFrame(loop);
-    target = window.scrollY;
-    if (vscroll) {
-      cur = lerp(cur, target, 0.085);
-      if (Math.abs(cur - target) < 0.05) cur = target;
-      content.style.transform = `translate3d(0, ${-cur}px, 0)`;
-    } else {
-      cur = target;
+  // Measure real glyphs including wrapped lines. Only the visible area changes
+  // while typing, so text selection, accessibility and layout remain intact.
+  function writer(el, container) {
+    const root = container.getBoundingClientRect();
+    const box = el.getBoundingClientRect();
+    const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    const r = document.createRange();
+    const letters = [];
+    while (walk.nextNode()) {
+      const node = walk.currentNode;
+      for (let n=0; n<node.length; n++) {
+        r.setStart(node,n); r.setEnd(node,n+1);
+        const b = r.getBoundingClientRect();
+        if (b.width > 0) letters.push({ x: b.right-box.left, y: b.top-box.top, h: b.height });
+      }
     }
-    updateHud(cur);
-    checkReveals();
-    if (fine) {
-      dx = lerp(dx, mx, 0.6); dy = lerp(dy, my, 0.6);
-      rx = lerp(rx, mx, 0.18); ry = lerp(ry, my, 0.18);
-      dot.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
-      ringEl.style.transform = `translate3d(${rx}px, ${ry}px, 0)`;
-      px = lerp(px, mx + 28, 0.12); py = lerp(py, my + 24, 0.12);
-      preview.style.transform = `translate3d(${px}px, ${py}px, 0) scale(${preview.classList.contains('show') ? 1 : 0.9})`;
-    }
-  };
-  requestAnimationFrame(loop);
-
-  /* ── anchor navigation ──────────────────────────────────────────────── */
-  const menu = document.querySelector('.menu');
-  const burger = document.querySelector('.burger');
-  document.querySelectorAll('[data-nav]').forEach((a) => {
-    a.addEventListener('click', (e) => {
-      const id = a.getAttribute('href').slice(1);
-      const el = document.getElementById(id);
-      if (!el) return;
-      e.preventDefault();
-      closeMenu();
-      if (vscroll) window.scrollTo(0, el.offsetTop);
-      else window.scrollTo({ top: el.offsetTop, behavior: reduced ? 'auto' : 'smooth' });
-    });
-  });
-
-  const closeMenu = () => {
-    menu.classList.remove('open');
-    burger.setAttribute('aria-expanded', 'false');
-    menu.setAttribute('aria-hidden', 'true');
-  };
-  burger.addEventListener('click', () => {
-    const open = !menu.classList.contains('open');
-    menu.classList.toggle('open', open);
-    burger.setAttribute('aria-expanded', String(open));
-    menu.setAttribute('aria-hidden', String(!open));
-    if (open) menu.querySelectorAll('[data-split]').forEach((el) => el.classList.add('in'));
-  });
-
-  /* ── case-study overlay + hash routing ──────────────────────────────── */
-  const layer = document.querySelector('.case-layer');
-  const caseScroll = document.querySelector('.case-scroll');
-  const caseClose = document.querySelector('.case-close');
-  const ROUTES = {};
-  document.querySelectorAll('[data-case]').forEach((a) => {
-    ROUTES[a.getAttribute('href').slice(2)] = a.dataset.case;
-  });
-  let activeCase = null;
-
-  const openCase = (caseId, push) => {
-    const el = document.getElementById(caseId);
-    if (!el || activeCase === el) return;
-    if (activeCase) activeCase.classList.remove('active');
-    activeCase = el;
-    el.classList.add('active');
-    layer.classList.add('open');
-    layer.setAttribute('aria-hidden', 'false');
-    caseScroll.scrollTop = 0;
-    document.body.style.overflow = 'hidden';
-    if (push) {
-      const route = Object.keys(ROUTES).find((r) => ROUTES[r] === caseId);
-      if (route) history.pushState({ eg: caseId }, '', `#/${route}`);
-    }
-    caseShape = el.dataset.pshape ? +el.dataset.pshape : null;
-    applyShape();
-    caseClose.focus({ preventScroll: true });
-  };
-  const closeCase = (fromPop) => {
-    if (!activeCase) return;
-    layer.classList.remove('open');
-    layer.setAttribute('aria-hidden', 'true');
-    document.body.style.overflow = '';
-    const el = activeCase;
-    activeCase = null;
-    caseShape = null;
-    hoverShape = null;
-    applyShape();
-    setTimeout(() => el.classList.remove('active'), 450);
-    if (!fromPop && location.hash.startsWith('#/')) {
-      history.pushState(null, '', location.pathname + location.search);
-    }
-  };
-  document.querySelectorAll('[data-case]').forEach((a) => {
-    a.addEventListener('click', (e) => {
-      e.preventDefault();
-      openCase(a.dataset.case, true);
-    });
-  });
-  caseClose.addEventListener('click', () => closeCase(false));
-  caseScroll.addEventListener('click', (e) => {
-    if (e.target === caseScroll) closeCase(false);
-  });
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') { closeCase(false); closeMenu(); }
-  });
-  window.addEventListener('popstate', () => {
-    const route = location.hash.startsWith('#/') ? location.hash.slice(2) : null;
-    if (route && ROUTES[route]) openCase(ROUTES[route], false);
-    else closeCase(true);
-  });
-  const openFromHash = () => {
-    const route = location.hash.startsWith('#/') ? location.hash.slice(2) : null;
-    if (route && ROUTES[route]) openCase(ROUTES[route], false);
-  };
-
-  /* ── pause skills marquee off-screen ────────────────────────────────── */
-  const marquee = document.querySelector('.skills-marquee');
-  if (marquee && 'IntersectionObserver' in window) {
-    new IntersectionObserver(([e]) => {
-      marquee.classList.toggle('paused', !e.isIntersecting);
-    }).observe(marquee);
+    return t => {
+      const glyph = letters[Math.max(0,Math.floor(t*letters.length)-1)];
+      const {x,y,h} = glyph || { x: 0, y: 0, h: 0 };
+      const top = Math.max(0, y+1);
+      const bottom = y+h;
+      el.style.clipPath = t === 1 ? '' : 'polygon(-5% -10%,105% -10%,105% '+top+'px,'+
+        x+'px '+top+'px,'+x+'px '+bottom+'px,-5% '+bottom+'px)';
+      el.style.visibility = t < 1/letters.length ? 'hidden' : '';
+      return {x: box.left-root.left+x, y: box.top-root.top+y+h*.7, h};
+    };
   }
+
+  function opening(stage) {
+    const shell = stage.parentElement;
+    document.body.classList.add('moving');
+    const title = one('.mast');
+    const words = all('span', title);
+    const logo = one('.brand');
+    const nav = one('.top nav');
+    const byline = one('.byline');
+    const caption = one('.byline p');
+    const copy = one('.deck-copy');
+    const link = one('.deck-link');
+    const replay = one('.replay');
+    const team = crew(stage, 6);
+    const introLength = 3350;
+    let model, w, h, phone, portrait, rects, types, previous = 0, frame = 0;
+    let start = performance.now(), skip = !!location.hash || scrollY > 30;
+    let visible = true, p = 0, goal = 0, mx = 0, my = 0, tx = 0, ty = 0;
+    let lastIntro = -1, copyStart = null;
+    function measure() {
+      w = stage.clientWidth; h = stage.clientHeight; phone = w <= 760;
+      portrait = (phone && !(innerHeight<=510 && innerWidth>innerHeight)) || w<=h;
+      for (const el of [title, ...words, nav, logo, byline, copy]) el.style.transform = '';
+      const bounds = stage.getBoundingClientRect();
+      rects = [...words, nav, logo].map(el => {
+        const b = el.getBoundingClientRect();
+        const stops = [];
+        if (words.includes(el)) {
+          const r = document.createRange();
+          for (let j=1; j<=el.textContent.length; j++) {
+            r.setStart(el.firstChild, 0);
+            r.setEnd(el.firstChild, j);
+            stops.push(Math.min(1, r.getBoundingClientRect().width / b.width));
+          }
+        }
+        return { x:b.left-bounds.left, y:b.top-bounds.top, w:b.width, h:b.height, stops };
+      });
+      types = [caption, one('h2',copy), one('p',copy)].map(el => writer(el, stage));
+      model?.resize();
+      lastIntro = -1;
+      scroll();
+    }
+    function scroll() {
+      const box = shell.getBoundingClientRect();
+      goal = range(-box.top, 0, box.height - h - .1*h);
+      if (goal > .03) skip = true;
+      queue();
+    }
+    function queue() {
+      if (!frame && visible && !document.hidden) frame = requestAnimationFrame(draw);
+    }
+
+    // Independent edits first, then each pointer grabs its own part of the CAD.
+    function compose(t) {
+      const destinations = [];
+      for (let i=0; i<4; i++) {
+        const el = [...words,nav,logo][i];
+        const box = rects[i];
+        const a = i === 0 ? 0 : i === 1 ? 170 : i === 2 ? 280 : 80;
+        const write = range(t,a,a+520);
+        const drag = curve(t, a+590, a+1140);
+        const factor = i<2 ? mix(.58,1,drag) : 1;
+        const deltaX = (1-drag)*[w*.08,-w*.08,-w*(phone ? .10 : .20),w*(phone ? .065 : .21)][i];
+        const deltaY = (1-drag)*[h*.08,h*.1,0,0][i];
+        const alpha = curve(t,a,a+140);
+        el.style.opacity = alpha;
+        el.style.transform = drag===1 ? '' : 'translate('+deltaX+'px,'+deltaY+'px) scale('+factor+')';
+        const letters = i<2 ? el.textContent.length : 22;
+        const step = Math.ceil(write*letters);
+        const right = step===letters ? 1 : box.stops[step-1] ?? step/letters;
+        el.style.clipPath = right<1 ? 'inset(-12% '+((1-right)*100)+'% -10% -5%)' : '';
+        const x = box.x+deltaX+(i === 1 ? box.w*(1-factor) : 0);
+        const y = box.y+deltaY;
+        const b = {x:x-4,y:y-3,w:box.w*factor+8,h:box.h*factor+6};
+        const tip = {x:x+box.w*factor*right,y:y+box.h*factor*.68};
+        team[i].type(tip,b.h*.82,write<1 ? alpha : 0);
+        team[i].select(b,curve(t,a+470,a+580)*(1-curve(t,a+1120,a+1330)));
+        destinations[i] = fly(tip, {x:b.x+b.w,y:b.y+b.h},curve(t,a+510,a+650));
+      }
+      // Backspace a few letters before finishing the caption.
+      let amount = range(t,420,1460)*.64;
+      if (t>1580) amount = .64 - .136*range(t,1580,1780) + .496*range(t,1830,2570);
+      const cap = types[0](amount);
+      team[4].type(cap,cap.h, t>420 && t<2580 ? 1 : 0);
+      destinations[4] = cap;
+      const arrow = one('.down');
+      const drop = curve(t,710,1500);
+      arrow.style.transform = 'translateY('+((1-drop)*-h*.38)+'px) rotate('+((1-drop)*-90)+'deg)';
+      arrow.style.opacity = drop;
+      destinations[5] = {x:w*.935,y:h*(.53+drop*.37)};
+      return destinations;
+    }
+
+    function draw(now) {
+      frame = 0;
+      const dt = Math.min(70,now-previous);
+      previous = now;
+      p = mix(p,goal,1-Math.exp(-dt/72));
+      if (Math.abs(p-goal)<.00015) p=goal;
+      mx = mix(mx,tx,1-Math.exp(-dt/190));
+      my = mix(my,ty,1-Math.exp(-dt/190));
+      const t = skip ? introLength : Math.max(0, Math.min(now-start,introLength));
+      const entering = curve(t,830,2690);
+      const show = curve(t,730,1250);
+      const slide = curve(p,.04,.8);
+      const fade = curve(p,.03,.45);
+      const parts = model?.draw(slide,entering,mx,my,now);
+      const image = model ? one('canvas',stage) : one('img',link);
+      image.style.opacity = show;
+      if (!model) image.style.transform = 'scale(' + mix(.47,1,entering) + ') rotate('+(-22*(1-entering))+'deg)';
+      const left = portrait ? (phone ? 2 : 5) : phone ? mix(23,46,slide) : mix(18.5,37,slide);
+      link.style.left = left + '%';
+      link.style.top = mix(portrait ? 31:25,portrait ? 8:16,slide)+'%';
+      const points = t < introLength || t !== lastIntro ? compose(t) : null;
+      lastIntro = t;
+      title.style.transform = fade===0 ? '' : 'translateY('+(-fade*46)+'%) scale('+(1+fade*.32)+')';
+      title.style.opacity = 1-fade;
+      byline.style.opacity = 1-fade;
+      byline.inert = fade>.75;
+      replay.hidden = t<introLength || p>.02;
+      // If the reader stops scrolling during a sentence, finish typing it.
+      if (p < .34) copyStart = null;
+      if (copyStart == null && p >= .46) copyStart = now;
+      const writing = copyStart == null ? p : Math.max(p, Math.min(1,.46+(now-copyStart)/2350));
+      const heading = types[1](range(writing,.38,.66));
+      const body = types[2](range(writing,.58,.92));
+      copy.style.opacity = curve(p,.34,.5);
+      copy.inert = writing<.72;
+      one('.open',copy).style.opacity = curve(writing,.78,.94);
+      one('.open',copy).style.transform = 'translateY('+(1-curve(writing,.75,1))*24+'px)';
+      if (t===introLength) {
+        team[0].type(heading,heading.h*.84,writing>.38 && writing<.66 ? 1:0);
+        team[1].type(body,body.h,writing>.58 && writing<.92 ? 1:0);
+      }
+      team.forEach((cursor,i) => {
+        const begin = [0,170,280,90,410,690][i];
+        const target = parts?.[i] || {x:w*(i%2 ? .72:.28),y:h*.51};
+        const final = { x:target.x+(i%2 ? 9:-9), y:target.y+4 };
+        const grab = i===4 ? 2560:1230+i*93;
+        const startPoint = points?.[i] || final;
+        let pos = fly(startPoint,final,curve(t,grab,grab+420));
+        const appears = curve(t,begin,begin+150);
+        let alpha = appears * (1-curve(t,2700+i*67,2990+i*67));
+        const press = Math.sin(Math.PI*range(t,grab+370,grab+590));
+        if (p>0) {
+          alpha = Math.max(alpha,curve(p,.01,.09)*(1-curve(writing,.78+i*.024,.92+i*.016)));
+          if (i===0) pos = fly(final,heading,curve(p,.27,.38));
+          if (i===1) pos = fly(final,body,curve(writing,.45,.58));
+        }
+        cursor.point(pos,alpha,press);
+      });
+      if (!visible || document.hidden) return;
+      if (t<introLength || p!==goal || (copyStart!=null && writing<1) || Math.abs(tx-mx)+Math.abs(ty-my)>.002) queue();
+    }
+    replay.onclick = () => { skip=false; start=performance.now(); queue() };
+    stage.addEventListener('pointermove', e => {
+      if (e.pointerType==='touch') return;
+      tx=e.clientX/w-.5; ty=e.clientY/h-.5; queue();
+    });
+    stage.addEventListener('pointerleave',()=>{tx=ty=0; queue()});
+    addEventListener('scroll',scroll,{passive:true});
+    document.addEventListener('visibilitychange',queue);
+    new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; queue() }).observe(stage);
+    new ResizeObserver(measure).observe(stage);
+    document.fonts.ready.then(measure);
+    measure();
+    import('./deck.js').then(m=>m.createDeck(stage)).then(scene => {
+      model=scene;
+      stage.classList.add('model-ready');
+      queue();
+    }).catch(() => { /* Keep the rendered product on devices without WebGL. */ });
+  }
+
+  // Sample the monogram, then let a field of independent mouse pointers form it.
+  function cursorMark(canvas) {
+    const c = canvas.getContext('2d');
+    const logo = new Path2D('M4 1H34V10H15V18H30V27H15V36H34V45H4ZM66 16H55V10H46V36H55V28H51V20H66V45H35V1H66Z');
+    const points = [];
+    for (let y=2; y<46; y+=2.55) for (let x=5; x<71; x+=2.4) {
+      if (c.isPointInPath(logo,x,y)) points.push([x,y]);
+    }
+    const cursor = new Path2D('M0 0V30L8 23L14 35L19 33L13 21H25Z');
+    const render = progress => {
+      c.clearRect(0,0,canvas.width,canvas.height);
+      for (const [i,[x,y]] of points.entries()) {
+        const t = 1-curve(progress,Math.abs(Math.cos(i*9))*.45,.65+Math.abs(Math.cos(i*2))*.35);
+        c.save();
+        c.translate(155+17*x-3.9*y+Math.sin(i*3)*800*t, 40+17*y+Math.cos(i*4)*520*t);
+        c.rotate(-.38+t*i*.02);
+        c.fillStyle = i%19 ? '#eeeae2' : '#ff5824';
+        c.fill(cursor);
+        c.restore();
+      }
+    };
+    render(1);
+    one('.backup',canvas.parentElement).hidden=true;
+    return render;
+  }
+
+  function filmEdits(section, n) {
+    const visual = one('.visual',section);
+    const heading = one('h1,h2',section);
+    const team = crew(section,4,n+1);
+    const prints = all('.print',visual);
+    const lines = all('.art path',visual).filter(el=>!el.closest('defs') && !el.classList.contains('swirl'));
+    const lengths = lines.map(l=>l.getTotalLength());
+    const article = document.body.classList.contains('story');
+    // Cache the two strokes the pointers draw in the visual's own coordinates.
+    const paths = lines.length ? (section.classList.contains('wind-tunnel') ? [0,3] : [1,9]) : [];
+    let traces = [];
+    const mark = one('canvas',visual);
+    const paint = mark && cursorMark(mark);
+    let name, body, w, h, x, y, vw, vh, current = -1, last = 0, frame = 0;
+    let started, inView = false;
+    function measure() {
+      visual.style.transform = '';
+      const bounds = section.getBoundingClientRect();
+      const box = visual.getBoundingClientRect();
+      w=bounds.width; h=bounds.height;
+      x=box.left-bounds.left; y=box.top-bounds.top; vw=box.width; vh=box.height;
+      traces = paths.map(i => {
+        const line = lines[i], matrix = line.getScreenCTM();
+        return Array.from({length:121}, (_,k) => {
+          const p = line.getPointAtLength(lengths[i]*k/120).matrixTransform(matrix);
+          return { x:p.x-box.left, y:p.y-box.top };
+        });
+      });
+      name = writer(heading,section);
+      body = writer(one('p',section),section);
+      current = -1;
+    }
+    function draw(t) {
+      const a = name(range(t,.08,.51));
+      const b = body(range(t,.31,.86));
+      const opacity = curve(t,0,.09)*(1-curve(t,.81,1));
+      team[0].point(a,opacity); team[0].type(a,a.h*.78,t<.51?opacity:0);
+      team[1].point(b,opacity*curve(t,.16,.32)); team[1].type(b,b.h,t<.86?opacity:0);
+      const drag = curve(t,.03,.78);
+      const scale = mix(.38,1,drag);
+      const dx = (1-drag)*w*(n%2 ? .2:-.2);
+      const dy = (1-drag)*h*.16;
+      const left = x+dx+vw*(1-scale)/2, top = y+dy+vh*(1-scale)/2;
+      team[2].select({x:left,y:top,w:vw*scale,h:vh*scale},opacity*(1-curve(t,.5,.8)));
+      const corners = [{x:left+vw*scale,y:top+vh*scale}, {x:left,y:top}];
+      corners.forEach((corner,k) => {
+        if (!traces.length) return team[2+k].point(corner,opacity);
+        const stroke = curve(t,.23+k*.09,.88+k*.09);
+        const point = traces[k][Math.round(stroke*120)];
+        const tip = { x:left+point.x*scale, y:top+point.y*scale };
+        team[2+k].point(fly(corner, tip,curve(t,.08+k*.09,.23+k*.09)), opacity);
+      });
+      visual.style.transform = drag===1 ? '' : 'translate('+dx+'px,'+dy+'px) scale('+scale+')';
+      visual.style.opacity = curve(t,0,.32);
+      prints.forEach((el,i)=>{
+        const f = curve(t,.06+.14*i,.6+i*.17);
+        el.style.transform = f===1 ? '' : 'translate('+(1-f)*(i%2?48:-48)+'%, '+((1-f)*65)+'%) rotate('+((1-f)*(i%2?-34:40))+'deg)';
+        el.style.opacity = f;
+      });
+      lines.forEach((line,i)=>{
+        const k = paths.indexOf(i);
+        const u = k<0 ? curve(t, .11+.29*i/lines.length, .65+.33*i/lines.length) : curve(t,.23+k*.09,.88+k*.09);
+        line.style.strokeDasharray = u===1 ? '' : lengths[i];
+        line.style.strokeDashoffset = (1-u)*lengths[i];
+        line.style.fillOpacity = u;
+      });
+      paint?.(t);
+      const action = one('.open',section);
+      if (action) action.style.opacity = curve(t,.63,.92);
+    }
+    // Scrub with fast scrolling. Once a section is in view, let the edit finish
+    // even when the visitor takes their hand off the trackpad.
+    function advance(now) {
+      frame=0;
+      const delta=Math.min(80,now-last);
+      last=now;
+      const top=section.getBoundingClientRect().top;
+      const extent = Math.min(h,innerHeight);
+      const progress = range(innerHeight-top,.14*extent,.91*extent);
+      if (started == null && (progress>0 || article)) started=now;
+      const elapsed = started == null ? 0 : (now-started)/1450;
+      const goal = top<0 || current===1 ? 1 : Math.max(article ? 0 : progress, Math.min(1,elapsed));
+      if (current<0) current = top<0 ? 1:0;
+      current = mix(current,goal,1-Math.exp(-delta/86));
+      if (goal>=1 && current>.998) current=1;
+      draw(current);
+      if (inView && current<1 && started!=null) frame=requestAnimationFrame(advance);
+    }
+    function schedule() { if (!frame && inView) frame=requestAnimationFrame(advance) }
+    new IntersectionObserver(([entry])=>{
+      inView=entry.isIntersecting;
+      if (!inView && entry.boundingClientRect.top>=innerHeight) {
+        current=-1; started=null;
+      }
+      if (inView) {
+        if (current===-1) { measure(); draw(entry.boundingClientRect.top<0 ? 1 : 0) }
+        schedule();
+      }
+    },{threshold:[0,.08,.17,.24,.4,.7]}).observe(section);
+    // A very short viewport may never reach an observer threshold.
+    addEventListener('scroll',()=>{ if (inView && started==null) schedule() },{passive:true});
+    new ResizeObserver(()=>{ if (inView) { measure(); schedule() } }).observe(section);
+    section.addEventListener('focusin',()=>{ if (!name) measure(); started=-5000; current=1; draw(1) });
+    document.fonts.ready.then(()=>{ if (inView) { measure(); schedule() } });
+  }
+
+  function revealNotes() {
+    const watch = new IntersectionObserver(list => {
+      list.forEach(({target,isIntersecting}) => {
+        if (!isIntersecting) return;
+        watch.unobserve(target);
+        target.animate([
+          { opacity:0, transform:'translateY(44px) rotate(1.6deg)', clipPath:'inset(0 100% 0 0)' },
+          { opacity:1, transform:'none', clipPath:'inset(0)' }
+        ],{duration:760,easing:'cubic-bezier(.16,.7,.16,1)'});
+      });
+    });
+    all('.entry,.shelf h2,.bio p,.chapter,.note-art,.note-copy').forEach(el=>watch.observe(el));
+  }
+
+  if (!motion.matches) {
+    all('.film').forEach(filmEdits);
+    revealNotes();
+  }
+
+
+  const stage = one('.stage');
+  if (stage && !motion.matches) opening(stage);
 })();

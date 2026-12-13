@@ -264,3 +264,72 @@ body:has(#player[open]) { overflow:hidden }
 @keyframes trace { from { stroke-dashoffset:1 } to { stroke-dashoffset:0 } }
 @keyframes appear { from { opacity:0; transform:translateY(9px) } }
 @keyframes meter { 0% { transform:scaleY(.16) } 45% { transform:scaleY(1.26) } 70% { transform:scaleY(.9) } 100% { transform:scaleY(1) } }
+
+/* Keep the related drawing in view while reading each part of the build. */
+.spread,.construction {
+  display:grid; grid-template-columns:minmax(0, .92fr) minmax(0,1.08fr);
+  align-items:start; gap:clamp(36px,7vw,118px);
+}
+.spread { padding-block:clamp(68px,7vw,125px); border-top:1px solid var(--hair) }
+.spread .copy p,.construction p { max-width:62ch; font-size:clamp(17px,1.26vw,20px); line-height:1.61; letter-spacing:-.012em }
+.construction { grid-template-columns:repeat(2,minmax(0,1fr)); margin-bottom:clamp(32px,4vw,64px) }
+.construction p+p { margin-top:0 }
+.article-heading figure { margin-top:clamp(25px,3.2vw,52px) }
+.article-heading figcaption { color:var(--text); font-size:clamp(15px,1.12vw,18px); margin-top:16px; letter-spacing:-.015em }
+.article-heading img { border-radius:12px }
+.source { border-bottom:1px solid var(--accent); padding:9px 0; margin-top:22px; font-size:clamp(16px,1.45vw,21px) }
+.source svg { transition:transform .22s }
+.source:hover svg { transform:translateX(5px) }
+.jump>p a { color:var(--ink); text-decoration:underline; text-underline-offset:4px }
+.packet ol { margin:0; padding:0; display:grid; grid-template-columns:1fr 4fr 4fr 1fr 1fr; gap:2.6%; list-style:none }
+.packet li { font:620 clamp(12px,1.02vw,16px) var(--display); display:grid; gap:0 4%; text-align:center; align-items:start; color:var(--accent) }
+.packet li:nth-child(2),.packet li:nth-child(3) { grid-template-columns:repeat(4,minmax(0,1fr)) }
+.packet li:nth-child(2) { color:#87ddc7 }
+.packet li:nth-child(3) { color:#f2c375 }
+.packet li:nth-child(4) { color:#b3c6ff }
+.packet li:last-child { color:#e0dcd3 }
+.packet li i { grid-row:1; width:100%; margin-bottom:12px; display:block; height:clamp(28px,3.65vw,54px); background:currentColor; border-radius:4px }
+.packet li span { grid-column:1/-1; justify-self:center; white-space:nowrap }
+.loop { padding:1.3em; overflow:auto; font:clamp(13px,1.14vw,18px)/1.72 ui-monospace,Menlo,monospace; background:#1b1b19; border-radius:12px; margin-bottom:0 }
+.loop em { color:#efb597; font-style:normal }
+.loop b { color:#87ddc7; font-weight:400 }
+@media(min-width:871px) and (min-height:680px) {
+  .article-heading,.build .drawing,.controls .test { position:sticky; top:8svh; align-self:start }
+  .build .drawing, .controls .test { top:14svh }
+  .article-heading img { max-height:53svh; object-fit:contain }
+}
+@media(max-width:870px) {
+  .spread { grid-template-columns:1fr; gap:36px; padding-block:52px }
+  .article-heading figure { max-width:570px }
+  .construction { grid-template-columns:1fr; gap:1em }
+  .spread .copy p, .construction p { max-width:67ch }
+  .article-heading h2 { font-size:clamp(38px,7.4vw,56px) }
+  .intro p { text-align:inherit }
+  .top nav { gap:16px }
+}
+@media(max-width:720px) { .intro p { text-align:center } .top .controls-link { display:none } }
+@media(max-width:540px) {
+  .top { font-size:14px }
+  .top nav { gap:12px }
+  .spread { gap:30px }
+  .packet ol { gap:2% }
+  .packet li { font-size:12px }
+  .article-heading figure { margin-top:24px }
+  .source { margin-top:13px }
+  .loop { padding:1em .75em; font-size:clamp(10px,2.97vw,14px) }
+}
+@media(max-width:365px) {
+  .top nav { gap:9px }
+  .top { font-size:13px }
+  .top .back svg { width:12px }
+}
+@media (prefers-reduced-motion:no-preference) {
+  @supports(animation-timeline:view()) {
+    .packet li { animation:assemble linear both; animation-timeline:view(); animation-range:entry 0% cover 42% }
+    .packet li:nth-child(2) { animation-range-end:cover 38% }
+    .packet li:nth-child(3) { animation-range-end:cover 34% }
+    .packet li:nth-child(4) { animation-range-end:cover 30% }
+    .packet li:nth-child(5) { animation-range-end:cover 26% }
+    @keyframes assemble { from { translate:0 32px; clip-path:inset(0 100% 0 0) } to { translate:0 0; clip-path:inset(0) } }
+  }
+}

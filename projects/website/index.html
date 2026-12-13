@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>This Website · Eric Gorokhovsky</title>
+  <meta name="description" content="I kept seeing videos of a bunch of cursors making a website at the same time. I wanted you to be able to scroll through mine as they made it.">
+  <meta name="theme-color" content="#0e0e0d">
+  <link rel="canonical" href="https://ericmakes.dev/projects/website/">
+  <link rel="icon" href="/assets/mark.svg">
+  <link rel="preload" href="/assets/fonts/anton.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/story.css">
+  <script src="/js/app.js" defer></script>
+  <script src="/js/story.js" defer></script>
+</head>
+<body class="story" id="top">
+  <header class="top wrap">
+    <a class="back" href="/#projects"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18m-7-7 7 7-7 7"/></svg>All projects</a>
+    <nav aria-label="Main"><a href="/">Home</a><a href="/#notebook">Notebook</a></nav>
+  </header>
+  <main>
+    <section class="film website" aria-label="This Website">
+      <div class="frame wrap">
+        <div class="film-copy">
+          <h1>This Website</h1>
+          <p>I kept seeing videos of a bunch of cursors making a website at the same time. I wanted you to be able to scroll through mine as they made it.</p>
+        </div>
+        <div class="visual" aria-hidden="true">
+          <canvas class="cursor-type" width="1350" height="900"></canvas><img class="backup" src="/assets/mark.svg" alt="">
+        </div>
+      </div>
+    </section>
+    <section class="chapter wrap">
+      <div class="prose">
+        <h2>The old site</h2>
+        <p>I originally made this portfolio for SELC so I’d have somewhere to put my projects as I finished them. I ended up spending enough time working on the website that I figured it should get its own project page.</p>
+        <p>On the last version I had 26,000 little particles moving around. When you went from the wind tunnel to penny hockey, the same dots that made up the wing would move into the shape of the board.</p>
+      </div>
+      <div class="previous">
+      <button type="button" class="demo-start">Play the original animation</button>
+      <canvas id="gl" hidden aria-label="The old portfolio’s interactive particle animation"></canvas>
+      <div class="demo-controls" hidden>
+        <button type="button" data-shape="" aria-pressed="true">Gear</button>
+        <button type="button" data-shape="5" aria-pressed="false">Wing</button>
+        <button type="button" data-shape="6" aria-pressed="false">Board</button>
+        <button type="button" data-shape="7" aria-pressed="false">Brick</button>
+        <button type="button" data-shape="9" aria-pressed="false">Flask</button>
+        <button type="button" id="pause">Pause</button>
+      </div>
+    </div>
+    </section>
+    <section class="chapter wrap">
+      <div class="prose">
+        <h2>Getting the cursors to line up</h2>
+        <p>I wanted it to look like a bunch of people were editing the page together. If a cursor is supposed to be typing, it has to end up at the letter it just typed. On a phone that letter might be a whole line lower.</p>
+        <p>The page checks where the letters actually ended up. The cursors use those positions to type, and the other ones grab the corners of the pictures and pull them into place.</p>
+      </div>
+    </section>
+    <section class="chapter wrap">
+      <div class="prose">
+        <h2>Taking apart my handheld</h2>
+        <p>The model at the top of the page uses the same parts as the assembly on my Gradient Deck page. As you scroll, the two grips move away from the screen and you can see where the joysticks and buttons fit.</p>
+        <p>I like that you can scroll back up and watch it happen in reverse.</p>
+        <a class="open" href="https://github.com/EricGorokhovsky2009/Maker-Portfolio">Look through the code <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+      </div>
+      <a class="photo paper" href="/assets/img/gradient-deck/enclosure.webp"><img src="/assets/img/gradient-deck/enclosure.webp" alt="The six printed parts of the enclosure." loading="lazy" decoding="async"></a>
+    </section>
+    <a class="next wrap" href="/projects/gradient-deck/"><span>Gradient Deck</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></a>
+  </main>
+  <footer class="wrap">
+    <a href="/#projects" class="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18m-7-7 7 7-7 7"/></svg>All projects</a>
+    <a href="#top">Back to top <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V4m-7 7 7-7 7 7"/></svg></a>
+  </footer>
+</body>
+</html>

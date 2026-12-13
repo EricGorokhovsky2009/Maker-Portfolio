@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Chemistry Test Station · Eric Gorokhovsky</title>
+  <meta name="description" content="I wanted to see how much I was pouring into a beaker without having to move it back and forth between a stirrer and a scale.">
+  <meta name="theme-color" content="#0e0e0d">
+  <link rel="canonical" href="https://ericmakes.dev/projects/chemistry-station/">
+  <link rel="icon" href="/assets/mark.svg">
+  <link rel="preload" href="/assets/fonts/anton.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/story.css">
+  <script src="/js/app.js" defer></script>
+  <script src="/js/story.js" defer></script>
+</head>
+<body class="story" id="top">
+  <header class="top wrap">
+    <a class="back" href="/#projects"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18m-7-7 7 7-7 7"/></svg>All projects</a>
+    <nav aria-label="Main"><a href="/">Home</a><a href="/#notebook">Notebook</a></nav>
+  </header>
+  <main>
+    <section class="film chemistry-station" aria-label="Chemistry Test Station">
+      <div class="frame wrap">
+        <div class="film-copy">
+          <h1>Chemistry Test Station</h1>
+          <p>I wanted to see how much I was pouring into a beaker without having to move it back and forth between a stirrer and a scale.</p>
+        </div>
+        <div class="visual" aria-hidden="true">
+          <svg viewBox="0 0 800 450" class="art" aria-hidden="true" fill="none" stroke="#ffd9ba" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round">
+            <defs>
+              <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><path d="M0 0V6" stroke-width="2"/></pattern>
+            </defs>
+            <g transform="translate(0 -10)">
+              <path d="M186 322L350 413L622 349L678 304L413 271Z" fill="url(#hatch)" stroke="none" opacity=".5"/>
+              <g class="base">
+                <path d="M169 251L169 323Q169 329 179 334L323 400Q333 405 346 403L635 324Q643 322 643 313V244L411 223Z" fill="#161615"/>
+                <path d="M169 251L169 323Q169 329 179 334L323 400Q333 405 346 403V331Z" fill="url(#hatch)"/>
+                <path d="M176 244L456 185Q468 183 478 187L632 237Q656 245 633 251L350 331Q339 334 327 330L176 262Q160 252 176 244Z" fill="#201b19"/>
+                <path d="M177 274L324 341Q336 346 351 341L642 262" stroke-width="2"/>
+                <path d="M380 344L540 299V337L380 381Z" fill="#20231d"/>
+                <path d="M391 348L530 309V330L391 369Z" fill="#ff8852" stroke-width="1.5"/>
+                <path d="M410 351L439 343M445 341L475 333M410 356L464 341" stroke-width="2"/>
+                <path d="M561 309L568 307M583 303L590 301M605 297L612 295" stroke="#ff905e" stroke-width="11"/>
+              </g>
+              <ellipse cx="400" cy="251" rx="146" ry="39" fill="#ff612e"/>
+              <ellipse cx="400" cy="246" rx="146" ry="39" fill="#100f0e"/>
+              <g class="vessel">
+                <path d="M298 87L304 234C308 275 494 273 496 234L502 87" fill="#25201e"/>
+                <path d="M317 161L320 232C330 259 472 259 480 232L483 161Z" fill="#a83312" stroke-width="1.8"/>
+                <path d="M306 159Q313 190 400 190Q487 189 493 159L491 230C484 267 318 267 310 228Z" fill="#d34716" stroke="none"/>
+                <ellipse cx="400" cy="159" rx="93" ry="23" fill="#ff7046" stroke-width="2"/>
+                <path d="M318 130L319 213M328 145L329 200" stroke="white" stroke-width="6"/>
+                <path d="M485 111L483 234M448 122L473 117M456 135L474 131M454 149L472 145M450 164L471 160M455 178L471 175M455 194L471 190M448 210L470 205" stroke-width="2"/>
+                <ellipse cx="400" cy="87" rx="104" ry="27" fill="#23201c"/>
+                <ellipse cx="400" cy="87" rx="96" ry="21" fill="#3c3632" stroke-width="2"/>
+                <g class="stir"><rect x="361" y="225" width="78" height="14" rx="7" fill="#fffcde" transform="rotate(-12 400 232)" stroke-width="2.2"/></g>
+                <path class="swirl" d="M338 158C339 144 439 139 459 154C475 170 360 182 354 159C354 149 436 152 426 161Q384 173 379 158" stroke="white" stroke-width="4"/>
+              </g>
+              </g></svg>
+        </div>
+      </div>
+    </section>
+    <section class="chapter wrap">
+      <div class="prose">
+        <h2>Keeping the beaker in one place</h2>
+        <p>For my 2026 Maker Faire project, I designed a chemistry station that could stir a liquid, pour from a vial and weigh what went into the beaker. I wanted the reading on a screen right in front of me.</p>
+        <p>The part I had to think about was the base. It has to support the beaker and let the scale pick up small changes in weight. At the same time, there’s a motor spinning directly underneath it.</p>
+      </div>
+    </section>
+    <section class="chapter wrap">
+      <div class="prose">
+        <h2>The five printed parts</h2>
+        <p>I split the CAD into five parts. The base holds the motor, and a separate piece holds the magnets on it. The scale sits above that. The last two pieces are the vial pourer and an insert that changes the direction the servo turns.</p>
+        <p>The idea is that the magnets spin under the beaker and the stir bar follows them inside it. That leaves the top open for the vial.</p>
+      </div>
+      <ol class="part-list"><li>Stirrer base</li><li>Magnet holder</li><li>Scale</li><li>Vial pourer</li><li>Servo insert</li></ol>
+    </section>
+    <section class="chapter wrap">
+      <div class="prose">
+        <h2>What I’d check first</h2>
+        <p>I wrote the code for one microcontroller to read the load cells, control the servo and update a 20 by 4 LCD. I had to calibrate the load cells so the numbers I was getting back meant something.</p>
+        <p>One test I’d like to run is to weigh the same beaker with the motor off and then with it running. If the number changes without me pouring anything in, I need to figure that out before I can tell how accurate the pour is.</p>
+      </div>
+    </section>
+    <a class="next wrap" href="/projects/lego-football/"><span>LEGO Football Field</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></a>
+  </main>
+  <footer class="wrap">
+    <a href="/#projects" class="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18m-7-7 7 7-7 7"/></svg>All projects</a>
+    <a href="#top">Back to top <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V4m-7 7 7-7 7 7"/></svg></a>
+  </footer>
+</body>
+</html>

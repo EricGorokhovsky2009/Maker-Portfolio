@@ -27,14 +27,14 @@
   <header class="top wrap" id="top">
     <a href="/#projects" class="back"><svg aria-hidden="true"><use href="#arrow"/></svg> All projects</a>
     <nav aria-label="Gradient Deck">
-      <a href="#games">Games</a><a href="#build">Build</a><a href="#controls">Controls</a>
+      <a href="#games">Games</a><a href="#build">Build</a><a href="#controls" class="controls-link">Controls</a><a href="#code">Code</a><a href="#reflection">Reflection</a>
     </nav>
   </header>
   <main>
     <section class="hero wrap" aria-labelledby="name">
       <div class="intro">
         <h1 id="name">Gradient <br>Deck <span class="signal" aria-hidden="true"><i></i><i></i><i></i><i></i></span></h1>
-        <p>I wanted to make my own Steam Deck. I had two joysticks, four buttons and an Arduino Nano. Then I got a screen bigger than my entire first design.</p>
+        <p>I wanted to make my own Steam Deck. I ended up making a handheld with a 7″ touchscreen, two joysticks, four buttons and five games you can play right here.</p>
         <div class="actions">
           <a class="pill" data-play href="/projects/gradient-deck/play.html"><svg aria-hidden="true"><use href="#play"/></svg>Play the Deck</a>
           <a class="pill outline" href="#inside"><svg aria-hidden="true"><use href="#layers"/></svg>Take it apart</a>
@@ -50,6 +50,21 @@
           </g>
         </svg>
       </a>
+    </section>
+
+    <section class="wrap spread" id="introduction" aria-labelledby="intro-heading">
+      <div class="article-heading">
+        <h2 id="intro-heading">Introduction</h2>
+        <figure>
+          <img src="/assets/img/gradient-deck/launcher.webp" width="1200" height="720" alt="The game library with Lantern Tide selected, its Play and How to play buttons and the five game covers." loading="lazy">
+          <figcaption>The first thing you see when you turn it on.</figcaption>
+        </figure>
+      </div>
+      <div class="copy">
+        <p>My original idea for this project was to make a game console I could put in my pocket. I already had two joysticks, four push buttons and an Arduino Nano, and I figured the main thing I had to do was get a screen and make a case for everything. I spent a lot of time figuring out how to get all of that into 160 mm. Then I got the screen. Just the piece of glass that goes on the front of it was 193 mm wide.</p>
+        <p>The handheld I built with <a href="https://michaelconnell-engineer.vercel.app/projects/gradient-deck/" style="text-decoration:underline;text-underline-offset:.18em;text-decoration-color:var(--accent)">Michael Connell</a> is 310 mm across. We called it Gradient Deck. When you turn it on, you get a row of five games along the bottom of the screen. If you move over one, the picture above it changes and you can either play it or see how to play. I wanted to be able to hand it to someone at school and let them pick a game without having to stand there and explain what every button did. That’s why each game has its own tutorial that actually shows you what happens when you use the controls.</p>
+        <p>One of my favorite things about it is that I can go back to the home screen halfway through a game, open a different one and then go back to where I was. The ESP32-S3 on the back of the screen runs the games and keeps track of each one until I turn it off. I save things like records separately so I don’t lose my best time every time I unplug it. The Nano has a completely different job. All it has to do is keep track of what my hands are doing.</p>
+      </div>
     </section>
 
     <section id="games" class="games wrap" aria-labelledby="games-heading">
@@ -88,10 +103,10 @@
 
     <section id="build" class="build wrap split" aria-labelledby="first">
       <div class="copy">
-        <h2 id="first">So much for fitting it in my pocket.</h2>
-        <p>Originally I was going to use a Teensy and a 2.8″ display. I put everything in SolidCraft to see how small I could make it. I even split the buttons up so I could fit two underneath each joystick.</p>
-        <p>That whole case was 160 mm wide. Just the glass on the 7″ Waveshare screen is 193 mm wide. So that was pretty much the end of that design.</p>
-        <p>The nice thing was that the new screen already had an ESP32-S3 on the back. I plugged it into USB and could run the games right on it. I almost got rid of the joysticks altogether. But try steering with your left thumb and aiming with your right in Ghostfreight. How much of the game can you still see?</p>
+        <h2 id="first">Implementation</h2>
+        <h3>Redesigning the case</h3>
+        <p>In my first CAD I was going to use a Teensy and a 2.8″ display. I had two buttons underneath each joystick because that was where I could fit them. Once I switched to the Waveshare screen, I thought about getting rid of the joysticks altogether. The screen already had a processor on the back and I could control the whole thing by touching it. Then I thought about playing Ghostfreight. You steer with one thumb and aim with the other. If I had both thumbs on the screen the entire time, I’d be covering up the stuff I was trying to get around.</p>
+        <p>I started over in SolidCraft with the screen in the middle and worked my way out. I put the left joystick up high and moved the right one down 51 mm. That gave me enough room to put all four buttons together above it. I also had to leave room for the cap on each stick to move. A 28 mm hole was big enough to get the stick through the front, but that didn’t tell me if I could actually push it all the way over. I recessed a 44 mm circle around the opening so the edge of the cap would have somewhere to go.</p>
       </div>
       <figure class="drawing">
         <img src="/projects/gradient-deck/sizes.svg" alt="Front views at the same scale. The 160 mm design has two buttons on each side. The 310 mm version has all four above the right joystick." width="680" height="584" loading="lazy">
@@ -101,6 +116,10 @@
     <section class="bench" id="inside" aria-labelledby="inside-heading">
       <div class="wrap">
         <h2 id="inside-heading">Inside the case</h2>
+        <div class="construction">
+          <p>The part of the CAD I had to think about the most was how I was going to get everything in there. I could line up all the pieces on my computer and make it look finished even if there was no way I could get a screwdriver in to put it together. A good example is the six screws that hold the two grips on. They go through the inside of the tray. As soon as I put the screen in, it covers up the spots I need to get to.</p>
+          <p>So I split the case into six prints. The grips attach to the empty tray first, with a slot on either side for the wires. The screen drops in after that. Each grip has its own back cover, which means if I have to get to a wire on a joystick, I can take four screws out of that side and leave the screen alone. That ended up being a much bigger deal to me once I started testing the controls.</p>
+        </div>
         <div class="workbench">
           <div class="model">
             <div class="viewport">
@@ -122,7 +141,7 @@
           <div class="parts">
             <details name="parts" open data-part="all">
               <summary>The six prints</summary>
-              <p>I split the case into a tray for the screen, a grip and a back cover for each side, and one little plate for the buttons. That way if I messed up the spacing on the right side, I’d only have to reprint that grip.</p>
+              <p>The big flat piece in the middle is the screen tray. On either side there’s a grip and the cover that goes on the back of it. The sixth piece is the button plate. If I change the spacing between the buttons, I can reprint the right grip and the plate without having to redo the other side.</p>
               <p>I wanted the whole thing in black PLA. All six pieces fit on one plate on my Bambu H2C. The little orange piece here is the one that holds the buttons in.</p>
             </details>
             <details name="parts" data-part="screen">
@@ -142,7 +161,7 @@
             </details>
             <details name="parts" data-part="boards">
               <summary>The two boards</summary>
-              <p>The big board came attached to the screen. It runs all five games. I used the Nano for the controls since I needed four analog inputs just for the joysticks.</p>
+              <p>The ESP32-S3 board came attached to the screen. I used a separate Nano because I needed four analog inputs just for the joysticks. The space I’d left for a battery gave me a place to fit the Nano in the model. I tested the boards with separate USB cables.</p>
               <p>The right stick goes to A0 and A1 and the left one goes to A2 and A3. Looking at the front, I put Y on top (D5), A on the right (D4), B on the bottom (D2) and X on the left (D3).</p>
             </details>
             <details name="parts" data-part="back">
@@ -159,12 +178,36 @@
       </div>
     </section>
 
+    <section class="wrap spread inputs" id="code" aria-labelledby="io-title">
+      <div class="article-heading">
+        <h2 id="io-title">Inputs and outputs</h2>
+        <figure class="packet">
+          <ol aria-label="The eleven bytes the Nano sends">
+            <li><i></i><span>Start</span></li>
+            <li><i></i><i></i><i></i><i></i><span>Right stick</span></li>
+            <li><i></i><i></i><i></i><i></i><span>Left stick</span></li>
+            <li><i></i><span>Buttons</span></li>
+            <li><i></i><span>Check</span></li>
+          </ol>
+          <figcaption>One reading from the Nano. Each block is one byte.</figcaption>
+        </figure>
+        <a class="text-link source" href="/projects/gradient-deck/code/">Read my commented code <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+      </div>
+      <div class="copy">
+        <h3>How I got two boards to talk</h3>
+        <p>Say I’m pushing the right joystick up and to the left while holding down A. It sounds like I’m doing two things. Just for that one joystick I actually need two numbers, one for how far I’m going left and another for how far I’m going up. The Nano reads A0 and A1 for the right stick and A2 and A3 for the left one. Each reading can go from 0 to 1023. Then it checks the four buttons. I used the internal pull-ups on the Nano, so the pin reads high when I leave the button alone and low when I press it.</p>
+        <p>I needed a way to get all of that over to the screen at the same time. I used I²C so the ESP32 could ask the Nano for one set of readings. One byte can only hold a number up to 255, so I split each joystick reading into two bytes. That’s eight bytes already. For the buttons I only need a yes or a no, so I gave each one a bit in the same byte. That lets me tell when I’m holding down two buttons at once, which is how I pause a game by holding X and Y.</p>
+        <p>The other two bytes tell me if I got a reading I can use. The first one is always the same and the last one is a check that I calculate from the other ten. The ESP32 checks all 11 before it updates the controls. I also have the Nano put the next reading together separately. Otherwise, if the ESP32 asked for it at the wrong time I could get half of one reading and half of the next one.</p>
+        <p>The main output is the 800 by 480 LCD. It’s also an input. The games use a 400 by 240 layout, so if I tap the middle of the actual screen at 400, 240, I have to check for a button at 200, 120 in the game. I do that conversion once when I read the touchscreen. After that, the game can use the same button locations that I used to draw the menu.</p>
+      </div>
+    </section>
+
     <section id="controls" class="wrap split controls" aria-labelledby="controller-heading">
       <div class="copy">
         <h2 id="controller-heading">I pushed left.<br>It went up.</h2>
-        <p>I had both boards plugged into USB and I couldn’t tell if they were even talking to each other. The ESP32 asks the Nano for 11 bytes over I²C. That’s enough for all four joystick readings and every button, even if I’m pressing all four at once.</p>
-        <p>When I moved the right joystick to the left, the <em>left</em> dot on the screen went <em>up</em>. Right was down, up was right and down was left. At least I knew the boards were talking to each other.</p>
-        <p>I switched which pair of inputs went to each stick, swapped the two axes on the right one and flipped one of them. You can see why just flipping left and right wouldn’t have worked.</p>
+        <p>I had both boards plugged into USB and I couldn’t tell if they were even talking to each other. I opened the controls screen and pushed the right joystick to the left. The dot for the <em>left</em> joystick went <em>up</em>. I tried the other three directions. Right went down, up went right and down went left. It was pretty much doing everything wrong, but it did the same wrong thing every time. At least I knew the numbers were getting from one board to the other.</p>
+        <p>There were two separate things going on. First I had the wrong pair of pins assigned to each stick. Switching the pairs got the correct dot to move, but pushing sideways was still changing the height of the dot. I had to swap the two axes on the right stick and reverse one of them. If I’d just flipped left and right I would’ve gone from moving up to moving down and still been on the wrong axis.</p>
+        <p>I put both versions of the controls here. Leave the stick pointing left and switch between them. That’s what helped me figure it out. I could keep my hand in one place and see exactly which value I needed to change.</p>
       </div>
       <div class="test" role="group" aria-label="Right joystick mapping example">
         <div class="readout">
@@ -190,22 +233,30 @@
         <output class="sr-only" aria-live="polite"></output>
       </div>
     </section>
-    <section class="wrap notes" aria-label="Testing the handheld">
-      <div>
-        <h3>What still doesn’t work</h3>
-        <p>I added a way to calibrate each stick by recording the center and all four directions. The left stick worked sideways, but I’d hold it all the way up and it would still say “No movement detected.” I need to see what the Nano is actually reading on A2 and A3 before I know if it’s the wiring or the stick itself.</p>
-        <p>The screen was also jittering. I brought the pixel clock down from 16 to 12 MHz and cut back on how often I redraw the menus. I still need to check that on the actual screen.</p>
+    <section class="wrap spread coding" aria-labelledby="coding-heading">
+      <div class="article-heading">
+        <h2 id="coding-heading">Coding the games</h2>
+        <figure>
+          <pre class="loop"><code><em>for</em>(int step=0;step&lt;steps;++step) {
+    deck::advance(input,elapsed/steps,now);
+    input.pressed=<b>0</b>;
+    input.tap=<b>false</b>;
+}</code></pre>
+          <figcaption>One tap, even if the game updates three times.</figcaption>
+        </figure>
+        <a class="text-link source" href="/projects/gradient-deck/code/#main/loop">See the main loop <svg aria-hidden="true"><use href="#arrow"/></svg></a>
       </div>
-      <div>
-        <h3>Testing the games</h3>
-        <p>One of the uploads to the screen took a minute and 44 seconds. I really didn’t want to wait that long every time I changed how far you could jump in a game.</p>
-        <p>So I compiled the C++ code to WebAssembly. Now I can change something, play it on my computer and then upload it once I like how it feels. That’s also how you’re playing all five games on here.</p>
+      <div class="copy">
+        <h3>One press should mean one jump</h3>
+        <p>I wrote the games in C++. The first thing my main loop does after checking the time is read the controls. There’s a difference between pressing a button and holding it down. If I’m steering, I want the game to keep moving me the whole time I’m holding the stick over. If I’m on the home screen and press A to open a game, I don’t want that same press to select the first thing inside the game too. I keep track of which buttons are down and which ones just got pressed.</p>
+        <p>I ran into a similar problem with the timing. If one frame takes longer to draw, the character still needs to travel the right distance in that amount of time. If I just move the whole distance at once, I can go from above a platform to underneath it without ever landing on it. I split a long update into smaller steps that are at most 22 milliseconds each. After the first step I clear the new presses and taps. That way the game can check where I am several times without jumping several times.</p>
+        <p>Getting that to feel right would’ve taken forever if I had to upload it to the screen every time I wanted to change something. One upload took a minute and 44 seconds. I compiled the game code to WebAssembly so I could run it on my computer. That’s also how the games at the top of this page work. If I change how the rope works in Skyloom, I can try the jump in my browser before I put it on the handheld.</p>
       </div>
     </section>
     <section class="wrap jump" aria-labelledby="jump-heading">
       <div class="jump-copy">
         <h2 id="jump-heading">I only meant to jump one gap.</h2>
-        <p>I ran the first level of Skyloom twice with the exact same inputs except for one. The second time I waited another 0.4 seconds to let go of the rope.</p>
+        <p>These are two recordings of the first level of Skyloom. I gave the game the same inputs both times except for when I let go of the rope. On the second run I held on for another 0.4 seconds. If you drag the slider back to the start you can see the exact point where the two runs split.</p>
       </div>
       <div class="runs">
         <figure>
@@ -222,7 +273,24 @@
         <input aria-label="Compare the two runs" type="range" min="0" max="70" value="43" id="frame">
         <a class="text-link" data-play href="/projects/gradient-deck/play.html?game=1">Try Skyloom <svg aria-hidden="true"><use href="#play"/></svg></a>
       </div>
-      <p>The first time I barely make it off the edge. The second time I skip an entire platform. When the rope goes tight, I only take out the part of your speed that would stretch it. You keep all the speed you picked up swinging around the anchor.</p>
+      <p>The first time I barely make it off the edge. The second time I skip an entire platform. When the rope goes tight I check how far I am from the anchor and move myself back to the end of the rope. If I stopped all of my movement there, I’d just hang underneath it. I only take away the part of my speed that would stretch the rope. I still have all the speed going around the anchor, and when I let go, that’s the direction I go flying in. <a href="/projects/gradient-deck/code/#skyloom/applyTether">Here’s the part of the code that does that.</a></p>
+    </section>
+    <section class="wrap spread reflection" id="reflection" aria-labelledby="reflection-heading">
+      <div class="article-heading">
+        <h2 id="reflection-heading">Reflection</h2>
+        <figure>
+          <img src="/assets/img/gradient-deck/enclosure.webp" alt="The six separate pieces of my enclosure laid out for printing." loading="lazy">
+          <figcaption>Splitting up the case let me change one grip at a time.</figcaption>
+        </figure>
+      </div>
+      <div class="copy">
+        <h3>What I’d do in a different order</h3>
+        <p>Going into this I thought making five games was going to be the hardest part. The thing I wish I had spent more time on at the beginning was getting one dot to move around a circle. When I was playing a game and something moved the wrong way, there were so many places the problem could have been. I could have had the wrong pin, the stick could have been turned sideways, or I could have written the controls for that particular game wrong. Once I could see both sticks on the same screen, I could take all five games out of the problem.</p>
+        <p>The right stick was the one I could figure out from the directions. The left one was more confusing. I could move it sideways, but I’d push it all the way up, tap Capture and get “No movement detected.” The way I wrote the calibration, I take a reading with the stick centered, then another one at each edge. If the reading is less than 75 counts away from center, I don’t save it. So I knew why that message was coming up. I still didn’t know why the number wasn’t changing enough.</p>
+        <p>That’s why I added a way to print the four raw readings and the directions I calculated from them on the same line. The next thing I want to check is A2 and A3 while I move just the left stick up and down. If those numbers change a lot, I can go back through my calibration code. If they barely change, I’d check the connections and then try the stick itself. I’d do that with the back off before putting any more time into changing the games.</p>
+        <p>The other thing I still need to check on the actual handheld is the screen jitter. I lowered the pixel clock from 16 to 12 MHz and changed how often I redraw the menus. The browser version is great for figuring out if a jump is possible. It can’t tell me what happens when the ESP32 is reading the controls, drawing the game and sending the picture to that specific screen at the same time.</p>
+        <p>If I started over, I’d put the screen, Nano, two sticks and four buttons on the table and get through the entire calibration before I designed the grips. I’d still make the case in separate pieces and I’d definitely keep the browser version. I originally made that so I wouldn’t have to sit through another upload just to try one jump. Now it’s the reason somebody can play all five games without me having to bring the handheld with me.</p>
+      </div>
     </section>
   </main>
   <footer class="wrap"><a href="/#projects" class="back"><svg aria-hidden="true"><use href="#arrow"/></svg>All projects</a><a href="#top">Back to top <svg aria-hidden="true"><use href="#arrow"/></svg></a></footer>

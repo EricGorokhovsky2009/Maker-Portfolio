@@ -1,0 +1,83 @@
+.story .top { border-bottom: 1px solid var(--hair); min-height: 78px }
+.back svg { transform: rotate(180deg) }
+.story .frame { min-height: min(77svh, 890px); padding-block: clamp(60px,8vw,155px) }
+.story .film-copy p { margin-bottom: 0 }
+.chapter,.spread { display: grid; grid-template-columns: 40% 53%; align-items: center; gap: 7% }
+.chapter { padding-block: clamp(60px,7.5vw,150px); border-top: 1px solid var(--hair) }
+.chapter:nth-child(odd):has(> :nth-child(2)) { grid-template-columns: 53% 40% }
+.chapter:nth-child(odd):has(> :nth-child(2)) .prose { grid-column: 2; grid-row: 1 }
+.chapter .prose:only-child { grid-column: 1/-1; display: grid; grid-template-columns: 40% 53%; column-gap: 7% }
+.chapter .prose:only-child h2 { grid-row: 1/5; max-width: 13ch }
+.chapter .prose:only-child p { grid-column: 2 }
+.prose h2 { font: 700 clamp(35px,3.8vw,76px)/1.03 var(--body); text-transform: none; letter-spacing: -.03em; margin-bottom: .6em }
+.prose p,.note-art p,.diagram p { font: 400 clamp(18px,1.39vw,24px)/1.59 -apple-system,BlinkMacSystemFont,Arial,sans-serif; max-width: 59ch; color: #d4d2c9; letter-spacing: -.016em }
+.prose p+p { margin-top: 1.1em }
+.prose p a { color: var(--white); text-decoration: underline; text-underline-offset: 4px }
+.prose small { color: var(--muted) }
+.prose .open,.note-art .open { margin-top: 1.5em }
+.photo { display: grid; place-items: center; overflow: hidden; cursor: zoom-in; border-radius: 4px }
+.photo img { width: 100%; max-height: 66svh; object-fit: contain; transition: scale .45s }
+.photo:hover img { scale: 1.023 }
+.photo.paper { background: #e7e5dd; padding: 4% }
+.paper img { mix-blend-mode: multiply }
+.diagram { text-align: center }
+.diagram p { font-size: 16px }
+.diagram .art,.airfoil .art { width: 100%; height: auto }
+.airfoil label { display: flex; justify-content: space-between; gap: 10px }
+.airfoil input { width: 100%; min-height: 40px; margin: 0; accent-color: var(--orange); cursor: grab }
+.wing { transform-origin: 402px 181px }
+output { font-variant-numeric: tabular-nums }
+.part-list { padding-left: 0; list-style-position: inside }
+.part-list li { border-bottom: 1px solid var(--hair); padding-block: .6em; font-size: clamp(22px,2vw,38px) }
+.part-list li::marker { color: var(--orange) }
+.gallery { min-width: 0 }
+.gallery:not(:has(.picks)) figure + figure { margin-top: 1.3em }
+.gallery figcaption { color: var(--muted); margin-top: 1em; font-size: 16px }
+.gallery .photo { height: min(34vw,580px); background: #161614 }
+.gallery .photo img { width: 100%; height: 100%; min-height: 0; object-fit: contain }
+.gallery .paper { background: #e7e5dd }
+.gallery .picks { display: flex; gap: 9px; margin-top: 18px; flex-wrap: wrap }
+.picks button { border: 2px solid transparent; width: min(14%,82px); aspect-ratio: 1.18; overflow: hidden; background: #494742 }
+.picks button[aria-pressed=true] { border-color: var(--orange) }
+.picks img { width: 100%; height: 100%; object-fit: cover }
+dialog { padding: 0; border: none; background: transparent; max-height: none; max-width: none; width: 100%; height: 100%; overflow: hidden }
+dialog::backdrop { background: #090909f7 }
+dialog[open] { display: grid; place-items: center; cursor: zoom-out }
+dialog img { max-width: 95vw; max-height: 89svh; object-fit: contain }
+dialog button { font-size: 17px; position: fixed; top: 12px; right: 18px; color: #fff; padding: 10px 18px; background: #161615; border-radius: 33px }
+body:has(dialog[open]) { overflow: hidden }
+.references { border-top: 1px solid var(--hair); padding-block: 34px }
+.references summary { cursor: pointer; width: fit-content }
+.references ul { color: var(--muted); font-size: 16px; line-height: 1.65; padding-block: 25px }
+.previous { min-width: 0; text-align: center }
+.previous canvas { width: 100%; height: auto; aspect-ratio: 1.55; background: black }
+.previous button { padding: 10px 14px; font-size: 16px; min-height: 44px }
+.previous .demo-start { border: 1px solid; font-size: 19px; padding: 16px 23px; border-radius: 30px }
+.previous button:hover, .previous button[aria-pressed=true] { color: var(--orange) }
+.demo-controls { margin-top: 12px; display: flex; justify-content: center; flex-wrap: wrap }
+.next { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding-block: clamp(42px,5vw,88px); border-top: 1px solid var(--hair); font: 400 clamp(40px,5.6vw,110px)/1.04 var(--display); text-transform: uppercase; letter-spacing: -.018em }
+.next svg { color: var(--orange); width: 1em; transition: transform .35s }
+.next:hover svg { transform: translateX(10px) }
+.note { padding-block: clamp(56px,7vw,124px); min-height: 65svh }
+.note time { color: var(--muted) }
+.note h1 { font-size: clamp(61px,7.25vw,142px); letter-spacing: -.01em; margin-block: .3em .74em; max-width: 20ch }
+.note-copy { align-self: start }
+.spread { align-items: start; grid-template-columns: 46% 47% }
+.note-copy:only-child { grid-column: 1/-1; max-width: 72ch }
+.note-copy:only-child p { font-size: clamp(21px,1.9vw,32px) }
+.note-art .photo img { max-height: 54svh }
+@media(max-width: 900px) {
+  .story .frame { min-height: auto }
+  .chapter,.chapter .prose:only-child,.spread { display: flex; flex-direction: column; gap: 32px; align-items: stretch }
+  .chapter .prose:only-child { gap: 0 }
+  .chapter .prose:only-child h2 { max-width: none }
+  .chapter { padding-block: 48px }
+  .gallery .photo { height: min(69vw,58svh) }
+  .gallery img { max-height: 100% }
+  .story .top { min-height: 64px }
+  .prose p { font-size: 17px }
+  .next { font-size: clamp(33px,7.7vw,56px) }
+  .note h1 { font-size: min(12.5vw,84px) }
+  .note-copy:only-child p { font-size: 19px }
+}
+@media(prefers-reduced-motion: reduce) { .previous { display: none } }
