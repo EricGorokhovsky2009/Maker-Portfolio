@@ -1,0 +1,85 @@
+* { box-sizing:border-box }
+:root { font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif; color:#fcfcfa; background:#10100f }
+body { margin:0; overscroll-behavior:none }
+main {
+  min-height:100vh; min-height:100dvh; display:flex; align-items:center; justify-content:center;
+  flex-direction:column; gap:clamp(18px,4vh,60px); padding:65px 0 max(16px,env(safe-area-inset-bottom));
+  background:radial-gradient(ellipse at 50% 36%,#42413d,#1f1f1d 65%,#10100f)
+}
+[hidden] { display:none!important }
+button,a { color:inherit; font:inherit; font-size:15px; text-decoration:none; touch-action:manipulation; cursor:pointer; -webkit-tap-highlight-color:transparent }
+button { border:0; background:transparent; padding:0 }
+button:focus-visible,a:focus-visible,canvas:focus-visible { outline:3px solid #80efcd; outline-offset:4px }
+.exit { position:absolute; left:22px; top:14px; display:flex; align-items:center; min-height:44px }
+.device {
+  position:relative; width:min(99%,2050px,calc((100dvh - 175px) * 2.5157)); aspect-ratio:2000/795;
+  background:url(../../assets/img/gradient-deck/front.webp) no-repeat center/100% 100%;
+  filter:drop-shadow(0 5px 1px #101215) drop-shadow(0 18px 14px #08090a70);
+  container-type:inline-size; user-select:none; -webkit-user-select:none
+}
+.deck-display { position:absolute; width:54%; top:50%; left:50%; transform:translate(-50%,-50%); border-radius:1cqw; background:#101c2c }
+canvas { display:block; width:100%; height:auto; aspect-ratio:5/3; border-radius:inherit; touch-action:none }
+canvas:focus-visible { outline:1px solid #ffffff52; outline-offset:2px }
+#status { position:absolute; inset:0; display:grid; place-items:center; margin:0; padding:12px; text-align:center; pointer-events:none }
+.analog,.face,.face button { position:absolute; touch-action:none; user-select:none; -webkit-user-select:none; transform:translate(-50%,-50%) }
+.analog { width:14%; aspect-ratio:1; border-radius:50%; display:grid; place-items:center; cursor:grab }
+.analog:active { cursor:grabbing }
+.analog.left { left:10.24%; top:31.13% }
+.analog.right { left:89.76%; top:71.23% }
+.analog span { width:67%; height:67%; border-radius:100%; background:linear-gradient(160deg,#5d636e,#1a1c20); box-shadow:0 .54cqw .04cqw #111317,0 .85cqw .7cqw #14161cb3,inset 0 .11cqw .1cqw #fff5; position:relative }
+.analog span::after { content:""; position:absolute; inset:10%; border-radius:100%; background:linear-gradient(155deg,#262a31,#474b53); box-shadow:inset 0 .15cqw .33cqw #0007,0 .06cqw #fff5 }
+.face { left:89.76%; top:30.35%; width:12.66%; aspect-ratio:1 }
+.face button {
+  width:34%; aspect-ratio:1; border-radius:50%; font-weight:750; font-size:1.9cqw;
+  background:var(--cap); color:#14191b; box-shadow:inset 0 .1cqw .14cqw #fff7,0 .27cqw var(--base),0 .42cqw .34cqw #0008
+}
+.face button:nth-child(1) { left:50%; top:16.7%; --cap:#f8c542; --base:#af7b08 }
+.face button:nth-child(2) { left:83.3%; top:50%; --cap:#ff7357; --base:#af3826 }
+.face button:nth-child(3) { left:50%; top:83.3%; --cap:#65d695; --base:#239b55 }
+.face button:nth-child(4) { left:16.7%; top:50%; --cap:#6daff8; --base:#306bc1 }
+.face button.pressed,.face button:active { transform:translate(-50%,-43%) scale(.95); box-shadow:inset 0 2px 4px #0003; filter:brightness(1.18) }
+.support { display:flex; flex-wrap:wrap; gap:6px clamp(8px,2vw,26px); justify-content:center; padding:0 5px }
+.support button,.exit { min-height:44px; padding:0 12px; display:flex; align-items:center; justify-content:center; gap:8px; border-radius:24px; color:#eeefee }
+.support button:hover,.exit:hover { background:#ffffff15 }
+.support svg { height:20px; width:20px; stroke:currentColor; fill:none; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round }
+.expanded .device { width:min(96%,calc((100dvh - 165px) * 1.6666)); aspect-ratio:5/3; background:none }
+.expanded .deck-display { width:100% }
+.expanded .hardware { display:none }
+dialog { border:1px solid #505963; border-radius:22px; color:#f6f5f0; background:#222830; padding:18px 22px 24px; width:min(92%,390px) }
+dialog::backdrop { background:#090c10a6 }
+dialog h2 { margin:0; font-size:22px }
+dialog header { display:flex; align-items:center; justify-content:space-between; gap:16px }
+dialog button { padding:0 12px; min-height:44px; border-radius:21px; background:#ffffff12 }
+dl { margin:14px 0; display:grid; grid-template-columns:auto 1fr; gap:8px 18px; font-size:15px }
+dd { margin:0 }
+#show-tutorial { margin-top:10px; padding-inline:16px; background:#87e1cf; color:#151c25; font-weight:600 }
+#game-bindings { margin:8px 0 4px; font-size:15px; line-height:1.55 }
+dt { font-weight:650 }
+.sr-only { position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden }
+@media (max-aspect-ratio: 6/5) {
+  main { gap:18px }
+  .device { width:min(96%,calc((100dvh - 155px)*.97),880px); background:none; aspect-ratio:1; filter:none }
+  .deck-display { width:100%; top:0; left:0; transform:none; border-radius:3cqw; box-shadow:0 0 0 6px #0b0e11,0 20px 38px #0003 }
+  .hardware { position:absolute; top:65%; left:0; width:100%; height:35%; display:flex; align-items:center; justify-content:space-between; padding:0 1% }
+  .analog,.face { position:relative; transform:none }
+  .analog { width:26%; background:#10100f; box-shadow:inset 0 3px 6px #080909,0 1px 1px #fff3 }
+  .analog.left,.analog.right,.face { left:auto; top:auto }
+  .face { width:34%; order:1 }
+  .face button { font-size:4.5cqw }
+  .analog.right { order:2 }
+  .expanded .deck-display { width:100% }
+}
+@media (max-width:570px) {
+  .support button { padding:0 4px; gap:5px; font-size:14px }
+  .support { gap:4px }
+  .support svg { width:17px }
+}
+@media (max-width:405px) { .support button svg { display:none } }
+@media (max-height:550px) and (orientation:landscape) {
+  main { padding:5px max(env(safe-area-inset-right),60px) 5px max(env(safe-area-inset-left),5px); gap:0 }
+  .device { width:min(100%,calc((100dvh - 12px)*2.5157)) }
+  .expanded .device { width:min(100%,calc((100dvh - 14px)*1.666)) }
+  .support { position:fixed; right:max(env(safe-area-inset-right),4px); top:64px; bottom:6px; flex-direction:column; align-items:center; flex-wrap:nowrap; padding:0; gap:0 }
+  .support button { flex-direction:column; padding:3px 0; gap:2px; width:64px; font-size:11px; min-height:46px }
+  .exit { top:0; left:8px; font-size:13px; background:#181b1ff0; min-height:32px }
+}

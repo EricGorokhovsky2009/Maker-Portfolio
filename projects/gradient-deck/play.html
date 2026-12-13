@@ -3,75 +3,37 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="dark light">
-<title>Gradient Deck · Playable Preview</title>
-<style>
-  :root {
-    font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
-    color: var(--foreground, #182738);
-    --toolbar-surface: color-mix(in srgb, var(--foreground, #24303c) 6%, transparent);
-    --stroke: var(--border, #9eabbc);
-    --active: #236c60;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root { color: var(--foreground, #eee7dd); --stroke: var(--border, #586676); --active: #93dfd0; }
-  }
-  * { box-sizing: border-box; }
-  body { margin: 8px; }
-  main { max-width: 920px; margin-inline: auto; }
-  .deck-display {
-    position: relative; isolation: isolate; overflow: hidden;
-    background: #101c2c; border-radius: 16px; border: 1px solid #667480;
-    box-shadow: 0 8px 22px #0a101b44;
-  }
-  canvas { display: block; width: 100%; height: auto; aspect-ratio: 5 / 3; touch-action: none; image-rendering: auto; }
-  canvas:focus-visible { outline: 3px solid #86e4d0; outline-offset: -4px; }
-  #status {
-    position: absolute; inset: 0; display: grid; place-content: center;
-    color: #f9f2e6; margin: 0; padding: 18px; text-align: center;
-    font-size: 14px; pointer-events: none;
-  }
-  #status[hidden] { display: none; }
-  .support { display:flex; justify-content:flex-end; margin-top:4px; }
-  button {
-    color:inherit; background:transparent; border:0; border-radius:12px;
-    min-height:44px; min-width:44px; font:inherit; cursor:pointer;
-  }
-  button:hover { background:var(--toolbar-surface); }
-  button:focus-visible { outline:2px solid var(--active); outline-offset:2px; }
-  button svg { display:block; margin:auto; width:19px; height:19px; }
-  dialog {
-    border:1px solid var(--stroke); border-radius:18px; color:inherit;
-    background:var(--background, Canvas); padding:16px 20px; max-width:min(92%, 360px);
-  }
-  dialog::backdrop { background:#10162299; }
-  dialog h2 { margin:0; font-size:19px; }
-  dialog header { display:flex; align-items:center; justify-content:space-between; gap:16px; }
-  dl { margin:6px 0; display:grid; grid-template-columns:auto 1fr; gap:6px 16px; font-size:13px; }
-  dd { margin:0; }
-  #show-tutorial { margin-top:10px; padding-inline:12px; background:var(--toolbar-surface); }
-  #show-tutorial[hidden] { display:none; }
-  #game-bindings { margin:8px 0 4px; font-size:13px; line-height:1.5; }
-  dt { font-weight:650; }
-  .sr-only { position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden; }
-</style>
+<meta name="color-scheme" content="dark">
+<title>Play Gradient Deck</title>
+<link rel="icon" href="mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="player.css">
 </head>
 <body>
 <main>
-  <div class="deck-display">
-    <canvas id="deck" width="1200" height="720" tabindex="0"
-      aria-label="Gradient Deck handheld screen"
-      aria-describedby="keyboard-help"></canvas>
-    <p id="status" role="status">Starting Gradient Deck…</p>
+  <a class="exit" href="./">← Back to the build</a>
+  <div class="device">
+    <div class="deck-display">
+      <canvas id="deck" width="1200" height="720" tabindex="0" aria-label="Gradient Deck handheld screen" aria-describedby="keyboard-help"></canvas>
+      <p id="status" role="status">Starting Gradient Deck…</p>
+    </div>
+    <div class="hardware">
+      <div class="analog left" role="group" aria-label="Left joystick. Keyboard arrows or WASD."><span></span></div>
+      <div class="analog right" role="group" aria-label="Right joystick. Keyboard IJKL."><span></span></div>
+      <div class="face" aria-label="Face buttons" role="group">
+        <button data-bit="8" aria-label="Y button" aria-keyshortcuts="V">Y</button>
+        <button data-bit="1" aria-label="A button" aria-keyshortcuts="Z">A</button>
+        <button data-bit="2" aria-label="B button" aria-keyshortcuts="X">B</button>
+        <button data-bit="4" aria-label="X button" aria-keyshortcuts="C">X</button>
+      </div>
+    </div>
   </div>
   <div class="support">
-    <button type="button" id="help" aria-label="Controls" title="Controls">
-      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
-        <circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.6 2.3c-.8.4-1.1 1-1.1 1.7m0 3v.1"/>
-      </svg>
-    </button>
+    <button id="home"><svg viewBox="0 0 24 24"><path d="M3 11 12 3l9 8v10h-6v-7H9v7H3z"/></svg>Home</button>
+    <button id="pause" hidden><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></svg><span>Pause</span></button>
+    <button id="help"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4.5 2.6C12.2 12.3 12 12.7 12 14m0 3v.1"/></svg>Controls</button>
+    <button id="expand" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg><span>Screen only</span></button>
   </div>
-  <p class="sr-only" id="keyboard-help">Arrow keys move. Enter selects. P pauses.</p>
+  <p class="sr-only" id="keyboard-help">Arrow keys move. Enter selects. P pauses. Open Controls for game-specific keys.</p>
   <dialog id="bindings" aria-labelledby="bindings-title">
     <header><h2 id="bindings-title">Controls</h2><form method="dialog"><button aria-label="Close controls">Close</button></form></header>
     <dl id="keys"></dl>
@@ -101,175 +63,6 @@ if (typeof exports === 'object' && typeof module === 'object') {
 } else if (typeof define === 'function' && define['amd'])
   define([], () => loadGradientDeck);
 </script>
-<script>
-  const screen = document.querySelector("#deck");
-  const context = screen.getContext("2d", {alpha: false});
-  const frame = context.createImageData(screen.width, screen.height);
-  const rgba = new Uint32Array(frame.data.buffer);
-  const palette = new Uint32Array(65536);
-  for (let i = 0; i < palette.length; i++) {
-    const r = (i >>> 11) & 31, g = (i >>> 5) & 63, b = i & 31;
-    palette[i] = 0xff000000 | ((b << 3 | b >> 2) << 16) | ((g << 2 | g >> 4) << 8) | (r << 3 | r >> 2);
-  }
-  const status = document.querySelector("#status");
-  const help = document.querySelector("#help");
-  const bindings = document.querySelector("#bindings");
-  const legend = document.querySelector("#keys");
-  const gameBindings = document.querySelector("#game-bindings");
-  const tutorialButton = document.querySelector("#show-tutorial");
-  const keys = new Set();
-  const mapped = new Set([
-    "KeyW","KeyA","KeyS","KeyD","ArrowUp","ArrowLeft","ArrowDown","ArrowRight",
-    "KeyZ","KeyX","KeyC","KeyV","KeyI","KeyJ","KeyK","KeyL","KeyP","Escape","Enter","Space"
-  ]);
-  let runtime, lastRead = 0, lastPaint = -100, pointer = null, touch = [-1,-1], controlSource = "touch", menuHeld = false;
-  let priorView = -1, priorTitle = -2, priorSelected = -1, priorLesson = -1;
-
-  const bound = (value, low, high) => Math.max(low, Math.min(high, value));
-  const key = (...codes) => codes.some(code => keys.has(code));
-  const axis = (negative, positive) => Number(positive) - Number(negative);
-  const pressed = (controller, button) => Boolean(controller?.buttons[button]?.pressed);
-  const padAxis = (controller, number) => {
-    const value = controller?.axes[number] || 0;
-    return Math.abs(value) > .16 ? value : 0;
-  };
-  function setTouch(event) {
-    const rect = screen.getBoundingClientRect();
-    touch = [bound(Math.floor((event.clientX - rect.left) * 400 / rect.width), 0, 399),
-             bound(Math.floor((event.clientY - rect.top) * 240 / rect.height), 0, 239)];
-  }
-  function releaseTouch(event) {
-    if (pointer === event.pointerId) {
-      pointer = null;
-      touch = [-1,-1];
-    }
-  }
-  screen.addEventListener("pointerdown", event => {
-    if (pointer !== null || !runtime) return;
-    screen.focus({preventScroll: true});
-    pointer = event.pointerId;
-    screen.setPointerCapture(pointer);
-    controlSource = "touch";
-    setTouch(event);
-    step(performance.now(),true);
-  });
-  screen.addEventListener("pointermove", event => { if (pointer === event.pointerId) setTouch(event); });
-  for (const type of ["pointerup","pointercancel","lostpointercapture"]) screen.addEventListener(type,releaseTouch);
-  window.addEventListener("blur", () => {
-    keys.clear();
-    pointer = null;
-    touch = [-1,-1];
-  });
-  window.addEventListener("keydown", event => {
-    if (!mapped.has(event.code) || !runtime || event.metaKey || event.ctrlKey || event.altKey) return;
-    if (bindings.open || (event.target !== screen && event.target !== document.body)) return;
-    event.preventDefault();
-    if ((event.code === "KeyP" || event.code === "Escape") && !event.repeat) {
-      runtime._deck_preview_pause();
-      step(performance.now(),true);
-      return;
-    }
-    keys.add(event.code);
-    controlSource = "buttons";
-    if (!event.repeat) step(performance.now(),true);
-  });
-  window.addEventListener("keyup", event => {
-    if (!keys.delete(event.code) || !runtime) return;
-    step(performance.now());
-  });
-  const homeKeys = [["Arrows","Browse"],["Enter","Open"],["C","Library"],["V","Settings"],["X","Records"]];
-  function gameName(id) {
-    return runtime.UTF8ToString(runtime._deck_preview_game_name(id));
-  }
-  help.addEventListener("click", () => {
-    if (!runtime) return;
-    const playing = priorView === 2 || priorView === 3;
-    const learning = priorView === 6;
-    const title = document.querySelector("#bindings-title");
-    title.textContent = playing || learning ? gameName(priorTitle) : "Controls";
-    gameBindings.hidden = !playing;
-    gameBindings.textContent = playing ? runtime.UTF8ToString(runtime._deck_preview_game_controls(priorTitle)) : "";
-    tutorialButton.hidden = ![0,1,2,3].includes(priorView);
-    const rows = learning ? [["Enter","Next"],["X","Back"],["C","Replay"],["Esc","Finish"]] :
-      playing ? [["P","Pause"]] : homeKeys;
-    legend.replaceChildren(...rows.flatMap(([key, action]) => {
-      const term = document.createElement("dt"), detail = document.createElement("dd");
-      term.textContent = key; detail.textContent = action;
-      return [term, detail];
-    }));
-    keys.clear();
-    bindings.showModal();
-  });
-  tutorialButton.addEventListener("click", () => {
-    bindings.close();
-    runtime._deck_preview_tutorial();
-    step(performance.now(),true);
-  });
-  bindings.addEventListener("close", () => screen.focus({preventScroll:true}));
-  function updateScreenLabel(view, title, selected) {
-    const lesson = view === 6 ? runtime._deck_preview_lesson_page() : -1;
-    if (view === priorView && title === priorTitle && selected === priorSelected && lesson === priorLesson) return;
-    priorView = view; priorTitle = title; priorSelected = selected; priorLesson = lesson;
-    const screenNames = ["Home","Library","Playing","Paused","Controls","Records","How to play"];
-    if (view === 6) {
-      const name = runtime.UTF8ToString(runtime._deck_preview_lesson_title());
-      screen.setAttribute("aria-label", gameName(title)+" tutorial, step "+(lesson+1)+", "+name);
-    } else if (view === 2 || view === 3) screen.setAttribute("aria-label", screenNames[view]+" "+gameName(title));
-    else if (view === 0 || view === 1) screen.setAttribute("aria-label", "Gradient Deck "+screenNames[view]+", "+gameName(selected)+" selected");
-    else screen.setAttribute("aria-label","Gradient Deck "+screenNames[view]);
-  }
-  function connectedGamepad() {
-    try { return Array.from(navigator.getGamepads?.() || []).find(pad => pad?.connected); }
-    catch (_) { return undefined; }
-  }
-  function step(now, forcePaint = false) {
-    if (!runtime) return;
-    const activePad = bindings.open ? undefined : connectedGamepad();
-    runtime._deck_preview_keyboard(Number(!activePad && controlSource === "buttons"));
-    const menu = pressed(activePad,9);
-    if (menu && !menuHeld) runtime._deck_preview_pause();
-    menuHeld = menu;
-    const lx = axis(key("ArrowLeft","KeyA") || pressed(activePad,14),key("ArrowRight","KeyD") || pressed(activePad,15)) || padAxis(activePad,0);
-    const ly = axis(key("ArrowUp","KeyW") || pressed(activePad,12),key("ArrowDown","KeyS") || pressed(activePad,13)) || padAxis(activePad,1);
-    const rx = axis(key("KeyJ"),key("KeyL")) || padAxis(activePad,2);
-    const ry = axis(key("KeyI"),key("KeyK")) || padAxis(activePad,3);
-    const buttons = (key("KeyZ","Enter","Space") || pressed(activePad,0) ? 1 : 0) |
-      (key("KeyX") || pressed(activePad,1) ? 2 : 0) |
-      (key("KeyC") || pressed(activePad,2) ? 4 : 0) |
-      (key("KeyV") || pressed(activePad,3) ? 8 : 0);
-    const dt = bound((now - lastRead) / 1000, 0, .1);
-    lastRead = Math.max(now,lastRead);
-    if (!bindings.open) runtime._deck_preview_tick(lx,ly,rx,ry,buttons,touch[0],touch[1],
-      Number(Boolean(activePad) || controlSource === "buttons"),dt,now>>>0);
-    if (!forcePaint && (now - lastPaint < 31 || !runtime._deck_preview_dirty())) return;
-    lastPaint = now;
-    runtime._deck_preview_draw(now>>>0);
-    const start = runtime._deck_preview_pixels() >>> 1;
-    const pixels = runtime.HEAPU16.subarray(start,start + rgba.length);
-    for (let i = 0; i < rgba.length; i++) rgba[i] = palette[pixels[i]];
-    context.putImageData(frame,0,0);
-    updateScreenLabel(runtime._deck_preview_view(),runtime._deck_preview_title(),runtime._deck_preview_selected());
-  }
-  function loop(now) {
-    step(now);
-    requestAnimationFrame(loop);
-  }
-  loadGradientDeck().then(result => {
-    runtime = result;
-    const now = performance.now();
-    lastRead = now;
-    runtime._deck_preview_init(now>>>0);
-    const motion = matchMedia("(prefers-reduced-motion: reduce)");
-    const updateMotion = () => runtime._deck_preview_reduce_motion(Number(motion.matches));
-    updateMotion();
-    motion.addEventListener("change", updateMotion);
-    step(now,true);
-    status.hidden = true;
-    requestAnimationFrame(loop);
-  }).catch(error => {
-    status.textContent = "The preview could not start in this browser.";
-    console.error(error);
-  });
-</script>
+<script src="player.js"></script>
 </body>
 </html>

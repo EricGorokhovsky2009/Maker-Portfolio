@@ -1,0 +1,44 @@
+<svg viewBox="0 0 680 584" xmlns="http://www.w3.org/2000/svg">
+ <defs>
+  <linearGradient id="shell" x2=".3" y2="1"><stop stop-color="#515661"/><stop offset="1" stop-color="#282c32"/></linearGradient>
+  <linearGradient id="glass" x2="1" y2=".45"><stop stop-color="#373f49"/><stop offset=".45" stop-color="#171d24"/><stop offset="1" stop-color="#30363e"/></linearGradient>
+  <linearGradient id="knob" x2=".24" y2="1"><stop stop-color="#25282d"/><stop offset="1" stop-color="#43484d"/></linearGradient>
+  <g id="stick">
+   <circle r="22" fill="#171a1e"/><circle r="15" cy="1" fill="black" opacity=".6"/>
+   <circle r="13.25" fill="#393d43" stroke="#14171b" stroke-width=".8"/><circle r="10.5" stroke="#555860" stroke-width=".35" fill="url(#knob)"/>
+  </g>
+  <g id="switch" stroke="#181c1f" stroke-width=".8">
+   <circle r="6.35"/><path d="M-4 -3Q0 -7 4 -3" stroke="white" opacity=".4" fill="none"/>
+  </g>
+  <g id="smallstick">
+   <circle r="18" fill="#212a2e"/><rect x="-14" y="-14" width="28" height="28" rx="3" fill="#357683"/>
+   <circle r="15" cy="1" fill="#12181c"/><circle r="13" fill="url(#knob)" stroke="#595e65" stroke-width=".5"/>
+  </g>
+ </defs>
+ <g fill="none" stroke="#c9c1ad" stroke-width="1.2">
+  <path d="M180 40V11m0 9h98m124 0h98m0-9v29M30 340v-32m0 9h248m124 0h248m0-9v32"/>
+  <path d="m174 26 12-12m308 12 12-12M24 323l12-12m608 12 12-12"/>
+ </g>
+ <g font-family="monospace" font-size="22" letter-spacing="1" text-anchor="middle" fill="#f8f4e9">
+  <text x="340" y="27">160 mm</text><text x="340" y="324">310 mm</text>
+ </g>
+ <g transform="translate(340 145) scale(2)">
+  <rect x="-80" y="-45" width="160" height="90" rx="12" fill="#dedbce" stroke="#bbbaaf" stroke-width=".85"/>
+  <rect x="-29" y="-30" width="58" height="44" rx="1" fill="url(#glass)"/>
+  <use href="#smallstick" x="-60" y="4"/><use href="#smallstick" x="60" y="4"/>
+  <use href="#switch" x="-68" y="29" fill="#428de3"/><use href="#switch" x="-48" y="29" fill="#fdc343"/>
+  <use href="#switch" x="48" y="29" fill="#4abe89"/><use href="#switch" x="68" y="29" fill="#ec5945"/>
+ </g>
+ <g transform="translate(340 462) scale(2)">
+  <rect x="-155.23" y="-58.13" width="310.46" height="116.26" rx="12" fill="url(#shell)" stroke="#8a9199" stroke-width=".5"/>
+  <rect x="-99.23" y="-58.13" width="198.46" height="116.26" fill="#3d424a" stroke="#171b20" stroke-width=".6"/>
+  <rect x="-96.48" y="-55.38" width="192.96" height="110.76" rx="7.88" fill="#101319"/>
+  <rect x="-77.44" y="-44.38" width="154.88" height="86.72" fill="url(#glass)"/>
+  <use href="#stick" x="-127.23" y="-24"/><use href="#stick" x="127.23" y="27"/>
+  <use href="#switch" x="113.73" y="-25" fill="#428de3"/><use href="#switch" x="127.23" y="-38.5" fill="#fdc343"/>
+  <use href="#switch" x="140.73" y="-25" fill="#ec5945"/><use href="#switch" x="127.23" y="-11.5" fill="#4abe89"/>
+  <path d="M-77.44 42.34 77.44-44.38" fill="none" stroke="#edf2ef" stroke-dasharray="3 2" stroke-width=".55"/>
+  <rect x="-16" y="-12" width="32" height="23" rx="6" fill="#171e23"/>
+  <text text-anchor="middle" x="0" y="5" font-family="sans-serif" font-size="16" font-weight="bold" fill="#f7f7f3">7″</text>
+ </g>
+</svg>
