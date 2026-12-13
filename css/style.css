@@ -48,7 +48,7 @@ footer a { padding-block: 15px }
 /* The project photos and drawings are links even without JavaScript. */
 .sequence { position: relative }
 /* A fixed set of controls leaves the rest of the header transparent. */
-.site-nav {
+.top.site-nav {
   position:fixed; inset:clamp(12px,2.4svh,32px) 0 auto; z-index:12;
   min-height:0; pointer-events:none; justify-content:flex-end; font-weight:600;
 }
@@ -76,7 +76,7 @@ footer a { padding-block: 15px }
 }
 @media(max-width:760px),(max-height:550px) {
   .site-nav.wrap { width:94%; top:10px }
-  .site-nav nav { gap:1px; padding:3px }
+  .site-nav.wrap nav { gap:1px; padding:3px }
   .site-nav nav a { min-height:36px; padding-inline:clamp(8px,3vw,17px); font-size:clamp(13px,3.7vw,15px) }
   .site-nav :is(.replay,.up) { width:44px; height:44px; padding:0 }
   .site-nav .replay span { display:none }
@@ -269,7 +269,6 @@ footer a { padding-block: 15px }
 }
 @media (max-height:550px) and (orientation:landscape) {
   .stage { height: max(100svh,345px) }
-  .stage .top { min-height:46px }
   .mast { top:max(16%,58px); flex-direction:row; font-size:min(20vw,32svh); gap:.15em }
   .samples { width:min(67vw,114svh); top:61% }
   .byline p { max-width:29vw; font-size:14px }
@@ -299,13 +298,13 @@ footer a { padding-block: 15px }
   .project-list a:is(:hover,:focus-visible) svg { transform:translate(3px,-3px) }
 }
 @media(max-width:760px) and (orientation:portrait) {
-  .directory { display:block; padding-block: max(68px,10svh) 5svh }
+  .directory { display:block; padding-block: max(76px,10svh) 5svh }
   .directory h2 { font-size:min(14vw,9svh); margin-bottom:2.5svh }
   .project-list a { font-size:clamp(18px,4.9vw,29px); grid-template-columns:23% 1fr auto; padding-block:1.5svh }
   .project-list img { height: min(10.5svh,19vw) }
 }
 @media(max-height:550px) and (orientation:landscape) {
-  .directory { padding-block:62px 10px; grid-template-columns:26% 1fr }
+  .directory { padding-block:70px 10px; grid-template-columns:26% 1fr }
   .directory h2 { font-size:7vw }
   .project-list a { font-size:min(3vw,5svh); padding-block:1svh; grid-template-columns:19% 1fr auto }
   .project-list img { height:12svh }
