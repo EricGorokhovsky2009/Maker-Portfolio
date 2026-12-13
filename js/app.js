@@ -181,7 +181,7 @@
       my = mix(my,ty,1-Math.exp(-dt/190));
       const t = skip ? introLength : Math.max(0, Math.min(now-start,introLength));
       const entering = curve(t,830,2690);
-      const show = curve(t,730,1250);
+      const show = curve(t,715,948);
       const slide = curve(p,.04,.8);
       const fade = curve(p,.03,.45);
       const parts = model?.draw(slide,entering,mx,my,now);

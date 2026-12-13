@@ -108,13 +108,13 @@ export async function createDeck(stage) {
     const sway = Math.sin(time / 1900);
     const spread = (.16 + 1.05 * (1 - enter)) * (1 - p) + Math.sin(p * Math.PI) * 1.15;
     const width = Math.min(w * (portrait ? .82 : short ? .46 : .54), h * (portrait ? .81 : .84));
-    const size = width * (1 - Math.sin(p * Math.PI) * .18);
+    const size = width * (1 - .12 * (1 - enter) - Math.sin(p * Math.PI) * .18);
     camera.position.z = 310 * h / (size * .5172);
     camera.setViewOffset(w,h, portrait ? 0 : -w * p * (short ? .225 : .18),
       h * (portrait ? mix(-.038,.137,p) : mix(-.101,0,p)), w,h);
     rig.rotation.order = 'ZXY';
-    rig.rotation.set(-.49 + my * .12 - .3 * Math.sin(p * Math.PI) - .42 * (1 - enter),
-      .27 + mx * .20 - .4 * p + (1 - enter) * .62, .39 + .012 * sway - .48 * p + mx * .045);
+    rig.rotation.set(-.49 + my * .12 - .3 * Math.sin(p * Math.PI) - .207 * (1 - enter),
+      .27 + mx * .20 - .4 * p + (1 - enter) * .385, .39 + .012 * sway - .48 * p + mx * .045);
     rig.position.y = sway * 1.4;
     rim.position.z = .3 + mx;
     for (const { group, offset } of hardware) group.position.copy(offset).multiplyScalar(spread);
