@@ -50,12 +50,6 @@ body:has(dialog[open]) { overflow: hidden }
 .references { border-top: 1px solid var(--hair); padding-block: 34px }
 .references summary { cursor: pointer; width: fit-content }
 .references ul { color: var(--muted); font-size: 16px; line-height: 1.65; padding-block: 25px }
-.previous { min-width: 0; text-align: center }
-.previous canvas { width: 100%; height: auto; aspect-ratio: 1.55; background: black }
-.previous button { padding: 10px 14px; font-size: 16px; min-height: 44px }
-.previous .demo-start { border: 1px solid; font-size: 19px; padding: 16px 23px; border-radius: 30px }
-.previous button:hover, .previous button[aria-pressed=true] { color: var(--orange) }
-.demo-controls { margin-top: 12px; display: flex; justify-content: center; flex-wrap: wrap }
 .next { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding-block: clamp(42px,5vw,88px); border-top: 1px solid var(--hair); font: 400 clamp(40px,5.6vw,110px)/1.04 var(--display); text-transform: uppercase; letter-spacing: -.018em }
 .next svg { color: var(--orange); width: 1em; transition: transform .35s }
 .next:hover svg { transform: translateX(10px) }
@@ -81,7 +75,6 @@ body:has(dialog[open]) { overflow: hidden }
   .note h1 { font-size: min(12.5vw,84px) }
   .note-copy:only-child p { font-size: 19px }
 }
-@media(prefers-reduced-motion: reduce) { .previous { display: none } }
 
 .prose [data-show], .prose .locator {
   color: inherit; font: inherit; letter-spacing: inherit; text-decoration: underline;
@@ -94,15 +87,7 @@ body:has(dialog[open]) { overflow: hidden }
 .parts-drawing .chosen { color: #ff7847; transform: translateX(5px) }
 .parts-drawing .turntable { transform-origin: 198px 277px }
 .parts-drawing .pour { transform-origin: 296px 72px }
-.type-demo {
-  position:relative; display:flex; justify-content:center; align-items:center; gap:.14em;
-  color:var(--white); width:100%; aspect-ratio: 1.85; font:400 min(9vw,180px)/1 var(--display);
-  letter-spacing:-.025em; background:radial-gradient(ellipse closest-side,#3a251997,transparent);
-}
-.type-demo:disabled { cursor:default }
-.type-demo:disabled>svg { display:none }
-.type-demo>svg { position:absolute; width:22px; height:22px; bottom:6%; left:calc(50% - 11px); color:var(--orange) }
-@media (max-width:760px) { .type-demo { font-size:17.2vw } }
+
 @media (prefers-reduced-motion:no-preference) {
   .chosen .turntable { animation: magnet 2.4s linear infinite }
   .chosen .pour { animation: pouring 1.8s ease-in-out infinite alternate }

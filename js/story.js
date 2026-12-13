@@ -109,47 +109,4 @@
     }
     choose(0);
   }
-
-  const play = document.querySelector('.demo-start');
-  if (!play) return;
-  const canvas = document.getElementById('gl');
-  play.onclick = () => {
-    const script = document.createElement('script');
-    script.src = '/js/gl.js';
-    play.disabled = true;
-    canvas.hidden = false;
-    function unavailable() {
-      canvas.hidden = true;
-      play.textContent = 'This animation needs WebGL';
-    }
-    script.onerror = unavailable;
-    script.onload = () => {
-      const engine = window.EGGL;
-      if (!engine) return unavailable();
-      play.hidden = true;
-      document.querySelector('.demo-controls').hidden = false;
-      engine.boot();
-      const choices = document.querySelectorAll('[data-shape]');
-      for (const button of choices) button.onclick = () => {
-        engine.setOverride(button.dataset.shape || null);
-        choices.forEach(b => b.setAttribute('aria-pressed',b===button));
-      };
-      canvas.addEventListener('pointermove',e => {
-        const r = canvas.getBoundingClientRect();
-        engine.setMouse((e.clientX-r.left)*2/r.width-1, 1-(e.clientY-r.top)*2/r.height);
-      });
-      const pause = document.getElementById('pause');
-      let active = true, visible = true;
-      pause.onclick = () => {
-        active = !active;
-        engine.pause(!active || !visible);
-        pause.textContent = active ? 'Pause' : 'Resume';
-      };
-      new IntersectionObserver(([entry])=>{
-        visible = entry.isIntersecting;
-        engine.pause(!active || !visible);
-      }).observe(canvas);
-    };
-    document.head.append(script);
-  };
 })();

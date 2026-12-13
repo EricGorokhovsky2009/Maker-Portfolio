@@ -1,21 +1,33 @@
 import * as THREE from './vendor/three.module.min.js';
+import '../projects/gradient-deck/geometry.js?v=8b38fb0864';
 
-// The homepage uses the same SolidCraft meshes, placement matrices and fasteners
-// as the assembly guide. The guide's decoder uses the globals THREE and DATA.
-export async function createDeck(stage) {
-  const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'low-power' });
-  renderer.domElement.className = 'model';
-  renderer.domElement.setAttribute('aria-hidden', 'true');
+// Keep model decoding, material compilation and GPU work off the text and
+// pointer animation thread. Only one pose can be outstanding at a time.
+let render;
+self.onmessage = async ({data}) => {
+  try {
+    if (data.canvas) {
+      const {canvas,bytes,screen} = data;
+      canvas.addEventListener('webglcontextlost', () => postMessage({lost:true}));
+      const bitmap = await createImageBitmap(screen,{imageOrientation:'flipY',premultiplyAlpha:'none'});
+      render = createDeck(canvas, JSON.parse(new TextDecoder().decode(bytes)), new THREE.Texture(bitmap));
+      postMessage({ready:true});
+    } else {
+      const {size,pose} = data;
+      postMessage({targets:render(size,...pose)});
+    }
+  } catch (error) {
+    postMessage({lost:true, reason:error.message});
+  }
+};
+
+function createDeck(canvas,data,face) {
+  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference:'low-power' });
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(29, 1, 1, 5000);
   const rig = new THREE.Group();
   scene.add(rig);
-  const loader = new THREE.TextureLoader();
-  const [data, face] = await Promise.all([
-    fetch('assets/models/deck.json').then(r => r.json()),
-    loader.loadAsync('assets/img/gradient-deck/library.webp')
-  ]);
-  Object.assign(window, { THREE, DATA: data });
+  Object.assign(self, { THREE, DATA: data });
   face.colorSpace = THREE.SRGBColorSpace;
   // Keep the fine launcher type legible during steep rotations.
   face.anisotropy = Math.min(16, renderer.capabilities.getMaxAnisotropy());
@@ -54,12 +66,12 @@ export async function createDeck(stage) {
     } else if (id === 'nano') {
       obj = new THREE.Mesh(new THREE.BoxGeometry(...def.size), mat);
     } else if (data.prims[mesh]) {
-      obj = window.screwGroup(data.prims[mesh], mat);
+      obj = self.screwGroup(data.prims[mesh], mat);
     } else {
-      const shape = window.meshGeo(mesh);
+      const shape = self.meshGeo(mesh);
       obj = new THREE.Mesh(shape, mat);
       if (printed || glass || isCap || id.endsWith('-body')) {
-        const line = new THREE.LineSegments(new THREE.EdgesGeometry(shape, 34),
+        const line = new THREE.LineSegments(shape.userData.outline,
           new THREE.LineBasicMaterial({ color: printed ? 0xffe3c8 : 0xf8f5df,
             transparent: true, depthWrite: false }));
         outlines.push(line);
@@ -88,41 +100,36 @@ export async function createDeck(stage) {
       : def.grp==='screen' ? 2 : def.grp.startsWith('cover') ? (side<0?8:9) : side<0?3:5;
     hardware.push({group,offset,owner});
   }
-  let w, h;
-  function resize() {
-    w = stage.clientWidth; h = stage.clientHeight;
+  let w,h,ratio;
+  function resize(width,height,dpr) {
+    if (width===w && height===h && ratio===dpr) return;
+    w=width; h=height; ratio=dpr;
     // Hold resolution steady during motion. Supersample 1x screens and
     // respect high-density mobile displays within a bounded render target.
-    const density = Math.min(3, Math.max(1.5, devicePixelRatio));
+    const density = Math.min(3, Math.max(1.5,dpr));
     renderer.setPixelRatio(Math.max(1, Math.min(density, Math.sqrt(6500000 / (w*h)))));
     renderer.setSize(w,h,false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
   }
-  resize();
   const mix = THREE.MathUtils.lerp;
   const point = new THREE.Vector3();
   // Cursor destinations are projected from real part positions on every frame.
   const targets = [];
-  function draw(p, enter, mx, my, time, assembled) {
-    const short = w <= 760 && innerHeight<=510 && innerWidth>innerHeight;
-    const portrait = (w <= 760 && !short) || w<=h;
+  function draw(viewport,enter,mx,my,time,assembled) {
+    resize(...viewport);
     const sway = Math.sin(time / 1900);
-    const spread=assembled.map((placed,i)=>
-      (.16+1.05*(1-placed))*(1-p)+Math.sin(p*Math.PI)*(1.08+.19*Math.sin((p*2+i*.16)*Math.PI)));
-    const width = Math.min(w * (portrait ? .82 : short ? .46 : .54), h * (portrait ? .81 : .84));
-    const size = width * (1 - .12 * (1 - enter) - Math.sin(p * Math.PI) * .18);
+    const spread=assembled.map(placed=>1.28*(1-placed));
+    const size=Math.min(w*.92,h*1.42)*mix(.78,1,enter);
     camera.position.z = 310 * h / (size * .5172);
-    camera.setViewOffset(w,h, portrait ? 0 : -w * p * (short ? .225 : .18),
-      h * (portrait ? mix(-.038,.137,p) : mix(-.101,0,p)), w,h);
     rig.rotation.order = 'ZXY';
-    rig.rotation.set(-.49 + my * .12 - .3 * Math.sin(p * Math.PI) - .207 * (1 - enter),
-      .27 + mx * .20 - .4 * p + (1 - enter) * .385, .39 + .012 * sway - .48 * p + mx * .045);
+    rig.rotation.set(-.46 + my*.18 - .38*(1-enter),
+      -.19 + mx*.31 + (1-enter)*.54, -.116 + .012*sway + .41*(1-enter) + mx*.06);
     rig.position.y = sway * 1.4;
     rim.position.z = .3 + mx;
     for (const { group, offset, owner } of hardware) group.position.copy(offset).multiplyScalar(spread[owner]);
     for (const line of outlines) {
-      line.material.opacity = .17 + .66 * (1 - enter) + .32 * Math.sin(Math.PI * p);
+      line.material.opacity = .17 + .66 * (1 - enter);
     }
     renderer.render(scene, camera);
     for (const [i, coords] of [
@@ -136,7 +143,5 @@ export async function createDeck(stage) {
     }
     return targets;
   }
-  stage.append(renderer.domElement);
-  renderer.domElement.addEventListener('webglcontextlost', () => stage.classList.remove('model-ready'));
-  return {draw, resize};
+  return draw;
 }

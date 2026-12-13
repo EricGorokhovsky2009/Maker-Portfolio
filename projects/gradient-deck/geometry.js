@@ -8,7 +8,14 @@ function meshGeo(id) {
   let g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   g.setIndex(new THREE.BufferAttribute(idx, 1));
+  const indexed = g;
   g = g.toNonIndexed(); g.computeVertexNormals();
+  if (m.edges) {
+    const outline = new THREE.BufferGeometry();
+    outline.setAttribute('position', indexed.getAttribute('position'));
+    outline.setIndex(new THREE.BufferAttribute(b64(m.edges, m.big ? Uint32Array : Uint16Array),1));
+    g.userData.outline = outline;
+  }
   return geoCache[id] = g;
 }
 const screwCache = new Map();
@@ -78,3 +85,8 @@ function primGroup(list, mat) {
   }
   return grp;
 }
+
+
+// The homepage loads this decoder as a worker module. The assembly guide
+// loads it as a classic script and supplies its own embedded CAD data.
+if (typeof document === 'undefined') Object.assign(self,{meshGeo, screwGroup});

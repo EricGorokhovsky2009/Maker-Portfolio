@@ -6,7 +6,7 @@
     '#/p/wind': 'projects/wind-tunnel/',
     '#/p/penny': 'projects/penny-hockey/',
     '#/p/lego': 'projects/lego-football/',
-    '#/p/site': 'projects/website/',
+    '#/p/site': '#projects',
     '#/l/lantern': 'notebook/lantern/',
     '#/l/edp': 'notebook/design-process/',
     '#/l/baez': 'notebook/baez/',

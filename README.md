@@ -9,8 +9,11 @@ Serve this directory at the root of a static HTTP server. There’s no build ste
 ## The animations
 
 * `js/app.js` measures the actual letters, pictures and SVG paths on the page. The cursors use those positions to type, resize, trace drawings and place the photos.
-* `js/deck.js` renders Gradient Deck and projects the part positions into the page so each cursor can follow its own part. The opening uses the model data from the assembly guide in `projects/gradient-deck/assembly.html` with the step descriptions omitted. If the design changes, update `assets/models/deck.json` with the same model.
-* `js/story.js` runs the galleries, the adjustable wing and the controls for the particle animation from my previous site. That demo loads `js/gl.js` when you start it.
+* The five drawings and photos in the opening link straight to the projects. The page waits until the reader approaches Gradient Deck before loading its 3D model.
+* `js/deck.js` runs in a worker. It renders Gradient Deck and projects each part’s position back to the page for the cursors. If the CAD changes, copy the updated model data from the assembly guide to `assets/models/deck.json` and run `node scripts/prepare-deck.mjs` to bake its outlines.
+* `js/story.js` runs the photo galleries and the adjustable wing.
+
+After changing scripts, styles or artwork, run `node scripts/version-assets.mjs` and include the updated references in the same commit. This keeps cached files from different releases from getting mixed together.
 
 The content is readable with JavaScript disabled. Reduced motion skips the animated builds. The homepage falls back to a render of the console if WebGL is unavailable.
 

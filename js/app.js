@@ -75,17 +75,20 @@
     return {x:b.left-root.left,y:b.top-root.top,w:b.width,h:b.height};
   }
 
-  // Cache points along the real SVG, including nested translations and scaling.
+  // Read one point per moving pen. A detached path avoids forcing a
+  // page layout while the other cursors are still changing text and photos.
   function penPath(path,root) {
-    const m=path.getScreenCTM(), length=path.getTotalLength();
-    const samples=Array.from({length:121},(_,k)=>{
-      const pt=path.getPointAtLength(k*length/120).matrixTransform(m);
-      return {x:pt.x-root.left,y:pt.y-root.top};
-    });
+    const m=path.getScreenCTM(), shape=path.cloneNode(false);
+    const length=path.getTotalLength();
+    let previous,tip;
     return t=>{
+      if (t===previous) return tip;
+      previous=t;
       path.style.strokeDasharray=t===1?'':length;
       path.style.strokeDashoffset=t===1?'':(1-t)*length;
-      return samples[Math.round(t*120)];
+      const pt=shape.getPointAtLength(t*length).matrixTransform(m);
+      tip={x:pt.x-root.left,y:pt.y-root.top};
+      return tip;
     };
   }
 
@@ -125,46 +128,102 @@
     };
   }
 
+  function deckRenderer(stage, refresh) {
+    const canvas=document.createElement('canvas');
+    if (!canvas.transferControlToOffscreen || !window.Worker) return null;
+    let worker, ready=false, busy=false, pending, targets, dead=false;
+    function fallback() {
+      dead=true;
+      worker?.terminate();
+      stage.classList.remove('model-ready');
+      canvas.remove();
+      targets=null;
+      refresh();
+    }
+    // The renderer can take longer than a frame on older GPUs. Overwrite
+    // any waiting pose so it always sees the latest scroll and pointer.
+    function send() {
+      if (!ready || busy || !pending || dead) return;
+      busy=true;
+      worker.postMessage(pending);
+      pending=null;
+    }
+    async function load() {
+      const surface=canvas.transferControlToOffscreen();
+      worker=new Worker('js/deck.js?v=c3dcecf763',{type:'module'});
+      worker.onerror=fallback;
+      worker.onmessage=({data})=>{
+        if (data.lost) return fallback();
+        if (data.ready) ready=true;
+        else {
+          busy=false;
+          if (!targets) refresh();
+          targets=data.targets;
+        }
+        send();
+      };
+      const [bytes,screen]=await Promise.all([
+        fetch('assets/models/deck.json?v=c47037eba8').then(r=>r.arrayBuffer()),
+        fetch('assets/img/gradient-deck/library.webp?v=8fe4ba2929').then(r=>r.blob())
+      ]);
+      if (!dead) worker.postMessage({canvas:surface,bytes,screen},[surface,bytes]);
+    }
+    canvas.className='model';
+    canvas.setAttribute('aria-hidden','true');
+    canvas.style.opacity=0;
+    stage.append(canvas);
+    load().catch(fallback);
+    return {
+      canvas,
+      draw(w,h,...pose) {
+        if (dead) return null;
+        pending={size:[w,h,devicePixelRatio],pose};
+        send();
+        return targets;
+      }
+    };
+  }
+
   function opening(stage) {
-    const shell = stage.parentElement;
-    document.body.classList.add('moving');
     const title = one('.mast');
     const words = all('span', title);
-    const logo = one('.brand');
     const links=all('.top nav a');
-    const byline = one('.byline');
+    const samples=all('.sample',stage);
     const caption = one('.byline p');
-    const copy = one('.deck-copy');
-    const link = one('.deck-link');
     const replay = one('.replay');
+    replay.hidden=false;
+    replay.disabled=true;
     const team=crew(stage,10);
     const highlight=element(one('.crew',stage),'highlight');
-    const action=one('.open',copy);
-    let edit, downStroke, button, signature;
-    const introLength = 4050;
-    let model, w, h, phone, portrait, rects, types, previous = 0, frame = 0;
-    let start = performance.now(), skip = !!location.hash || scrollY > 30;
-    let visible = true, p = 0, goal = 0, mx = 0, my = 0, tx = 0, ty = 0;
-    let lastIntro = -1, copyStart = null;
+    let edit, downStroke, replayStrokes, art;
+    const introLength = 4090;
+    let w,h,rects,writeCaption,previous=null,frame=0;
+    let intro = (location.hash && location.hash!=='#home') || scrollY>innerHeight*.35 ? introLength : 0;
+    let visible=true,p=0,goal=0,lastIntro=-1;
     function measure() {
-      w = stage.clientWidth; h = stage.clientHeight; phone = w <= 760;
-      portrait = (phone && !(innerHeight<=510 && innerWidth>innerHeight)) || w<=h;
-      for (const el of [title, ...words, ...links, logo, byline, copy]) el.style.transform = '';
+      w=stage.clientWidth; h=stage.clientHeight;
+      const elements=[title,...words,...links,...samples];
+      const transforms=elements.map(el=>el.style.transform);
+      elements.forEach(el=>el.style.transform='');
       const bounds = stage.getBoundingClientRect();
-      rects = [...words, ...links, logo].map(el => {
+      rects = [...words, ...links].map(el => {
         const b = el.getBoundingClientRect();
         const stops = [];
-        if (el!==logo) {
-          const r = document.createRange();
-          for (let j=1; j<=el.textContent.length; j++) {
-            r.setStart(el.firstChild, 0);
-            r.setEnd(el.firstChild, j);
-            stops.push(Math.min(1, r.getBoundingClientRect().width / b.width));
-          }
+        const r = document.createRange();
+        for (let j=1; j<=el.textContent.length; j++) {
+          r.setStart(el.firstChild, 0);
+          r.setEnd(el.firstChild, j);
+          stops.push(Math.min(1, r.getBoundingClientRect().width / b.width));
         }
         return { x:b.left-bounds.left, y:b.top-bounds.top, w:b.width, h:b.height, stops };
       });
-      types = [caption, one('h2',copy), one('p',copy)].map(el => writer(el, stage));
+      writeCaption=writer(caption,stage);
+      art=samples.map(el=>{
+        const rect=relative(el,bounds);
+        const theta=parseFloat(getComputedStyle(el).rotate)*Math.PI/180;
+        return {cx:rect.x+rect.w/2,cy:rect.y+rect.h/2,width:el.offsetWidth,height:el.offsetHeight,theta,
+          strokes:all('path',el).map(line=>({line,pen:penPath(line,bounds)}))};
+      });
       const word='school', text=caption.lastChild, offset=text.data.indexOf(word);
       const selection=document.createRange();
       selection.setStart(text,offset);
@@ -173,27 +232,20 @@
       const index=caption.textContent.lastIndexOf(word);
       edit={box,start:index/length,end:Math.min(1,(index+word.length+.9)/length)};
       highlight.style.width=box.w+'px'; highlight.style.height=box.h+'px';
-      signature=all('path',logo).map(line=>penPath(line,bounds));
+      replayStrokes=all('path',replay).map(line=>penPath(line,bounds));
       downStroke=penPath(one('.down path'),bounds);
-      button=relative(action,bounds);
-      model?.resize();
+      elements.forEach((el,i)=>el.style.transform=transforms[i]);
       lastIntro = -1;
       scroll();
     }
     function scroll() {
-      const box = shell.getBoundingClientRect();
-      goal = range(-box.top, 0, box.height - h - .1*h);
-      if (goal > .03) skip = true;
+      goal=range(scrollY,0,h);
       queue();
     }
     function queue() {
       if (!frame && visible && !document.hidden) frame = requestAnimationFrame(draw);
     }
 
-    // The geometry and pointers share a clock. Each grip, cover, stick and
-    // pair of buttons moves only after its own pointer makes contact.
-    const grabAt=[1790,2080,2430,1570,2790,1870,2320,2550,1910,2150];
-    const letGo=[2840,3190,3450,2490,3450,2630,3310,3620,3020,3300];
     const starts=[0,120,165,10,210,470,300,410,385,490];
     const approach=[[-.1,.45],[1.1,.65],[.23,-.1],[-.05,.22],[.4,1.09],[1.06,.58],[.64,-.1],[1.08,.22],[.28,-.1],[.5,.88]];
     const beginResize=[710,905];
@@ -225,7 +277,7 @@
       });
 
       // Each link is set separately so the rightmost pointer is still editing
-      // while the first has already moved on to the screen.
+      // while the first has already moved on to the photos.
       [2,6,7].forEach((i,j)=>{
         const box=rects[j+2], link=links[j], a=starts[i];
         const f=settle(range(t,a+400,a+900));
@@ -242,20 +294,19 @@
         pressure[i]=pulse(t,a+452,90);
         impact[i]=range(t,a+450,a+642);
       });
-      // The nib follows the two loops, then doubles back to underline the e.
-      const times=[150,442,875,1080,1150];
-      const ends=signature.map((stroke,i)=>stroke(curve(t,times[i],times[i+1]-38)));
-      const segment=times.slice(1,-1).filter(start=>start<t).length;
-      points[3]=fly(ends[segment],ends[segment+1]||ends[segment],curve(t,times[segment+1]-38,times[segment+1]));
-      logo.style.opacity=curve(t,135,173);
-      pressure[3]=Math.max(pulse(t,154,72),pulse(t,1107,83));
-      impact[3]=range(t,1107,1330);
+      // Draw the replay arrow in two strokes before joining the assembly.
+      const arc=replayStrokes[0](curve(t,140,795));
+      const head=replayStrokes[1](curve(t,842,1090));
+      points[3]=fly(arc,head,curve(t,795,842));
+      replay.style.opacity=curve(t,130,173)*(1-curve(p,.02,.12));
+      pressure[3]=Math.max(pulse(t,154,72),pulse(t,1090,83));
+      impact[3]=range(t,1090,1300);
 
       // Select the typed word, then finish the sentence.
       const erase=curve(t,1580,1870);
       const amount=t<1530 ? range(t,310,1530)*edit.end :
         t<1930 ? edit.end : mix(edit.start,1,range(t,1930,2580));
-      const cap=types[0](amount);
+      const cap=writeCaption(amount);
       const selecting=t>=1530 && t<1930;
       const selectionX=mix(edit.box.x+edit.box.w,edit.box.x,erase);
       highlight.style.opacity=selecting ? .43 : 0;
@@ -277,104 +328,143 @@
       });
     }
 
-    function draw(now) {
-      frame = 0;
-      const dt = Math.min(70,now-previous);
-      previous = now;
-      p = mix(p,goal,1-Math.exp(-dt/72));
-      if (Math.abs(p-goal)<.00015) p=goal;
-      mx = mix(mx,tx,1-Math.exp(-dt/190));
-      my = mix(my,ty,1-Math.exp(-dt/190));
-      const t = skip ? introLength : Math.max(0, Math.min(now-start,introLength));
-      const entering = curve(t,1100,3450);
-      const assembled=grabAt.map((ms,i)=>settle(range(t,ms+42,letGo[i])));
-      const show = curve(t,1010,1380);
-      const slide = curve(p,.04,.8);
-      const fade = curve(p,.03,.45);
-      const parts = model?.draw(slide,entering,mx,my,now,assembled);
-      const image = model ? one('canvas',stage) : one('img',link);
-      image.style.opacity = show;
-      if (!model) image.style.transform = 'scale(' + mix(.47,1,entering) + ') rotate('+(-22*(1-entering))+'deg)';
-      const left = portrait ? (phone ? 2 : 5) : phone ? mix(23,46,slide) : mix(18.5,37,slide);
-      link.style.left = left + '%';
-      link.style.top = mix(portrait ? 31:25,portrait ? 8:16,slide)+'%';
-      const points = t < introLength || t !== lastIntro ? compose(t) : null;
-      lastIntro = t;
-      title.style.transform = fade===0 ? '' : 'translateY('+(-fade*46)+'%) scale('+(1+fade*.32)+')';
-      title.style.opacity = 1-fade;
-      byline.style.opacity = 1-fade;
-      byline.inert = fade>.75;
-      replay.hidden = t<introLength || p>.02;
-      // If the reader stops scrolling during a sentence, finish typing it.
-      if (p < .34) copyStart = null;
-      if (copyStart == null && p >= .46) copyStart = now;
-      const writing = copyStart == null ? p : Math.max(p, Math.min(1,.46+(now-copyStart)/2350));
-      const heading = types[1](range(writing,.38,.66));
-      const body = types[2](range(writing,.58,.92));
-      copy.style.opacity = curve(p,.34,.5);
-      copy.inert = writing<.72;
-      const underline=range(writing,.76,.98);
-      action.style.opacity=curve(writing,.74,.81);
-      action.style.clipPath=underline===1?'':'inset(-5px '+(100-100*underline)+'% -5px -5px)';
-      if (t===introLength) {
-        team[0].type(heading,heading.h*.84,writing>.38 && writing<.66 ? 1:0);
-        team[1].type(body,body.h,writing>.58 && writing<.92 ? 1:0);
+    // Two pointers grip opposite corners of a photo. The same rotation
+    // moves the print and its grip points, including on portrait layouts.
+    const actions=[
+      {pair:[0,8],start:1630,end:2550,dx:-.32,dy:.11,turn:-.42},
+      {pair:[3,6],start:1430,end:3070},
+      {pair:[5,9],start:1990,end:3080,dx:-.04,dy:.43,turn:.49},
+      {pair:[2,7],start:1360,end:2280,dx:.38,dy:-.06,turn:.38},
+      {pair:[1,4],start:2000,end:3690}
+    ];
+    function placeWork(t,points) {
+      function work(id,tip,start,end) {
+        const hand=points[id];
+        const pos=fly(hand.pos,tip,curve(t,start-322,start),id%2 ? -.18:.14);
+        const exit=curve(t,end+45,end+340);
+        pos.x+=exit*(id%2?1:-1)*(46+id*7);
+        pos.y+=exit*(id%3===0?-58:54);
+        const alpha=curve(t,starts[id],starts[id]+92)*(1-exit);
+        const pressure=Math.max(hand.press||0,pulse(t,start,92),pulse(t,end,91));
+        const ring=t<start?hand.ring:t<end?range(t,start,start+170):range(t,end,end+185);
+        team[id].point(pos,alpha,pressure,ring);
       }
-      team.forEach((cursor,i) => {
-        const grab=grabAt[i], release=letGo[i];
-        const target=parts?.[i] || {x:w*(i%2 ? .72:.28),y:h*.51};
-        const hand=points?.[i];
-        const handoff=curve(t,grab-(i===4?208:400),grab);
-        const pos=fly(hand?.pos||target,target,handoff,i%2 ? -.21:.18);
-        const retract=curve(t,release+70,release+395);
-        pos.x+=retract*(i%2?1:-1)*(42+i*8);
-        pos.y+=retract*(i%3===0?-50:60);
-        const active=curve(t,starts[i],starts[i]+92)*(1-retract);
-        const press=Math.max(hand?.press||0,pulse(t,grab,110),pulse(t,release,78));
-        const ring=t<grab ? hand?.ring : t<release ? range(t,grab,grab+168):range(t,release,release+194);
-        if (t<introLength || p<=.01) return cursor.point(pos,active,press,ring);
-
-        let dest=target, alpha=windowed(p,.11+i*.009,.64+i*.016,.09);
-        if (i===0 || i===1 || i===5) {
-          const a=i===0?.38:i===1?.58:.76, end=i===0?.66:i===1?.92:.98;
-          const word=i===0?heading:i===1?body:{x:button.x+button.w*underline,y:button.y+button.h};
-          dest=fly(target,word.pointer||word,curve(writing,a-.135,a),i===1?-.16:.12);
-          alpha=windowed(writing,Math.max(.13,a-.19),end,.064);
-          if (writing===1) alpha=0;
+      samples.forEach((el,i)=>{
+        const {pair,start,end,dx,dy,turn}=actions[i];
+        const {cx,cy,width,height,theta,strokes}=art[i];
+        if (!turn) {
+          // Draw each path from its actual start. Run two pens in parallel.
+          pair.forEach((id,k)=>{
+            const paths=strokes.filter((_,j)=>j%2===k);
+            const begin=i===4&&k ? 2790:start+123*k;
+            const progress=range(t,begin,end)*paths.length;
+            let tip;
+            paths.forEach(({line,pen},j)=>{
+              const fraction=curve(progress,j,j+1);
+              const pt=pen(fraction);
+              line.style.fillOpacity=fraction===1?'':fraction;
+              if (!tip||progress>=j) tip=pt;
+            });
+            work(id,tip,begin,end);
+          });
+          return;
         }
-        cursor.point(dest,alpha,pulse(p,.16+i*.009,.07));
+        const left=1-settle(range(t,start,end));
+        const x=w*dx*left,y=h*dy*left,r=turn*left,s=1-.48*left;
+        const angle=theta+r;
+        const xo=cx+x*Math.cos(theta)-y*Math.sin(theta);
+        const yo=cy+x*Math.sin(theta)+y*Math.cos(theta);
+        el.style.opacity=curve(t,start-52,start+191);
+        el.style.transform=left?'translate('+x+'px,'+y+'px) rotate('+r+'rad) scale('+s+')':'';
+        pair.forEach((id,k)=>{
+          const u=(width/2-5)*(k?1:-1)*s,v=(height/2-5)*(k?1:-1)*s;
+          const grip={x:xo+u*Math.cos(angle)-v*Math.sin(angle),y:yo+u*Math.sin(angle)+v*Math.cos(angle)};
+          if (strokes[k]) {
+            const begin=end+110,finish=begin+780+k*140;
+            const pen=strokes[k].pen(curve(t,begin,finish));
+            work(id,fly(grip,pen,curve(t,end,begin)),start,finish);
+          } else work(id,grip,start,end);
+        });
       });
-      if (!visible || document.hidden) return;
-      if (t<introLength || p!==goal || (copyStart!=null && writing<1) || Math.abs(tx-mx)+Math.abs(ty-my)>.002) queue();
     }
-    replay.onclick = () => { skip=false; start=performance.now(); queue() };
-    stage.addEventListener('pointermove', e => {
-      if (e.pointerType==='touch') return;
-      tx=e.clientX/w-.5; ty=e.clientY/h-.5; queue();
-    });
-    stage.addEventListener('pointerleave',()=>{tx=ty=0; queue()});
+    function draw(now) {
+      frame=0;
+      // Advance only by frames we actually display. Expensive first paints
+      // and suspended tabs cannot silently eat the rest of the lettering.
+      const dt=previous===null?0:Math.max(0,now-previous);
+      previous=now;
+      p=mix(p,goal,1-Math.exp(-dt/70));
+      if (Math.abs(p-goal)<.0002) p=goal;
+      intro=Math.min(introLength,Math.max(intro+Math.min(dt,34),introLength*curve(p,.08,.52)));
+      if (intro!==lastIntro) {
+        placeWork(intro,compose(intro));
+        lastIntro=intro;
+        document.documentElement.classList.remove('opening');
+        stage.classList.toggle('building',intro<introLength);
+      }
+      replay.disabled=intro<introLength||p>.02;
+      if (intro===introLength) replay.style.opacity=1-curve(p,.02,.12);
+      const fade=curve(p,0,.6);
+      title.style.transform=fade?'translateY('+(-fade*40)+'%) scale('+(1+.18*fade)+')':'';
+      title.style.opacity=1-fade;
+      if (intro===introLength) {
+        samples.forEach((el,i)=>{
+          const k=curve(p,.035+i*.02,.84);
+          el.style.transform=k?'translate('+(k*(i-2)*21)+'%,'+(-k*(48+i*14))+'%) rotate('+(k*(i-2)*13)+'deg)':'';
+        });
+      }
+      if (intro<introLength||p!==goal) queue();
+    }
+    replay.onclick=()=>{ intro=0; previous=null; queue() };
+
     addEventListener('scroll',scroll,{passive:true});
-    document.addEventListener('visibilitychange',queue);
-    new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; queue() }).observe(stage);
-    new ResizeObserver(measure).observe(stage);
-    document.fonts.ready.then(measure);
-    measure();
-    import('./deck.js').then(m=>m.createDeck(stage)).then(scene => {
-      model=scene;
-      stage.classList.add('model-ready');
+    document.addEventListener('visibilitychange',()=>{ previous=null; queue() });
+    new IntersectionObserver(([entry]) => {
+      visible=entry.isIntersecting;
+      // Only the visible version of a project can own its page transition.
+      document.body.classList.toggle('overview',entry.intersectionRatio>.5);
+      if (!visible) previous=null;
       queue();
-    }).catch(() => { /* Keep the rendered product on devices without WebGL. */ });
+    },{threshold:[0,.5]}).observe(stage);
+    new ResizeObserver(()=>{
+      if (stage.clientWidth!==w || stage.clientHeight!==h) measure();
+    },{threshold:[0,.5]}).observe(stage);
+    measure();
+    if (document.fonts.status!=='loaded') document.fonts.ready.then(measure);
   }
 
   function filmEdits(section,n) {
     const visual=one('.visual',section), heading=one('h1,h2',section);
     const prints=all('.print',visual), action=one('.open',section);
     const lines=all('.art path',visual).filter(el=>!el.closest('defs')&&!el.classList.contains('swirl'));
-    const wind=section.classList.contains('wind-tunnel'), logo=section.classList.contains('website');
-    const leads=wind||logo ? lines.map((_,i)=>i) : [1,3,5,9,13];
-    const team=crew(section,5+(prints.length||leads.length),n+1);
+    const wind=section.classList.contains('wind-tunnel');
+    const consoleBuild=section.classList.contains('console');
+    const leads=wind ? lines.map((_,i)=>i) : [1,3,5,9,13];
+    const team=crew(section,5+(consoleBuild?10:prints.length||leads.length),n+1);
     const article=document.body.classList.contains('story');
     let name,body,width,height,box,link,strokes,photos;
+    let model, mx=0, my=0;
+    // Only fetch the large CAD files as the reader approaches this project.
+    if (consoleBuild) {
+      const nearby=new IntersectionObserver(([entry])=>{
+        if (!entry.isIntersecting) return;
+        nearby.disconnect();
+        model=deckRenderer(visual,schedule);
+        if (model) {
+          measure();
+          model.draw(box.w,box.h,0,0,0,0,Array(10).fill(0));
+        }
+      },{rootMargin:'85% 0px'});
+      nearby.observe(section);
+      visual.addEventListener('pointermove',e=>{
+        if (e.pointerType==='touch') return;
+        const b=visual.getBoundingClientRect();
+        mx=(e.clientX-b.left)/b.width-.5;
+        my=(e.clientY-b.top)/b.height-.5;
+        schedule();
+      });
+      visual.addEventListener('pointerleave',()=>{ mx=my=0; schedule() });
+    }
     let current=-1,frame=0,started,inView=false;
     function measure() {
       visual.style.transform='';
@@ -425,6 +515,17 @@
       move(3,local(box.w,box.h),.123,.64,left+box.w+84,top+box.h-110);
       visual.style.transform=drag===1?'':'translate('+dx+'px,'+dy+'px) scale('+scale+')';
       visual.style.opacity=curve(t,.05,.28);
+      if (model) {
+        const starts=[.29,.39,.21,.17,.27,.22,.46,.5,.14,.18];
+        const built=starts.map((a,i)=>settle(range(t,a,a+.36+.04*(i%3))));
+        const parts=model.draw(box.w,box.h,curve(t,.13,.9),mx,my,performance.now(),built);
+        if (parts) {
+          model.canvas.style.opacity=1;
+          visual.classList.add('model-ready');
+          parts.forEach((pt,i)=>move(5+i,local(pt.x,pt.y),starts[i],starts[i]+.36+.04*(i%3),
+            left+box.w*(i%2),top+box.h*(i%3)/2));
+        }
+      }
       prints.forEach((el,i)=>{
         const a=.1+.16*i,b=.55+.18*i,rem=1-settle(range(t,a,b));
         const {cx,cy,angle,side,dx,dy}=photos[i];
@@ -439,8 +540,8 @@
       });
       strokes.forEach((stroke,i)=>{
         const lead=leads.indexOf(i);
-        const a=logo?.14+i*.09:wind?.13+i*.079:.11+i*.023;
-        const b=logo?.7+i*.058:wind?.62+i*.072:.62+i*.021;
+        const a=wind?.13+i*.079:.11+i*.023;
+        const b=wind?.62+i*.072:.62+i*.021;
         const fraction=curve(t,a,b),tip=stroke(fraction);
         lines[i].style.fillOpacity=fraction===1?'':fraction;
         if (lead!==-1) move(5+lead,local(tip.x,tip.y),a,b,left+box.w*(lead%2),top+box.h*(1-lead%2));
@@ -471,46 +572,6 @@
     document.fonts.ready.then(()=>{ if(inView){measure();schedule()} });
   }
 
-  // Reuse the same text and selection tools in the website write-up.
-  function typeDemo(button) {
-    const words=all(':scope > span',button);
-    const hands=crew(button,4);
-    let frame=0;
-    function play() {
-      cancelAnimationFrame(frame);
-      words.forEach(el=>el.style.transform='');
-      const root=button.getBoundingClientRect();
-      const boxes=words.map(el=>relative(el,root));
-      const write=words.map(el=>writer(el,button));
-      const start=performance.now();
-      function run(now) {
-        const time=now-start;
-        boxes.forEach((box,i)=>{
-          const t=time-185*i, f=settle(range(t,780,1610)), s=.48+.52*f;
-          const shift=(1-f)*(i?1:-1)*box.h*.35;
-          const m={x:box.x+box.w*(1-s)/2,y:box.y+shift+box.h*(1-s)/2,w:box.w*s,h:box.h*s};
-          const p=write[i](range(t,95,640));
-          const pt={x:m.x+(p.x-box.x)*s,y:m.y+(p.y-box.y)*s};
-          const alpha=windowed(t,140,1570,180);
-          const a={x:m.x+m.w,y:m.y+m.h};
-          words[i].style.transform=f===1?'':'translateY('+shift+'px) scale('+s+')';
-          hands[i].type(pt,m.h*.76,windowed(t,120,596,72));
-          hands[i].point(fly(pt,a,curve(t,640,790)),alpha,pulse(t,780,90),range(t,775,940));
-          hands[i].select(m,windowed(t,759,1460,119));
-          hands[i+2].point(fly({x:m.x+30,y:0},m,curve(t,440,780)),alpha*curve(t,440,610),pulse(t,780,90));
-        });
-        if (time<2060) frame=requestAnimationFrame(run);
-      }
-      frame=requestAnimationFrame(run);
-    }
-    button.onclick=play;
-    const watch=new IntersectionObserver(entries=>{
-      if (entries[0].isIntersecting) { watch.disconnect(); play() }
-    },{threshold:.55});
-    watch.observe(button);
-  }
-
-
   function revealNotes() {
     const watch = new IntersectionObserver(list => {
       list.forEach(({target,isIntersecting}) => {
@@ -528,8 +589,6 @@
   if (!motion.matches) {
     all('.film').forEach(filmEdits);
     revealNotes();
-    const demo=one('.type-demo');
-    if (demo) {demo.disabled=false; typeDemo(demo)}
   }
 
 
