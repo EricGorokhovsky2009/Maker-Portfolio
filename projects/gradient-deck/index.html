@@ -10,10 +10,10 @@
   <meta property="og:description" content="Play the five games I made for my handheld and take the case apart in 3D.">
   <meta property="og:image" content="https://ericmakes.dev/assets/img/gradient-deck/hero.webp">
   <link rel="canonical" href="https://ericmakes.dev/projects/gradient-deck/">
-  <link rel="icon" href="mark.svg" type="image/svg+xml">
-  <link rel="preload" href="BricolageGrotesque.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="deck.css">
-  <script defer src="page.js"></script>
+  <link rel="icon" href="/projects/gradient-deck/mark.svg" type="image/svg+xml">
+  <link rel="preload" href="/projects/gradient-deck/BricolageGrotesque.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/projects/gradient-deck/deck.css">
+  <script defer src="/projects/gradient-deck/page.js"></script>
 </head>
 <body>
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -36,12 +36,12 @@
         <h1 id="name">Gradient <br>Deck <span class="signal" aria-hidden="true"><i></i><i></i><i></i><i></i></span></h1>
         <p>I wanted to make my own Steam Deck. I had two joysticks, four buttons and an Arduino Nano. Then I got a screen bigger than my entire first design.</p>
         <div class="actions">
-          <a class="pill" data-play href="play.html"><svg aria-hidden="true"><use href="#play"/></svg>Play the Deck</a>
+          <a class="pill" data-play href="/projects/gradient-deck/play.html"><svg aria-hidden="true"><use href="#play"/></svg>Play the Deck</a>
           <a class="pill outline" href="#inside"><svg aria-hidden="true"><use href="#layers"/></svg>Take it apart</a>
         </div>
       </div>
-      <a class="product" href="play.html" data-play aria-label="Open the playable handheld">
-        <img src="../../assets/img/gradient-deck/hero.webp" fetchpriority="high" width="2000" height="1280" alt="Render of the black handheld with its two joysticks and four buttons. Lantern Tide is selected on the touchscreen.">
+      <a class="product" href="/projects/gradient-deck/play.html" data-play aria-label="Open the playable handheld">
+        <img src="/assets/img/gradient-deck/hero.webp" fetchpriority="high" width="2000" height="1280" alt="Render of the black handheld with its two joysticks and four buttons. Lantern Tide is selected on the touchscreen.">
         <svg class="measure" viewBox="0 0 900 576" aria-hidden="true">
           <g transform="translate(177,565) rotate(-18.65)">
             <path pathLength="1" d="M-2 -12L2 12M0 0Q181 -2 292 1M399 0Q499 1 707 -1M705 -12L709 12"/>
@@ -58,28 +58,28 @@
         <p>Each one starts with a quick tutorial.</p>
       </div>
       <div class="shelf">
-        <a href="play.html?game=0" data-play>
-          <img src="../../assets/img/gradient-deck/lantern-tide.webp" width="800" height="450" alt="">
+        <a href="/projects/gradient-deck/play.html?game=0" data-play>
+          <img src="/assets/img/gradient-deck/lantern-tide.webp" width="800" height="450" alt="">
           <span>Lantern Tide</span><svg aria-hidden="true"><use href="#play"/></svg>
           <small>Move your crew out of the way before the raiders take their turn.</small>
         </a>
-        <a href="play.html?game=1" data-play>
-          <img src="../../assets/img/gradient-deck/skyloom.webp" width="800" height="450" alt="">
+        <a href="/projects/gradient-deck/play.html?game=1" data-play>
+          <img src="/assets/img/gradient-deck/skyloom.webp" width="800" height="450" alt="">
           <span>Skyloom</span><svg aria-hidden="true"><use href="#play"/></svg>
           <small>Swing between weather stations and let go just in time to clear the gap.</small>
         </a>
-        <a href="play.html?game=2" data-play>
-          <img src="../../assets/img/gradient-deck/rimehaven.webp" width="800" height="450" alt="">
+        <a href="/projects/gradient-deck/play.html?game=2" data-play>
+          <img src="/assets/img/gradient-deck/rimehaven.webp" width="800" height="450" alt="">
           <span>Rimehaven</span><svg aria-hidden="true"><use href="#play"/></svg>
           <small>Keep the heat on and get everyone on the ferry before the storm hits.</small>
         </a>
-        <a href="play.html?game=3" data-play>
-          <img src="../../assets/img/gradient-deck/ghostfreight.webp" width="800" height="450" alt="">
+        <a href="/projects/gradient-deck/play.html?game=3" data-play>
+          <img src="/assets/img/gradient-deck/ghostfreight.webp" width="800" height="450" alt="">
           <span>Ghostfreight</span><svg aria-hidden="true"><use href="#play"/></svg>
           <small>Steer with one stick and aim with the other as you tow cargo back to the dock.</small>
         </a>
-        <a href="play.html?game=4" data-play>
-          <img src="../../assets/img/gradient-deck/glass-meridian.webp" width="800" height="450" alt="">
+        <a href="/projects/gradient-deck/play.html?game=4" data-play>
+          <img src="/assets/img/gradient-deck/glass-meridian.webp" width="800" height="450" alt="">
           <span>Glass Meridian</span><svg aria-hidden="true"><use href="#play"/></svg>
           <small>Turn the mirrors until the right color of light hits each receiver.</small>
         </a>
@@ -94,7 +94,7 @@
         <p>The nice thing was that the new screen already had an ESP32-S3 on the back. I plugged it into USB and could run the games right on it. I almost got rid of the joysticks altogether. But try steering with your left thumb and aiming with your right in Ghostfreight. How much of the game can you still see?</p>
       </div>
       <figure class="drawing">
-        <img src="sizes.svg" alt="Front views at the same scale. The 160 mm design has two buttons on each side. The 310 mm version has all four above the right joystick." width="680" height="584" loading="lazy">
+        <img src="/projects/gradient-deck/sizes.svg" alt="Front views at the same scale. The 160 mm design has two buttons on each side. The 310 mm version has all four above the right joystick." width="680" height="584" loading="lazy">
       </figure>
     </section>
 
@@ -104,8 +104,8 @@
         <div class="workbench">
           <div class="model">
             <div class="viewport">
-              <img hidden class="fallback" src="../../assets/img/gradient-deck/enclosure.webp" alt="The tray, two shells, two covers and button plate" loading="lazy">
-              <iframe loading="lazy" title="Interactive 3D model of Gradient Deck" src="assembly.html?embed"></iframe>
+              <img hidden class="fallback" src="/assets/img/gradient-deck/enclosure.webp" alt="The tray, two shells, two covers and button plate" loading="lazy">
+              <iframe loading="lazy" title="Interactive 3D model of Gradient Deck" src="/projects/gradient-deck/assembly.html?embed"></iframe>
               <div class="orbit" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 7C4 8 2 10 2 12.5 2 16 7 18 12 18s10-2 10-5.5c0-2.3-2-4.3-6-5.5M5 4l3 3-2 4"/></svg>Drag to rotate</div>
               <div class="tools">
                 <button type="button" data-view="out" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
@@ -153,8 +153,8 @@
           </div>
         </div>
         <div class="files">
-          <a href="assembly.html?step=1">Step-by-step assembly <svg aria-hidden="true"><use href="#arrow"/></svg></a>
-          <a href="enclosure.3mf" download="gradient-deck-H2C.3mf"><svg aria-hidden="true"><use href="#download"/></svg>H2C print file (.3mf)</a>
+          <a href="/projects/gradient-deck/assembly.html?step=1">Step-by-step assembly <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+          <a href="/projects/gradient-deck/enclosure.3mf" download="gradient-deck-H2C.3mf"><svg aria-hidden="true"><use href="#download"/></svg>H2C print file (.3mf)</a>
         </div>
       </div>
     </section>
@@ -209,18 +209,18 @@
       </div>
       <div class="runs">
         <figure>
-          <video muted playsinline preload="none" poster="../../assets/img/gradient-deck/skyloom-short.webp" data-src="skyloom-short.mp4" aria-label="Releasing just after grabbing the rope. The player falls in the gap."></video>
+          <video muted playsinline preload="none" poster="/assets/img/gradient-deck/skyloom-short.webp" data-src="/projects/gradient-deck/skyloom-short.mp4" aria-label="Releasing just after grabbing the rope. The player falls in the gap."></video>
           <figcaption>Let go right away</figcaption>
         </figure>
         <figure>
-          <video muted playsinline preload="none" poster="../../assets/img/gradient-deck/skyloom-swing.webp" data-src="skyloom-swing.mp4" aria-label="Holding the rope for an extra four tenths of a second. The player clears two gaps."></video>
+          <video muted playsinline preload="none" poster="/assets/img/gradient-deck/skyloom-swing.webp" data-src="/projects/gradient-deck/skyloom-swing.mp4" aria-label="Holding the rope for an extra four tenths of a second. The player clears two gaps."></video>
           <figcaption>Wait 0.4 seconds</figcaption>
         </figure>
       </div>
       <div class="transport">
         <button type="button" id="motion" aria-label="Play both runs"><svg aria-hidden="true"><use href="#play"/></svg></button>
         <input aria-label="Compare the two runs" type="range" min="0" max="70" value="43" id="frame">
-        <a class="text-link" data-play href="play.html?game=1">Try Skyloom <svg aria-hidden="true"><use href="#play"/></svg></a>
+        <a class="text-link" data-play href="/projects/gradient-deck/play.html?game=1">Try Skyloom <svg aria-hidden="true"><use href="#play"/></svg></a>
       </div>
       <p>The first time I barely make it off the edge. The second time I skip an entire platform. When the rope goes tight, I only take out the part of your speed that would stretch it. You keep all the speed you picked up swinging around the anchor.</p>
     </section>
