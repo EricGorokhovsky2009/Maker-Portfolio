@@ -49,12 +49,12 @@
           }
           c.stroke();
         }
-        // Highlights travel along the same curves as the smoke.
-        if(!still) for(let j=0;j<3;j++) {
+        // Direction markers belong only on the adjustable diagram.
+        if(!photograph && !still) for(let j=0;j<3;j++) {
           const a=(tick*(.39+.012*(i%4))+i*.38+j*.3333)%1;
           const at=Math.round(steps*a);
           if(at>n) continue;
-          c.lineWidth=photograph?1.55:1.25;
+          c.lineWidth=1.25;
           c.globalAlpha=.72*Math.sin(a*Math.PI);
           c.beginPath();
           for(let k=Math.max(0,at-4);k<=at;k++) {

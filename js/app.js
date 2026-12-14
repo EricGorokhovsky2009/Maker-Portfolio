@@ -193,26 +193,37 @@
   // Distance is measured in viewport heights past the starting line.
   function playThrough(duration,undo=duration*.55) {
     let value=0,goal=0,last;
-    return (now,distance,schedule,force)=>{
+    return (now,distance,schedule,force,exit=-1)=>{
       if(force!==undefined) {
         value=goal=force;
       } else {
         // Leave space between the two thresholds for touchpad bounce.
-        if(distance>=0) goal=1;
-        else if(distance<=-.06) goal=0;
+        if(distance<=-.06 || exit>=0) goal=0;
+        else if(distance>=0 && exit<-.1) goal=1;
         const dt=last===undefined ? 0 : Math.max(0,Math.min(60,now-last));
         if(goal===1) {
           const lead=range(distance,.10,.75);
           value=Math.min(1,value+dt*Math.max(1/duration,(lead-value)/365));
         } else {
           const lead=1-range(-distance,.065,.34);
-          value=Math.max(0,value-dt*Math.max(1/undo,(value-lead)/150));
+          const rate=exit>=0 ? 1/Math.min(undo,760) : Math.max(1/undo,(value-lead)/150);
+          // Hurrying past a section must still show the undo before it clips.
+          value=Math.max(0,Math.min(1-curve(exit,0,.86),value-dt*rate));
         }
       }
       last=value===goal ? undefined : now;
       if(last!==undefined) schedule();
       return value;
     };
+  }
+
+  // Use the trailing edge of the actual artwork. Long pictures stay intact
+  // until their lower portion reaches the upper third of the viewport.
+  const readerBar=one('.reader-nav');
+  function departure(top,height) {
+    const clearance=readerBar ? 114 : 76;
+    const edge=Math.min(innerHeight*.34,Math.min(innerHeight*.14,clearance)+height*.72);
+    return 1-(top+height)/edge;
   }
 
   function opening(stage) {
@@ -229,6 +240,7 @@
     let edit, downStroke, replayStrokes, art;
     const introLength = 4090;
     const spread=playThrough(1080,920);
+    const clearCaption=playThrough(740,810);
     let w,h,rects,writeCaption,previous=null,frame=0;
     let intro = (location.hash && location.hash!=='#home') || scrollY>innerHeight*.35 ? introLength : 0;
     let visible=true,goal=0,lastIntro=-1;
@@ -462,6 +474,12 @@
       if (intro===introLength) {
         stage.classList.toggle('building',p>0&&p<1);
         fanOut(p*.63);
+        const erase=clearCaption(now,goal-.61,queue,goal>=.96?1:undefined);
+        const tip=writeCaption(1-range(erase,.07,.92));
+        const a=windowed(erase,.065,.93,.065);
+        team[4].point(tip.pointer||tip,a);
+        team[4].type(tip,tip.h,a);
+        team[5].point(downStroke(1-curve(erase,.18,.85)),windowed(erase,.18,.85,.13));
       }
       if (intro<introLength) queue();
     }
@@ -520,8 +538,8 @@
       });
       visual.addEventListener('pointerleave',()=>{ mx=my=0; invalidate() });
     }
-    const build=playThrough(2220,1150);
-    let current=-1,frame=0,started,inView=false,firstY;
+    const build=playThrough(article?1910:2220,1150);
+    let current=-1,frame=0,inView=false,firstY,lastY;
     function measure() {
       dirty=true;
       visual.style.transform='';
@@ -531,6 +549,8 @@
       box=relative(visual,root);
       firstY=Math.min(box.y,relative(heading,root).y);
       link=action&&relative(action,root);
+      const copy=relative(one('.film-copy',stage),root);
+      lastY=Math.max(box.y+box.h,copy.y+copy.h);
       strokes=lines.map(el=>penPath(el,bounds));
       photos=prints.map((el,i)=>{
         const r=relative(el,bounds);
@@ -608,20 +628,17 @@
       frame=0;
       if (!inView) return;
       const previous=current;
-      if (article) {
-        started ??= now;
-        current=Math.max(current,range(now-started,0,1910));
-        if (current<1) schedule();
-      } else {
-        // Start when the first piece enters the lower fifth of the screen.
-        const top=section.getBoundingClientRect().top;
-        const trigger=Math.max(.5,Math.min(.65,.78-firstY/innerHeight));
-        const force=action?.matches(':focus-visible') || top+height<innerHeight*.35 ? 1 :
-          top>=innerHeight ? 0 : undefined;
-        current=build(now,trigger-top/innerHeight,schedule,force);
-      }
+      const top=section.getBoundingClientRect().top;
+      const trigger=Math.max(.5,Math.min(.65,.78-firstY/innerHeight));
+      const force=action?.matches(':focus-visible') ? 1 :
+        top+lastY<=0 || top>=innerHeight ? 0 : undefined;
+      const exit=departure(top+firstY,lastY-firstY);
+      current=build(now,article ? 0 : trigger-top/innerHeight,schedule,force,exit);
       // Moving the page alone doesn't change the finished CAD pose.
-      if (dirty || current!==previous) draw(current);
+      if (dirty || current!==previous) {
+        draw(current);
+        stage.classList.remove('waiting-for-pen');
+      }
       dirty=false;
     }
     function schedule() { if (!frame&&inView) frame=requestAnimationFrame(advance) }
@@ -633,10 +650,10 @@
       } else {
         cancelAnimationFrame(frame);
         frame=0;
-        if (article && started!=null) current=1;
+        if(current!==-1) current=build(0,0,schedule,0);
       }
     },{rootMargin:'12% 0px'}).observe(section);
-    if (!article) addEventListener('scroll',schedule,{passive:true});
+    addEventListener('scroll',schedule,{passive:true});
     new ResizeObserver(()=>{
       if (inView) { measure(); schedule() }
     }).observe(stage);
@@ -651,19 +668,27 @@
   }
 
   // The same timed motion drives headings, photos, index arrows and charts.
-  function animateOnScroll(target,prepare,trigger,duration) {
+  function animateOnScroll(target,prepare,trigger,duration,maxLead=1) {
     const play=playThrough(duration);
+    // Prevent a flash of the finished content on a direct section link.
+    target.classList.add('waiting-for-pen');
+    const pinned=target.closest('header');
+    const sticky=target.closest('.article-heading,.drawing,.test');
     let frame=0,visible=false,draw,last;
     function paint(now) {
       frame=0;
       if(!visible) return;
       const top=target.getBoundingClientRect().top-(target.shiftY||0);
       const focused=target.contains(document.activeElement) && document.activeElement.matches(':focus-visible');
-      const force=focused||top+target.offsetHeight<0 ? 1 : top>=innerHeight ? 0 : undefined;
+      const height=target.offsetHeight;
+      const force=focused ? 1 : (top+height<=0 || top>=innerHeight) ? 0 : undefined;
       const atEnd=scrollY+innerHeight>=document.documentElement.scrollHeight-1;
-      const distance=trigger-top/innerHeight;
-      const t=play(now,atEnd ? Math.max(0,distance) : distance,schedule,force);
+      const distance=Math.min(maxLead,trigger-top/innerHeight);
+      const exit=pinned || scrollY<=0 || (sticky && getComputedStyle(sticky).position==='sticky' && sticky.getBoundingClientRect().top>=0)
+        ? -1 : departure(top,height);
+      const t=play(now,atEnd ? Math.max(0,distance) : distance,schedule,force,exit);
       if(last!==t) draw(t);
+      target.classList.remove('waiting-for-pen');
       last=t;
     }
     function schedule() {
@@ -679,30 +704,112 @@
     new IntersectionObserver(([entry])=>{
       visible=entry.isIntersecting;
       if(visible) measure();
+      else if(last!=null) {
+        play(0,0,schedule,0);
+        if (last!==0) draw(0);
+        last=0;
+      }
     },{rootMargin:'40% 0px'}).observe(target);
     new ResizeObserver(measure).observe(target);
+    // A deliberate navigation can revisit a finished section from either side.
+    // Ordinary upward scrolling still reverses its current edit.
+    target.closest('#notebook,#about,#projects')?.addEventListener('compose',()=>{
+      play(0,0,schedule,0);
+      if(draw) {
+        draw(0);
+        last=0;
+      }
+      schedule();
+    });
     target.addEventListener('focusin',schedule);
     target.addEventListener('focusout',schedule);
     addEventListener('scroll',schedule,{passive:true});
-    addEventListener('resize',measure);
     document.fonts.ready.then(measure);
   }
 
-  function traceDetails(section,selector) {
-    const paths=all(selector,section);
-    const team=crew(section,paths.length,1);
-    animateOnScroll(section,()=>{
-      const bounds=section.getBoundingClientRect();
-      const tips=paths.map(path=>penPath(path,bounds));
-      return t=>tips.forEach((pen,i)=>{
-        const time=t*(860+92*(tips.length-1))-i*92;
-        const tip=pen(curve(time,190,620));
-        const bow=1-curve(time,0,180),end=curve(time,620,860);
-        const pt={x:tip.x-74*bow+18*end,y:tip.y+22*bow-22*end};
-        team[i].point(pt,curve(time,0,140)*(1-end),pulse(time,190,64),range(time,620,830));
-      });
-    },.85,1350);
+  // Each row has its own crossing, including the rows below the fold on a phone.
+  // One hand rules the row and then draws the arrow, the other two fill it in.
+  function drawIndexRow(row,index) {
+    const title=one('span',row),date=one('time',row),photo=one('img',row);
+    const [pen,scribe,artist]=crew(row,date||photo ? 3 : 2,index*3);
+    const delay=Math.min(index*92,420);
+    row.classList.add('edited');
+    animateOnScroll(row,()=>{
+      const bounds=row.getBoundingClientRect();
+      const write=typeLine(title,row,scribe);
+      const stamp=date&&typeLine(date,row,artist);
+      const thumb=photo&&relative(photo,bounds);
+      const arrow=penPath(one('svg path',row),bounds);
+      const line=photo ? row.clientHeight : 0;
+      const ruled=!date || index>0;
+      const end={x:bounds.width,y:line};
+      return progress=>{
+        const t=range(progress*(1440+delay),delay,1440+delay);
+        const u=curve(t,.05,.41);
+        if(ruled) row.style.setProperty('--rule',u);
+        const tip=arrow(curve(t,.57,.88));
+        const from=ruled ? {x:u*end.x,y:line} : {x:end.x+16,y:line-32};
+        const point=fly(from,tip,curve(t,.41,.57),-.17);
+        const leave=curve(t,.89,1);
+        pen.point({x:point.x+leave*18,y:point.y-leave*20},
+          curve(t,ruled?0:.4,ruled?.08:.55)*(1-leave),pulse(t,.57,.06),range(t,.57,.73));
+        write(range(t,.14,.93));
+        if(stamp) stamp(range(t,.02,.55));
+        if(thumb) {
+          const k=curve(t,.075,.54);
+          photo.style.clipPath=k===1?'':'inset(0 '+(100-100*k)+'% '+(100-100*k)+'% 0)';
+          const box={...thumb,w:thumb.w*k,h:thumb.h*k};
+          const a=windowed(t,.075,.545,.075);
+          artist.select(box,a);
+          artist.point({x:box.x+box.w,y:box.y+box.h},a,pulse(t,.08,.05),range(t,.075,.22));
+        }
+      };
+    },.86,1440+delay);
   }
+
+  function drawRule(section) {
+    const pen=crew(section,1,4)[0];
+    section.classList.add('edited','ruled');
+    animateOnScroll(section,()=>{
+      const width=section.clientWidth;
+      return t=>{
+        const x=curve(t,.075,.9);
+        section.style.setProperty('--rule',x);
+        pen.point({x:x*width,y:0},windowed(t,.08,.91,.08),pulse(t,.08,.05),range(t,.08,.25));
+      };
+    },.9,830);
+  }
+
+  function writeBlocks(container,blocks,lead=0) {
+    if(!blocks.length) return;
+    const hands=crew(container,blocks.length,2);
+    container.classList.add('edited');
+    blocks.forEach((el,i)=>{
+      const duration=Math.min(1620,790+el.textContent.length*3);
+      const delay=lead+(i%4)*88;
+      animateOnScroll(el,()=>{
+        const write=typeLine(el,container,hands[i]);
+        return t=>write(range(t*(duration+delay),delay,duration+delay));
+      },.84,duration+delay);
+    });
+  }
+
+  // Pull open an intact control or diagram without moving its hit area.
+  function drawPanel(panel,container,index) {
+    const hand=crew(container,1,index+3)[0];
+    animateOnScroll(panel,()=>{
+      const rect=relative(panel,container.getBoundingClientRect());
+      return t=>{
+        const w=curve(t,.075,.78), h=curve(t,.1,.86);
+        const box={x:rect.x,y:rect.y,w:w*rect.w,h:h*rect.h};
+        const opacity=windowed(t,.09,.87,.09);
+        panel.style.clipPath=t===1?'':'inset(-2px '+(100-w*100)+'% '+(100-h*100)+'% -2px)';
+        hand.select(box,opacity);
+        hand.point({x:box.x+box.w,y:box.y+box.h},opacity,pulse(t,.09,.065),range(t,.09,.26));
+      };
+    },.84,850+index%4*95);
+  }
+
 
   // Both handles follow the same transform as the actual picture.
   function gripPicture(el,container,hands,angle=0) {
@@ -749,6 +856,8 @@
 
   function drawBudget(section) {
     const plot=one('.cost-plot',section), bars=all('.cost-fill',plot);
+    writeBlocks(section,all('.prose p,.cost-plot p',section));
+    all('.cost-row,table,.cost-foot',section).forEach((panel,i)=>drawPanel(panel,section,i));
     const hands=crew(plot,bars.length);
     const heading=one('h2',section), writerHand=crew(section,1,4)[0];
     animateOnScroll(heading,()=>typeLine(heading,section,writerHand),.87,1070);
@@ -782,66 +891,71 @@
     };
   }
 
-  // A page which opens with content already in view gets a timed first
-  // composition. It only happens on entry, never on an upward scroll.
-  function pageEntry(section) {
-    const title=one('h1',section);
-    const text=all('.note-copy p,.intro p',section);
-    const photo=one('.note-art .photo,.product',section);
-    const stamp=one('time',section);
-    const team=crew(section,1+text.length+(photo?2:0)+(stamp?1:0));
-    // On a phone the picture may be a full screen below the title.
-    const hands=team.slice(1+text.length,3+text.length);
-    const belowFold=photo && photo.getBoundingClientRect().top>innerHeight*.86;
-    if(belowFold) animateOnScroll(photo,()=>gripPicture(photo,section,hands),.82,1420);
-    let t=0,last,frame=0,write,titlePen,datePen,place;
-    function measure() {
-      titlePen=typeLine(title,section,team[0]);
-      write=text.map((el,i)=>typeLine(el,section,team[i+1]));
-      if(photo&&!belowFold) place=gripPicture(photo,section,hands);
-      if(stamp) datePen=typeLine(stamp,section,team.at(-1));
-    }
-    function render() {
-      if(stamp) datePen(range(t,0,.31));
-      titlePen(range(t,.015,.51));
-      const stagger=Math.min(.105,.23/Math.max(1,write.length-1));
-      write.forEach((pen,i)=>pen(range(t,.19+i*stagger,.77+i*stagger)));
-      if(place) place(range(t,.09,.83));
-    }
-    function tick(now) {
-      frame=0;
-      t=Math.min(1,t+Math.min(42,now-(last??now))/2050);
-      last=now;
-      render();
-      if(t<1) frame=requestAnimationFrame(tick);
-    }
-    function finish() {
-      if(t===1) return;
-      cancelAnimationFrame(frame);
-      t=1;
-      render();
-    }
-    measure();
-    if (scrollY>innerHeight*.55||location.hash) finish();
-    else {
-      render();
-      frame=requestAnimationFrame(tick);
-      section.addEventListener('focusin',finish,{once:true});
-      document.fonts.ready.then(()=>{if(t<1)measure()});
-      const resize=new ResizeObserver(()=>{ if(t<1) measure(); else resize.disconnect() });
-      resize.observe(section);
-    }
+  // The video is added lazily by the player. Crop it and its still with the
+  // same moving rectangle, even if playback begins halfway through a drag.
+  function drawGame(game,index) {
+    const [grip,writer,copy]=crew(game,3,index*2);
+    game.classList.add('edited');
+    const title=one('span',game), description=one('small',game);
+    const icon=one(':scope>svg',game);
+    const lag=index*98;
+    animateOnScroll(game,()=>{
+      const bounds=game.getBoundingClientRect();
+      const cover=relative(one('img',game),bounds);
+      const play=relative(icon,bounds);
+      const name=typeLine(title,game,writer);
+      const detail=typeLine(description,game,copy);
+      return progress=>{
+        const t=range(progress*(1850+lag),lag,1850+lag);
+        const open=curve(t,.062,.44);
+        const h=curve(t,.09,.41);
+        const box={x:cover.x,y:cover.y,w:cover.w*open,h:cover.h*h};
+        const corner={x:box.x+box.w,y:box.y+box.h};
+        game.style.setProperty('--crop',open===1?'none':'inset(0 '+(100-open*100)+'% '+(100-h*100)+'% 0)');
+        grip.select(box,windowed(t,.065,.44,.062));
+        const scale=settle(range(t,.58,.72));
+        icon.style.scale=scale===1?'':String(scale);
+        const point=fly(corner,{x:play.x+play.w*.5,y:play.y+play.h*.5},curve(t,.44,.58),.17);
+        const away=curve(t,.67,.8);
+        grip.point({x:point.x-away*13,y:point.y+away*23},windowed(t,.06,.67,.06),
+          Math.max(pulse(t,.06,.04),pulse(t,.58,.055)),range(t,.58,.74));
+        name(range(t,.145,.59));
+        detail(range(t,.37,1));
+      };
+    },.88,1850+lag,.16);
   }
+
+  function pageEntry(section) {
+    const title=one('h1',section), stamp=one('time',section);
+    const photo=one('.note-art .photo,.product',section);
+    const [heading,date]=crew(section,stamp?2:1);
+    if(stamp) animateOnScroll(stamp,()=>typeLine(stamp,section,date),.96,970);
+    animateOnScroll(title,()=>typeLine(title,section,heading),.93,1190);
+    writeBlocks(section,all('.intro p,.note-copy p',section),280);
+    if(photo) {
+      const hands=crew(section,2,5);
+      animateOnScroll(photo,()=>gripPicture(photo,section,hands),.84,1630);
+    }
+    all('.actions a',section).forEach((a,i)=>drawPanel(a,section,i+2));
+  }
+
 
   function articleDetails() {
     const entry=one('.note,.hero');
     if(entry) pageEntry(entry);
-    for (const chapter of all('.chapter:not(.cost),.shelf,.spread.wrap,.build.wrap,.games.wrap,.split.wrap,.jump.wrap')) {
+    all('.games .shelf>a').forEach(drawGame);
+    for (const chapter of all('.chapter:not(.cost),.directory,.shelf.wrap,.spread.wrap,.build.wrap,.games.wrap,.split.wrap,.jump.wrap,.bench>.wrap')) {
       const heading=one('h2',chapter);
       if(!heading) continue;
       chapter.classList.add('edited');
       const hand=crew(chapter,1,6)[0];
       animateOnScroll(heading,()=>typeLine(heading,chapter,hand),.87,920);
+      writeBlocks(chapter,all('.prose p,.copy>p,.copy h3,.construction>p,.heading-row>p,.jump-copy p,:scope.jump>p',chapter));
+      const panels=all('.cad-actions,.prose>.open,.airfoil,.article-heading figure>img,.packet ol,.article-heading>.source,.drawing,.workbench>.model,.parts summary,.files>a,.test,.runs video,.transport',chapter);
+      panels.forEach((panel,i)=>drawPanel(panel,chapter,i));
+      for(const group of all('.article-heading,.runs,.parts',chapter)) {
+        writeBlocks(group,all('figcaption,details>p,pre',group));
+      }
       const picture=one(':scope>.photo,:scope>.gallery',chapter);
       if(picture) {
         const corners=crew(chapter,2,3);
@@ -860,22 +974,42 @@
       }
     },{rootMargin:'85% 0px'});
     const films=all('.film');
-    films.forEach(section=>watch.observe(section));
+    films.forEach(section=>{
+      one('.frame',section).classList.add('waiting-for-pen');
+      watch.observe(section);
+    });
     articleDetails();
-    const list=one('.project-list'), notes=one('#notebook .entries'), budget=one('.cost');
-    if(list) traceDetails(list,'a svg path');
-    if(notes) traceDetails(notes,'a svg path');
+    const budget=one('.cost');
+    for(const section of all('#projects,#notebook,#about')) {
+      drawRule(section);
+      all('.project-list>a,.entry',section).forEach(drawIndexRow);
+      writeBlocks(section,all('.bio p',section));
+    }
+    const next=one('.next.wrap');
+    if (next) drawIndexRow(next,0);
+    for (const bar of all('body>header.top:not(.site-nav),body>footer.wrap')) {
+      if (!bar.classList.contains('reader-nav')) bar.classList.add('edited');
+      all(':scope>a,:scope>nav',bar).forEach((panel,i)=>drawPanel(panel,bar,i));
+      if(bar.matches('footer')) drawRule(bar);
+    }
+    for(const chapter of all('.chapter,.build.wrap,.games.wrap,.spread.wrap'))
+      drawRule(chapter);
     if(budget) drawBudget(budget);
     const portrait=one('.portrait');
     if(portrait) placePortrait(portrait);
   }
 
 
+  document.body.classList.add('composed');
   const stage = one('.stage');
   if (stage && !motion.matches) requestAnimationFrame(()=>opening(stage));
   if (stage) {
     const nav=one('.site-nav'), up=one('.up'), replay=one('.replay');
     const links=all('nav a',nav), sections=links.map(a=>one(a.hash));
+    if (!motion.matches) links.forEach((link,i)=>link.addEventListener('click',e=>{
+      if (e.ctrlKey||e.metaKey||e.shiftKey||e.altKey) return;
+      sections[i].dispatchEvent(new Event('compose'));
+    }));
     let previous,frame;
     function update() {
       frame=0;

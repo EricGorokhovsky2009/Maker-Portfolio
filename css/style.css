@@ -89,13 +89,6 @@ footer a { padding-block: 15px }
   isolation: isolate; position: relative; overflow: hidden; height: max(100svh,510px);
 }
 
-/* One continuous sheet behind the project walkthroughs. */
-.stage, .reel, .story .film {
-  background:#0c1119 url(../assets/isometric.svg?v=f7927bccc7) center top / 332px 192px repeat;
-}
-@media(max-width:760px) {
-  .stage, .reel, .story .film { background-size:249px 144px }
-}
 .mast {
   position: absolute; inset: 16% 0 auto; margin: auto; line-height: 1;
   display: flex; gap: .15em; width: max-content; white-space: nowrap;
@@ -198,7 +191,7 @@ footer a { padding-block: 15px }
 .lego-football .print:nth-child(2) { rotate: -4deg; translate: -6% -7% }
 .lego-football .print:not(:first-child) img { object-fit: contain; background: white; mix-blend-mode: multiply }
 .shelf { padding-block: clamp(60px,10vw,180px); display: grid; grid-template-columns: 36% 1fr; gap: 4%; border-top: 1px solid var(--hair) }
-.shelf h2 { font-size: clamp(56px,6.7vw,132px) }
+.shelf h2 { align-self:start; font-size: clamp(56px,6.7vw,132px) }
 .entry { border-top: 1px solid var(--hair); font-size: clamp(19px,1.8vw,36px); line-height: 1.12; letter-spacing: -.03em; padding: 1.14em 0; gap: 2.2vw }
 .entry:first-child { border: none; padding-top: 4px }
 .entry time { font-size: clamp(14px,1.1vw,18px); color: var(--muted); min-width: 7em; letter-spacing: 0 }
@@ -275,7 +268,7 @@ footer a { padding-block: 15px }
   display:grid; grid-template-columns:36% 1fr; gap:4%;
   padding-block:max(88px,12svh) clamp(30px,8svh,106px); border-top:1px solid var(--hair);
 }
-.directory h2 { font-size:clamp(58px,7.4vw,145px); padding-top:.1em }
+.directory h2 { align-self:start; font-size:clamp(58px,7.4vw,145px); padding-top:.1em }
 .project-list a {
   display:grid; grid-template-columns:clamp(100px,10vw,188px) 1fr auto;
   gap:clamp(12px,2.2vw,50px); align-items:center;
@@ -285,13 +278,13 @@ footer a { padding-block: 15px }
 .project-list img { width:100%; height:clamp(52px,9.6svh,135px); object-fit:cover }
 .project-list a:nth-child(3) img { object-position:center 34% }
 .project-list a:nth-child(4) img { object-position:50% 17% }
-.project-list a svg { width:.92em; height:.92em; color:var(--accent) }
+.project-list a>svg { width:.92em; height:.92em; color:var(--accent) }
 .project-list a:is(:hover,:focus-visible) { color:var(--accent) }
 @media (prefers-reduced-motion:no-preference) {
-  .project-list a :is(svg,img,span) { transition:transform .32s cubic-bezier(.23,.9,.28,1) }
+  .project-list a>:is(svg,img,span) { transition:transform .32s cubic-bezier(.23,.9,.28,1) }
   .project-list a:is(:hover,:focus-visible) img { transform:rotate(-5deg) scale(1.11) }
   .project-list a:is(:hover,:focus-visible) span { transform:translateX(.14em) }
-  .project-list a:is(:hover,:focus-visible) svg { transform:translate(3px,-3px) }
+  .project-list a:is(:hover,:focus-visible)>svg { transform:translate(3px,-3px) }
 }
 @media(max-width:760px) and (orientation:portrait) {
   .directory { display:block; padding-block: max(76px,10svh) 5svh }

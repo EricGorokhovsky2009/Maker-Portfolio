@@ -7,7 +7,7 @@
 .chapter:nth-child(odd):has(> :nth-child(2)) { grid-template-columns: 53% 40% }
 .chapter:nth-child(odd):has(> :nth-child(2)) .prose { grid-column: 2; grid-row: 1 }
 .chapter.text-only .prose { grid-column: 1/-1; display: grid; grid-template-columns: 40% 53%; column-gap: 7% }
-.chapter.text-only .prose h2 { grid-row: 1/5; max-width: 13ch }
+.chapter.text-only .prose h2 { align-self:start; grid-row: 1/5; max-width: 13ch }
 .chapter.text-only .prose p { grid-column: 2 }
 .prose h2 { font: 700 clamp(35px,3.8vw,76px)/1.03 var(--body); text-transform: none; letter-spacing: -.03em; margin-bottom: .6em }
 .prose p,.note-art p,.diagram p { font: 400 clamp(18px,1.39vw,24px)/1.59 -apple-system,BlinkMacSystemFont,Arial,sans-serif; max-width: 59ch; color: #cdd6e6; letter-spacing: -.016em }
@@ -48,8 +48,8 @@ body:has(dialog[open]) { overflow: hidden }
 .references summary { cursor: pointer; width: fit-content }
 .references ul { color: var(--muted); font-size: 16px; line-height: 1.65; padding-block: 25px }
 .next { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding-block: clamp(42px,5vw,88px); border-top: 1px solid var(--hair); font: 400 clamp(40px,5.6vw,110px)/1.04 var(--display); text-transform: uppercase; letter-spacing: -.018em }
-.next svg { color: var(--accent); width: 1em; transition: transform .35s }
-.next:hover svg { transform: translateX(10px) }
+.next>svg { color: var(--accent); width: 1em; transition: transform .35s }
+.next:hover>svg { transform: translateX(10px) }
 .note { padding-block: clamp(56px,7vw,124px); min-height: 65svh }
 .note time { color: var(--muted) }
 .note h1 { font-size: clamp(61px,7.25vw,142px); letter-spacing: -.01em; margin-block: .3em .74em; max-width: 20ch }

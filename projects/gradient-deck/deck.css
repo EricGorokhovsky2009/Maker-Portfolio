@@ -46,7 +46,7 @@ p { color:var(--text); text-wrap:pretty }
 .pill.outline { border:1px solid #67655e; background:transparent; color:var(--ink) }
 .pill.outline:hover { background:#292824; border-color:var(--ink) }
 .product { width:113%; margin:-5% -8% -2% -5%; position:relative; isolation:isolate }
-.product::before,.drawing::before,.viewport::before {
+.viewport::before {
   content:""; position:absolute; inset:-3% 1%; z-index:-1; pointer-events:none;
   background:url(/assets/isometric.svg?v=f7927bccc7) center / 249px 144px;
   mask-image:radial-gradient(ellipse,#000 44%,transparent 72%);
@@ -61,12 +61,12 @@ p { color:var(--text); text-wrap:pretty }
 .heading-row p { font-size:16px; letter-spacing:-.015em }
 .shelf { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:clamp(12px,1.3vw,23px) }
 .shelf a { display:grid; grid-template-columns:minmax(0,1fr) auto; grid-template-rows:auto auto 1fr; align-items:center; column-gap:4px }
-.shelf img,.shelf video { grid-area:1/1/2/3; width:100%; aspect-ratio:5/3; height:auto; border-radius:6px; pointer-events:none }
+.shelf img,.shelf video { clip-path:var(--crop,none); grid-area:1/1/2/3; width:100%; aspect-ratio:5/3; height:auto; border-radius:6px; pointer-events:none }
 .shelf video { display:block; opacity:0; transition:opacity .18s }
 .shelf video.running { opacity:1 }
 .shelf span { grid-area:2/1; font:710 clamp(17px,1.44vw,23px)/1.1 var(--display); letter-spacing:-.035em; margin:14px 0 8px; text-wrap:balance }
-.shelf svg { grid-area:2/2; color:var(--accent); width:20px; height:20px; margin-top:6px; transition:transform .2s }
-.shelf a:hover svg,.shelf a:focus-visible svg { transform:scale(1.2) }
+.shelf a>svg { grid-area:2/2; color:var(--accent); width:20px; height:20px; margin-top:6px; transition:transform .2s }
+.shelf a:hover>svg,.shelf a:focus-visible>svg { transform:scale(1.2) }
 .shelf small { grid-area:3/1/4/3; align-self:start; font-size:clamp(14px,1.04vw,16px); line-height:1.44; color:var(--text) }
 .split,.notes,.workbench { display:grid; grid-template-columns:minmax(0, .88fr) minmax(0,1.12fr); align-items:center; gap:clamp(45px,7vw,125px) }
 .split,.bench,.notes { padding-block:clamp(68px,7vw,125px) }
@@ -75,8 +75,7 @@ p { color:var(--text); text-wrap:pretty }
 .copy p,.notes p,.parts p { font-size:clamp(17px,1.25vw,20px); line-height:1.6; letter-spacing:-.012em; max-width:54ch }
 p+p { margin-top:1em }
 .drawing { position:relative; isolation:isolate }
-.drawing::before { inset:0; mask-image:radial-gradient(ellipse,#0006,transparent 83%) }
-.bench { background:#191917; color:var(--ink) }
+.bench { color:var(--ink) }
 .bench h2 { margin-bottom:clamp(28px,3vw,52px) }
 .workbench { grid-template-columns:minmax(0,1.65fr) minmax(0,1fr); gap:clamp(38px,4.6vw,80px); align-items:start }
 .model { position:relative; background:radial-gradient(ellipse,#464642,#242422 88%); color:var(--ink); border-radius:22px; overflow:hidden }
@@ -143,7 +142,7 @@ p+p { margin-top:1em }
 #motion { width:44px; height:44px; display:grid; place-items:center; border-radius:50%; background:var(--ink); color:var(--paper) }
 #motion:hover { background:var(--accent) }
 #frame { --amount:62.32% }
-footer a:last-child svg { transform:rotate(-90deg) }
+footer a:last-of-type svg { transform:rotate(-90deg) }
 body:has(#player[open]) { overflow:hidden }
 #player { position:fixed; inset:0; max-width:none; max-height:none; width:100%; height:100%; padding:0; border:0; background:#0b0e14; color:white }
 #player::backdrop { background:#0b0e14 }
@@ -157,7 +156,7 @@ body:has(#player[open]) { overflow:hidden }
   .hero { padding-top:52px }
   .pill { padding:0 17px; min-height:50px; font-size:16px }
   .shelf span { font-size:16px }
-  .shelf svg { width:16px; height:16px }
+  .shelf a>svg { width:16px; height:16px }
   .split,.notes { gap:5vw; grid-template-columns:1fr 1fr }
   .workbench { grid-template-columns:1.35fr 1fr; gap:30px }
   .parts summary { padding:15px 0 }
@@ -206,7 +205,7 @@ body:has(#player[open]) { overflow:hidden }
   .shelf a:last-child { grid-column:1/-1; grid-template-columns:1fr 1fr; grid-template-rows:auto 1fr; gap:0 12px }
   .shelf a:last-child :is(img,video) { grid-area:1/1/3/2; align-self:start }
   .shelf a:last-child span { grid-area:1/2; margin-top:0; margin-right:16px }
-  .shelf a:last-child svg { grid-area:1/2; justify-self:end; align-self:start; margin:2px 0 0 }
+  .shelf a:last-child>svg { grid-area:1/2; justify-self:end; align-self:start; margin:2px 0 0 }
   .shelf a:last-child small { grid-area:2/2 }
   .shelf span { font-size:clamp(16px,4.25vw,20px); margin:10px 0 6px }
   .shelf small { font-size:14px }
@@ -255,7 +254,6 @@ body:has(#player[open]) { overflow:hidden }
   .measure text { animation:appear .64s .77s both }
   .shelf a { transition:transform .32s cubic-bezier(.24,.74,.22,1) }
   .shelf a:hover,.shelf a:focus-visible { transform:translateY(-6px) }
-  .parts details[open] p { animation:appear .33s ease-out }
   #player[open] { animation:launch .36s cubic-bezier(.2,.7,.2,1) }
 }
 @keyframes launch { from { opacity:0; transform:scale(.94) } }
@@ -320,14 +318,4 @@ body:has(#player[open]) { overflow:hidden }
   .top nav { gap:9px }
   .top { font-size:13px }
   .top .back svg { width:12px }
-}
-@media (prefers-reduced-motion:no-preference) {
-  @supports(animation-timeline:view()) {
-    .packet li { animation:assemble linear both; animation-timeline:view(); animation-range:entry 0% cover 42% }
-    .packet li:nth-child(2) { animation-range-end:cover 38% }
-    .packet li:nth-child(3) { animation-range-end:cover 34% }
-    .packet li:nth-child(4) { animation-range-end:cover 30% }
-    .packet li:nth-child(5) { animation-range-end:cover 26% }
-    @keyframes assemble { from { translate:0 32px; clip-path:inset(0 100% 0 0) } to { translate:0 0; clip-path:inset(0) } }
-  }
 }
