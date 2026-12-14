@@ -1,6 +1,6 @@
 // Run with Playwright installed, against a static copy or a deployment.
 const assert = require('node:assert/strict');
-const { chromium } = require('playwright');
+const { chromium, devices } = require('playwright');
 const baseURL = process.argv[2] || 'http://127.0.0.1:4173';
 
 async function check(browser) {
@@ -113,6 +113,18 @@ async function check(browser) {
   await page.evaluate(() => scrollTo({top:document.documentElement.scrollHeight,behavior:'instant'}));
   await page.locator('.hud-progress[aria-valuenow="100"]').waitFor();
   await tip.waitFor({state:'hidden'});
+  const profile = 'https://github.com/EricGorokhovsky2009';
+  await finished('#contact a');
+  assert.equal(await page.getByRole('link',{name:'GitHub'}).getAttribute('href'),profile);
+  await page.getByRole('link',{name:'Site code'}).click();
+  await page.locator('code[data-loaded="cursors"]').waitFor();
+  assert.ok((await page.locator('code').textContent()).includes('function crew('));
+  assert.equal(await page.getByRole('link',{name:'GitHub'}).getAttribute('href'),profile);
+  assert.equal(await page.locator('[download]').getAttribute('download'),'app.js');
+  await page.getByRole('link',{name:'Homepage'}).click();
+  await page.locator('code[data-loaded="home"]').waitFor();
+  assert.equal(await page.locator('[download]').getAttribute('download'),'index.html');
+  assert.ok((await page.locator('code').textContent()).includes('<!doctype html>'));
 
   await visit('/projects/gradient-deck/#games');
   const cards = '.games .shelf>a';
@@ -167,10 +179,51 @@ async function check(browser) {
   assert.equal(await tip.isVisible(),false);
   assert.equal(await page.locator('.mouse').count(), 0);
   assert.equal(await page.locator('.project-list a').count(), 5);
+  await scrollCover(0);
+  const play = page.getByRole('button',{name:'Play animations'});
+  const stop = page.getByRole('button',{name:'Stop animations'});
+  await play.click();
+  await coverMoving();
+  await stop.click();
+  await page.waitForFunction(() => !document.querySelector('.mast span').style.clipPath &&
+    [...document.querySelectorAll('.sample')].every(el => +el.style.opacity === 1));
+  assert.equal(await page.locator('.mouse:visible').count(),0);
+  await play.click();
+  await coverMoving();
+  await scrollCover(.25);
+  await tip.waitFor({state:'visible'});
+  await checkEntrance('/notebook/arduino/');
+  await stop.click();
+  await visit('/projects/penny-hockey/');
+  await play.waitFor();
+  assert.equal(await page.locator('.mouse').count(),0);
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.locator('main .mouse').first().waitFor();
+  assert.equal(await play.isVisible(),false);
   assert.deepEqual(errors, []);
-  console.log('Timed builds, reverse scrolling, budget, reload, page entrances and reduced motion passed.');
+  console.log('Timed builds, reverse scrolling, links, source, budget, reload, entrances and motion controls passed.');
+}
+
+async function checkPhone(browser) {
+  const page = await browser.newPage({ ...devices['Pixel 7'], baseURL, reducedMotion:'reduce' });
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  page.setDefaultTimeout(10000);
+  await page.goto('/');
+  await page.getByRole('button',{name:'Play animations'}).tap();
+  await page.waitForFunction(() => [...document.querySelectorAll('.sequence .mouse')].some(m => +m.style.opacity > .4));
+  await page.locator('nav a[href="#notebook"]').tap();
+  await page.waitForFunction(() => [...document.querySelectorAll('#notebook .mouse')].some(m => +m.style.opacity > .4));
+  await page.waitForFunction(() => !document.querySelector('.entry span').style.clipPath);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth === document.documentElement.clientWidth));
+  await page.locator('.entry').first().tap();
+  await page.waitForURL('**/notebook/**');
+  await page.getByRole('button',{name:'Stop animations'}).tap();
+  await page.getByRole('button',{name:'Play animations'}).waitFor();
+  assert.deepEqual(errors, []);
+  console.log('Phone tap navigation, cursor bounds and motion preference passed.');
 }
 
 chromium.launch().then(async browser => {
-  try { await check(browser) } finally { await browser.close() }
+  try { await check(browser); await checkPhone(browser) } finally { await browser.close() }
 }).catch(error => { console.error(error); process.exitCode=1 });

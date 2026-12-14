@@ -4,6 +4,9 @@
   const one = (s, root = document) => root.querySelector(s);
   const all = (s, root = document) => [...root.querySelectorAll(s)];
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const focusSelector = CSS.supports('selector(:focus-visible)') ? ':focus-visible' : ':focus';
+  const stage = one('.sequence .stage');
+  let enabled=false, started=false;
   const range = (n, a, b) => Math.max(0, Math.min(1, (n - a) / (b - a)));
   const ease = n => n*n*(3-2*n);
   const curve = (n, a, b) => ease(range(n, a, b));
@@ -48,7 +51,7 @@
           const angle=-7-(i*5%13)+press*9;
           place(arrow,pos.x,pos.y,opacity,'rotate('+angle+'deg) scale('+(1-.23*press)+')');
           if (ring>0 && ring<1) {
-            click ||= element(layer,'tap',color);
+            if (!click) click=element(layer,'tap',color);
             place(click,pos.x,pos.y,opacity*(1-ring),'scale('+(.3+ring*.95)+')');
           } else if (click) click.style.opacity=0;
         },
@@ -63,7 +66,7 @@
         },
         type(pos,h,alpha) {
           if (!caret && !alpha) return;
-          caret ||= element(layer,'caret',color);
+          if (!caret) caret=element(layer,'caret',color);
           place(caret,pos.x,pos.y-.72*h,alpha);
           caret.style.height=h+'px';
         }
@@ -229,12 +232,12 @@
 
   function opening(stage) {
     const title = one('.mast');
-    const words = all('span', title);
+    const words = all(':scope > span', title);
     const links=all('.top nav a');
     const samples=all('.sample',stage);
     const caption = one('.byline p');
     const replay = one('.replay');
-    replay.hidden=false;
+    replay.hidden=!enabled;
     replay.disabled=true;
     const team=crew(stage.parentElement,10);
     const highlight=element(one('.crew',stage.parentElement),'highlight');
@@ -243,7 +246,7 @@
     const spread=playThrough(1080,920);
     const clearCaption=playThrough(740,810);
     let w,h,rects,writeCaption,previous=null,frame=0;
-    let intro = (location.hash && location.hash!=='#home') || scrollY>innerHeight*.35 ? introLength : 0;
+    let intro = !enabled || (location.hash && location.hash!=='#home') || scrollY>innerHeight*.35 ? introLength : 0;
     let visible=true,goal=0,lastIntro=-1;
     function measure() {
       w=stage.clientWidth; h=stage.clientHeight;
@@ -255,7 +258,7 @@
         const b = el.getBoundingClientRect();
         const stops = [];
         const r = document.createRange();
-        for (let j=1; el.parentElement===title && j<=el.textContent.length; j++) {
+        for (let j=1; el.parentElement===title && j<=el.firstChild?.length; j++) {
           r.setStart(el.firstChild, 0);
           r.setEnd(el.firstChild, j);
           stops.push(Math.min(1, r.getBoundingClientRect().width / b.width));
@@ -265,7 +268,7 @@
       writeCaption=writer(caption,stage);
       art=samples.map(el=>{
         const rect=relative(el,bounds);
-        const theta=parseFloat(getComputedStyle(el).rotate)*Math.PI/180;
+        const theta=(parseFloat(getComputedStyle(el).rotate)||0)*Math.PI/180;
         const screen=one('.printed-screen',el);
         const display=screen && {
           el:screen, x:screen.offsetLeft-el.offsetWidth/2, y:screen.offsetTop-el.offsetHeight/2,
@@ -274,14 +277,19 @@
         return {cx:rect.x+rect.w/2,cy:rect.y+rect.h/2,width:el.offsetWidth,height:el.offsetHeight,theta,display,
           strokes:all('path',el).map(line=>({line,pen:penPath(line,bounds)}))};
       });
-      const word='school', text=caption.lastChild, offset=text.data.indexOf(word);
-      const selection=document.createRange();
-      selection.setStart(text,offset);
-      selection.setEnd(text,offset+word.length);
-      const box=relative(selection,bounds), length=caption.textContent.length;
-      const index=caption.textContent.lastIndexOf(word);
-      edit={box,start:index/length,end:Math.min(1,(index+word.length+.9)/length)};
-      highlight.style.width=box.w+'px'; highlight.style.height=box.h+'px';
+      // Translators can wrap or replace the last text node. Skip the word
+      // selection in that case and keep typing the translated sentence.
+      const word='school', text=caption.lastChild, offset=text?.data?.indexOf(word) ?? -1;
+      edit=null;
+      if (offset>=0) {
+        const selection=document.createRange();
+        selection.setStart(text,offset);
+        selection.setEnd(text,offset+word.length);
+        const box=relative(selection,bounds), length=caption.textContent.length;
+        const index=caption.textContent.lastIndexOf(word);
+        edit={box,start:index/length,end:Math.min(1,(index+word.length+.9)/length)};
+        highlight.style.width=box.w+'px'; highlight.style.height=box.h+'px';
+      }
       replayStrokes=all('path',replay).map(line=>penPath(line,bounds));
       downStroke=penPath(one('.down path'),bounds);
       elements.forEach((el,i)=>el.style.transform=transforms[i]);
@@ -347,13 +355,13 @@
 
       // Select the typed word, then finish the sentence.
       const erase=curve(t,1580,1870);
-      const amount=t<1530 ? range(t,310,1530)*edit.end :
+      const amount=!edit ? range(t,310,2580) : t<1530 ? range(t,310,1530)*edit.end :
         t<1930 ? edit.end : mix(edit.start,1,range(t,1930,2580));
       const cap=writeCaption(amount);
-      const selecting=t>=1530 && t<1930;
-      const selectionX=mix(edit.box.x+edit.box.w,edit.box.x,erase);
+      const selecting=edit && t>=1530 && t<1930;
+      const selectionX=selecting ? mix(edit.box.x+edit.box.w,edit.box.x,erase) : 0;
       highlight.style.opacity=selecting ? .43 : 0;
-      highlight.style.transform='translate('+selectionX+'px,'+edit.box.y+'px) scaleX('+erase+')';
+      if (selecting) highlight.style.transform='translate('+selectionX+'px,'+edit.box.y+'px) scaleX('+erase+')';
       team[4].type(cap,cap.h,!selecting && t>310 && t<2580 ? 1:0);
       points[4]=selecting ? {x:selectionX,y:edit.box.y+edit.box.h*.66}:(cap.pointer||cap);
       pressure[4]=pulse(t,1560,86);
@@ -459,7 +467,7 @@
       const dt=previous===null?0:Math.max(0,now-previous);
       previous=now;
       intro=Math.min(introLength,Math.max(intro+Math.min(dt,34),introLength*curve(goal,.24,.66)));
-      const p=intro===introLength ? spread(now,goal-.145,queue,goal>=.88 ? 1 : undefined) : 0;
+      const p=intro===introLength ? spread(now,goal-.145,queue,!enabled ? 0 : goal>=.88 ? 1 : undefined) : 0;
       if (intro!==lastIntro) {
         placeWork(intro,compose(intro));
         lastIntro=intro;
@@ -469,13 +477,13 @@
       const locked=intro<introLength||p>0;
       if (replay.disabled!==locked) replay.disabled=locked;
 
-      const fade=curve(goal,.08,.62);
+      const fade=enabled ? curve(goal,.08,.62) : 0;
       title.style.transform=fade?'translateY('+(-fade*40)+'%) scale('+(1+.18*fade)+')':'';
       title.style.opacity=1-fade;
       if (intro===introLength) {
         stage.classList.toggle('building',p>0&&p<1);
         fanOut(p*.63);
-        const erase=clearCaption(now,goal-.61,queue,goal>=.96?1:undefined);
+        const erase=clearCaption(now,goal-.61,queue,!enabled ? 0 : goal>=.96 ? 1 : undefined);
         const tip=writeCaption(1-range(erase,.07,.92));
         const a=windowed(erase,.065,.93,.065);
         team[4].point(tip.pointer||tip,a);
@@ -485,6 +493,13 @@
       if (intro<introLength) queue();
     }
     replay.onclick=()=>{ intro=0; previous=null; queue() };
+    addEventListener('cursormotion',()=>{
+      replay.hidden=!enabled;
+      intro=enabled && scrollY<innerHeight*.35 ? 0 : introLength;
+      lastIntro=-1;
+      previous=null;
+      scroll();
+    });
 
     addEventListener('scroll',scroll,{passive:true});
     document.addEventListener('visibilitychange',()=>{ previous=null; queue() });
@@ -531,7 +546,7 @@
       },{rootMargin:'85% 0px'});
       nearby.observe(section);
       visual.addEventListener('pointermove',e=>{
-        if (e.pointerType==='touch') return;
+        if (!enabled || e.pointerType==='touch') return;
         const b=visual.getBoundingClientRect();
         mx=(e.clientX-b.left)/b.width-.5;
         my=(e.clientY-b.top)/b.height-.5;
@@ -631,7 +646,7 @@
       const previous=current;
       const top=section.getBoundingClientRect().top;
       const trigger=Math.max(.5,Math.min(.65,.78-firstY/innerHeight));
-      const force=action?.matches(':focus-visible') ? 1 :
+      const force=!enabled || action?.matches(focusSelector) ? 1 :
         top+lastY<=0 || top>=innerHeight ? 0 : undefined;
       const exit=departure(top+firstY,lastY-firstY);
       current=build(now,article ? 0 : trigger-top/innerHeight,schedule,force,exit);
@@ -664,6 +679,10 @@
       draw(1);
     });
     section.addEventListener('focusout',schedule);
+    addEventListener('cursormotion',()=>{
+      if (enabled) build(0,0,schedule,0);
+      schedule();
+    });
     if (document.fonts.status!=='loaded')
       document.fonts.ready.then(()=>{ if(inView){measure();schedule()} });
   }
@@ -682,9 +701,9 @@
       frame=0;
       if(!visible) return;
       const top=target.getBoundingClientRect().top-(target.shiftY||0);
-      const focused=target.contains(document.activeElement) && document.activeElement.matches(':focus-visible');
+      const focused=target.contains(document.activeElement) && document.activeElement.matches(focusSelector);
       const height=target.offsetHeight;
-      const force=focused ? 1 : (top+height<=0 || top>=innerHeight) ? 0 : undefined;
+      const force=!enabled || focused ? 1 : (top+height<=0 || top>=innerHeight) ? 0 : undefined;
       const atEnd=scrollY+innerHeight>=document.documentElement.scrollHeight-1;
       const distance=Math.min(maxLead,trigger-top/innerHeight);
       // A link can land right in the erase zone, especially with small
@@ -720,6 +739,7 @@
     // A deliberate navigation can revisit a finished section from either side.
     // Ordinary upward scrolling still reverses its current edit.
     function restart() {
+      if (!enabled) return schedule();
       play(0,0,schedule,0);
       if(draw) {
         draw(0);
@@ -727,6 +747,7 @@
       }
       schedule();
     }
+    addEventListener('cursormotion',()=>enabled ? restart() : schedule());
     article?.addEventListener('compose',restart);
     // Changing an assembly step or file can replace the text without resizing it.
     if(target.matches('#title,#text,#need,.files h2,.code-window')) {
@@ -1006,7 +1027,7 @@
   }
 
 
-  if (!motion.matches) {
+  function startMotion() {
     // Create the lower cursor layers shortly before they are visible.
     const watch=new IntersectionObserver(entries=>{
       for (const entry of entries) if (entry.isIntersecting) {
@@ -1038,11 +1059,7 @@
     if(budget) drawBudget(budget);
     const portrait=one('.portrait');
     if(portrait) placePortrait(portrait);
-  }
-
-
-  document.body.classList.add('composed');
-  if (!motion.matches) {
+    if (stage) requestAnimationFrame(()=>opening(stage));
     for(const link of all('a[href^="#"]')) {
       const target=document.getElementById(link.hash.slice(1));
       if(!target?.matches('section[id]')) continue;
@@ -1052,8 +1069,50 @@
       });
     }
   }
-  const stage = one('.sequence .stage');
-  if (stage && !motion.matches) requestAnimationFrame(()=>opening(stage));
+
+  // A system preference sets the default. An explicit opt-in follows the
+  // visitor between articles in this tab, even on a Back/Forward restore.
+  const preference='ericmakes:play-cursors';
+  let toggle;
+  function setMotion(play) {
+    if (motion.matches && !toggle) {
+      toggle=document.createElement('button');
+      toggle.type='button';
+      toggle.className='motion-toggle';
+      toggle.addEventListener('click',()=>{
+        try { sessionStorage.setItem(preference,enabled ? 'off' : 'on') } catch {}
+        setMotion(!enabled);
+      });
+      document.body.append(toggle);
+    }
+    if (toggle) {
+      toggle.hidden=!motion.matches;
+      toggle.textContent=play ? 'Stop animations' : 'Play animations';
+    }
+    document.documentElement.classList.toggle('cursor-motion',play);
+    if (enabled===play) return;
+    enabled=play;
+    if (!started) {
+      started=true;
+      startMotion();
+    }
+    dispatchEvent(new Event('cursormotion'));
+  }
+  function restoreMotion() {
+    let optedIn=false;
+    try { optedIn=sessionStorage.getItem(preference)==='on' } catch {}
+    setMotion(!motion.matches || optedIn);
+  }
+  restoreMotion();
+  document.body.classList.add('composed');
+  addEventListener('pageshow',event=>{ if (event.persisted) restoreMotion() });
+  function followSystem() {
+    try { sessionStorage.removeItem(preference) } catch {}
+    setMotion(!motion.matches);
+  }
+  if (motion.addEventListener) motion.addEventListener('change',followSystem);
+  else motion.addListener(followSystem);
+
   if (stage) {
     const nav=one('.site-nav'), up=one('.up'), replay=one('.replay');
     const links=all('nav a',nav), sections=links.map(a=>one(a.hash));
@@ -1061,7 +1120,8 @@
     function update() {
       frame=0;
       const top=scrollY<innerHeight*.13;
-      const current=sections.findLastIndex(el=>el.getBoundingClientRect().top<innerHeight*.36);
+      let current=-1;
+      sections.forEach((el,i)=>{ if (el.getBoundingClientRect().top<innerHeight*.36) current=i });
       const bottom=scrollY+innerHeight>=document.documentElement.scrollHeight-3;
       const next=bottom?2:current;
       if (next!==previous) {

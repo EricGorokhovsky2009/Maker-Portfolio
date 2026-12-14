@@ -131,6 +131,10 @@
   // Reveal the original 400 × 240 menu through a temporary mask. It never
   // owns input or draws into the framebuffer the handheld code reads.
   const menuMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  // Only the cursor intro follows the site's per-tab override. The games
+  // continue to use the device preference for effects during play.
+  let playCursors = false;
+  try { playCursors = sessionStorage.getItem('ericmakes:play-cursors') === 'on' } catch {}
   const visited = new Set();
   let curtain, animation;
   function finishMenu() {
@@ -141,7 +145,7 @@
   }
   function composeMenu(view) {
     finishMenu();
-    if (menuMotion.matches || view>1 || visited.has(view)) return;
+    if ((menuMotion.matches && !playCursors) || view>1 || visited.has(view)) return;
     visited.add(view);
     const mask = document.createElement('canvas');
     curtain = mask;
@@ -159,7 +163,7 @@
     const range = t => Math.max(0,Math.min(1,t));
     function draw(now) {
       const t=now-start;
-      if (menuMotion.matches || t>=1230) return finishMenu();
+      if ((menuMotion.matches && !playCursors) || t>=1230) return finishMenu();
       const hands=[];
       const line = (x,y,w,h,delay,duration,index,rows=1) => {
         const k=range((t-delay)/duration);

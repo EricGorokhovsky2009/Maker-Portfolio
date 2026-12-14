@@ -47,4 +47,5 @@ const linked=html.replace(/(href="\/projects\/gradient-deck\/play\.html)(\?game=
   (_,url,game)=>url+(game?game+'&':'?')+'v='+player+'"');
 if (html!==linked) writeFileSync(article,linked);
 page(resolve(root,'index.html'));
-for (const dir of ['notebook','projects']) pages(resolve(root,dir));
+update(resolve(root,'source/index.html'),/(<a href=")(\/(?:js|css)\/[^"?#]+\.(?:js|css))(?:\?v=\w+)?(?=" data-file)/g);
+for (const dir of ['notebook','projects','source']) pages(resolve(root,dir));

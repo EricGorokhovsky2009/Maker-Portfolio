@@ -76,7 +76,7 @@
       fill.style.transform = 'scaleX(' + fraction + ')';
       tip.style.transform = 'translate3d(' + x + 'px,0,0)';
     }
-    if (reduced.matches) {
+    if (reduced.matches && !document.documentElement.classList.contains('cursor-motion')) {
       pull = energy = wake = rise = 0;
       moved = -Infinity;
       tip.hidden = true;
@@ -122,7 +122,7 @@
   addEventListener('scroll',schedule,{passive:true});
   addEventListener('resize',schedule);
   addEventListener('pageshow',schedule);
-  reduced.addEventListener('change',schedule);
+  addEventListener('cursormotion',schedule);
   new ResizeObserver(schedule).observe(document.body);
   paint(performance.now());
 })();

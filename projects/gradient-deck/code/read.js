@@ -17,9 +17,11 @@
       else link.removeAttribute('aria-current');
     }
     const code = document.querySelector('code');
-    const name = url.split('/').pop();
+    const name = file.dataset.name || new URL(url).pathname.split('/').pop();
     document.querySelector('h2').textContent = name;
-    document.querySelector('[download]').href = url;
+    const download = document.querySelector('[download]');
+    download.href = url;
+    download.download = name;
     document.querySelector('article').hidden = false;
     if (code.dataset.loaded === key && !fn && !code.querySelector('.focus')) return;
     code.setAttribute('aria-busy','true');

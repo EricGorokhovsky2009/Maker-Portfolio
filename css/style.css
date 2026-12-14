@@ -44,6 +44,12 @@ p { text-wrap: pretty; letter-spacing: -.013em }
 .open:hover svg { transform: translate(3px,-3px) }
 footer { border-top: 1px solid var(--hair) }
 footer a { padding-block: 15px }
+#contact { justify-content:flex-start; gap:clamp(16px,2.6vw,48px) }
+#contact a:last-of-type { margin-left:auto }
+@media(max-width:420px) {
+  #contact { gap:10px; font-size:clamp(13px,4vw,15px) }
+  #contact a { gap:.28em }
+}
 
 /* The project photos and drawings are links even without JavaScript. */
 .sequence { position: relative }
@@ -151,6 +157,7 @@ footer a { padding-block: 15px }
 @keyframes page-in { from { opacity: 0; clip-path: inset(0 0 50%); transform: translateY(3vh) } to { clip-path: inset(0) } }
 @media(prefers-reduced-motion:reduce) {
   *, *::before, *::after { animation: none!important; transition: none!important }
+  .byline { bottom:max(5svh,calc(58px + env(safe-area-inset-bottom))) }
 }
 
 .mast span { transform-origin: 0 0 }
@@ -250,6 +257,9 @@ footer a { padding-block: 15px }
   .handheld { width:49%; left:5%; top:51% }
   .snapshot:not(.handheld) { padding:1% }
   .byline p { max-width:70vw }
+  @media(prefers-reduced-motion:reduce) {
+    .samples { top:min(62%,calc(80% - 135px)) }
+  }
 }
 @media (max-height:550px) and (orientation:landscape) {
   .stage { height:max(100svh,320px) }
@@ -332,7 +342,8 @@ footer a { padding-block: 15px }
   .portrait { width:min(56vw,260px) }
 }
 
+.reel .frame { position:relative }
+.reel .frame>.crew { overflow:visible }
 @media(prefers-reduced-motion:no-preference) {
-  .reel .frame { position:relative; min-height:96svh }
-  .reel .frame>.crew { overflow:visible }
+  .reel .frame { min-height:96svh }
 }

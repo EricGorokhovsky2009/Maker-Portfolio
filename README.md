@@ -6,7 +6,7 @@ My maker portfolio at [ericmakes.dev](https://ericmakes.dev/). I’m Eric Gorokh
 
 Serve this directory at the root of a static HTTP server. There’s no build step. Projects live in `projects/` and class notes live in `notebook/`. Each article is a standalone HTML page. The older hash links are handled by `js/routes.js`.
 
-With Playwright and its Chromium browser installed, run `node tests/portfolio.cjs http://127.0.0.1:4173` against the running site. The checks cover reverse scrolling, project and notebook entrances, the Penny Hockey budget, reloads and reduced motion.
+With Playwright and its Chromium browser installed, run `node tests/portfolio.cjs http://127.0.0.1:4173` against the running site. The checks cover reverse scrolling, project and notebook entrances, the Penny Hockey budget, the public code viewer, reloads and motion controls.
 
 ## The animations
 
@@ -19,7 +19,9 @@ With Playwright and its Chromium browser installed, run `node tests/portfolio.cj
 
 After changing scripts, styles or artwork, run `node scripts/version-assets.mjs` and include the updated references in the same commit. This keeps cached files from different releases from getting mixed together.
 
-The content is readable with JavaScript disabled. Reduced motion skips the animated builds. The homepage falls back to a render of the console if WebGL is unavailable.
+The content is readable with JavaScript disabled. With reduced motion enabled, the page starts fully built. Play animations beside the progress bar turns cursors on for the current tab. Stop animations restores the finished page. The homepage falls back to a render of the console if WebGL is unavailable.
+
+The footer links to my public GitHub profile. [Site code](https://ericmakes.dev/source/) reads the same public scripts, styles and homepage served to visitors.
 
 The site uses locally hosted Anton and Bricolage Grotesque. The font licenses are beside the font files. Three.js is in `js/vendor/` with its MIT license.
 

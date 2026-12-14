@@ -1,3 +1,6 @@
+/* Moving pointers may cross the page edge without widening the viewport. */
+html { overflow-x:clip }
+
 /* One continuous sheet behind the entire page. */
 body {
   background:#0c1119 url(../assets/isometric.svg?v=f7927bccc7) center top / 332px 192px repeat;
@@ -30,8 +33,23 @@ body {
 }
 .progress-tip svg:nth-child(2) { width:16px; fill:#c4a4ff }
 body>footer.wrap { padding-bottom:calc(34px + env(safe-area-inset-bottom)) }
-@media(prefers-reduced-motion:reduce) { .progress-tip { display:none } }
-@media print { .hud-progress { display:none } }
+/* Keep the motion choice in the progress strip, clear of the footer links. */
+.motion-toggle {
+  position:fixed; z-index:12; bottom:env(safe-area-inset-bottom); left:0;
+  width:144px; height:44px; display:flex; gap:7px; align-items:center; justify-content:center;
+  font:650 14px/1 Bricolage,Arial,sans-serif; color:#f2f5fc; background:#0b0e14;
+}
+.motion-toggle::before {
+  content:""; width:10px; height:12px; background:#70afff; clip-path:polygon(0 0,100% 50%,0 100%);
+}
+.cursor-motion .motion-toggle::before { height:10px; clip-path:none; border-radius:2px }
+.motion-toggle:focus-visible { outline-offset:-4px }
+@media(prefers-reduced-motion:reduce) {
+  html:not(.cursor-motion) :is(.progress-tip,.crew) { display:none }
+  .hud-progress { padding:15px 14px calc(14px + env(safe-area-inset-bottom)) 154px }
+  body>footer.wrap { padding-bottom:calc(52px + env(safe-area-inset-bottom)) }
+}
+@media print { .hud-progress,.motion-toggle { display:none } }
 
 /* The transient editing layer never captures a visitor’s pointer. */
 .crew { position: absolute; inset: 0; z-index: 8; pointer-events: none; overflow: hidden }
