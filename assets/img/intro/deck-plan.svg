@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="780" viewBox="0 0 400 260">
+  <title>Gradient Deck enclosure, front and bottom views</title>
+  <desc>310.46 by 116.26 mm. Two 56 mm controller pods flank the display.</desc>
+  <!-- Front-view coordinates are millimetres from the glass centre in the
+       Deck CAD. Flip y for the paper. The bottom view is reduced separately. -->
+  <defs>
+    <pattern id="hatch" width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(33)">
+      <path d="M0 0V3" stroke="#34342b" stroke-width=".65" opacity=".56"/>
+    </pattern>
+    <pattern id="bezel" width="1.95" height="1.95" patternUnits="userSpaceOnUse" patternTransform="rotate(-35)">
+      <rect width="2" height="2" fill="#434b50"/>
+      <path d="M0 0V2" stroke="#999e98" stroke-width=".8"/>
+    </pattern>
+    <g id="stick">
+      <circle r="22" fill="#aaa9a0"/>
+      <circle r="20.9" fill="url(#hatch)" stroke-width=".6"/>
+      <circle r="14" fill="#3b3e3e"/>
+      <circle r="13.25" fill="#666961" stroke-width=".7"/>
+      <circle r="11.2" fill="#d5d4c9" stroke-width=".85"/>
+      <circle r="9.6" fill="url(#hatch)" stroke-width=".6"/>
+      <path d="M-26 0H26M0-26V26" stroke-width=".55" stroke-dasharray="7 1 1 1"/>
+    </g>
+    <g id="cap">
+      <circle r="6.15" stroke-width="1.4"/>
+      <circle r="4.9" fill="none" stroke-width=".5"/>
+    </g>
+    <g id="elevation">
+      <path d="M-155.23 0h310.46v33.5l-1.5 3H99.23v-8.1H-99.23v8.1h-54.5l-1.5-3Z" fill="#cdccc0" stroke-width="1.8"/>
+      <path d="M-155 1H155M-99.23 0v28.4M99.23 0v28.4M-99.23 27H99.23M-155 33.5h56m198 0h56"/>
+      <path d="M-133.5 0v-3.5h-6v-5l2-1.77h20.5l2 1.77v5h-6V0M121 0v-3.5h-6v-5l2-1.77h20.5l2 1.77v5h-6V0" fill="#50555a"/>
+      <path d="M107.6 0v-2.3h12.3V0M134.58 0v-2.3h12.3V0" fill="#777c7f"/>
+      <path d="M-143.23 0v33.5M143.23 0v33.5" stroke-width=".6"/>
+    </g>
+    <marker id="arrow" markerWidth="8" markerHeight="4" refX="8" refY="2" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+      <path d="M8 2 0 0v4Z" fill="#282725"/>
+    </marker>
+  </defs>
+  <rect width="400" height="260" fill="#f0ecdf"/>
+  <g fill="none" stroke="#282725" stroke-width=".68">
+    <rect x="9" y="9" width="382" height="242"/>
+    <path d="M200 5v8M200 247v8M5 130h8M387 130h8"/>
+    <path d="M34.77 57V21m310.46 36V21m-9 26.87H370m-34 116.26h34M90.77 167v20M289.23 167v20"/>
+    <g marker-start="url(#arrow)" marker-end="url(#arrow)">
+      <path d="M34.77 27H345.23"/>
+      <path d="M365 47.87V164.13"/>
+      <path d="M90.77 181H289.23"/>
+    </g>
+  </g>
+  <g fill="#272722" text-anchor="middle" font-family="Arial, sans-serif" font-size="9">
+    <text x="190" y="24.5">310.46</text>
+    <text x="190" y="178.5">198.46</text>
+    <text transform="translate(362.5 106) rotate(-90)">116.26</text>
+  </g>
+  <g transform="translate(190 106) scale(1 -1)" stroke="#202325" stroke-width="1.25">
+    <rect x="-155.23" y="-58.13" width="310.46" height="116.26" rx="12" fill="#d2d1c6" stroke-width="2.1"/>
+    <rect x="-154.43" y="-57.33" width="308.86" height="114.66" rx="11.2" fill="url(#hatch)" stroke-width=".55"/>
+    <rect x="-99.23" y="-58.13" width="198.46" height="116.26" fill="#b8b7ac"/>
+    <rect x="-96.48" y="-55.38" width="192.96" height="110.76" rx="7.88" fill="url(#bezel)"/>
+    <rect x="-77.44" y="-42.34" width="154.88" height="86.72" fill="#9baeb9" stroke-width="1.8"/>
+    <path d="M-75-41.4-29 43.4H-8L-54-41.4Zm28 0L-1 43.4H6L-40-41.4Z" fill="#d5ded9" opacity=".58" stroke="none"/>
+    <use href="#stick" x="-127.23" y="24"/>
+    <use href="#stick" x="127.23" y="-27"/>
+    <g transform="translate(127.23 25)">
+      <path d="M-24 0H24M0-23V23" stroke-width=".65" stroke-dasharray="7 1 1 1"/>
+      <use href="#cap" x="-13.5" fill="#547fb1"/>
+      <use href="#cap" x="13.5" fill="#be5950"/>
+      <use href="#cap" y="13.5" fill="#d7ad41"/>
+      <use href="#cap" y="-13.5" fill="#5d9672"/>
+    </g>
+  </g>
+  <g stroke="#282725" stroke-width="1" fill="none">
+    <use href="#elevation" transform="translate(117 211) scale(.56)"/>
+    <path d="M207 211h15m-15 20.44h15" stroke-width=".6"/>
+    <path d="M217 195v16" marker-end="url(#arrow)" stroke-width=".6"/>
+    <path d="M217 246v-14.56" marker-end="url(#arrow)" stroke-width=".6"/>
+    <path d="M241 251v-51h150M241 231h150M346 231v20" stroke-width=".85"/>
+  </g>
+  <g font-family="Arial, sans-serif" fill="#202325" text-anchor="middle">
+    <text x="316" y="221" font-weight="bold" font-size="15">Gradient Deck</text>
+    <text x="293.5" y="244.5" font-size="9.5">Eric Gorokhovsky</text>
+    <text x="368.5" y="244.5" font-size="9.5">mm</text>
+    <text x="217" y="224" font-size="8.5">36.5</text>
+  </g>
+</svg>

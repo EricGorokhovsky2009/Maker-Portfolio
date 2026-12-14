@@ -225,7 +225,12 @@
       art=samples.map(el=>{
         const rect=relative(el,bounds);
         const theta=parseFloat(getComputedStyle(el).rotate)*Math.PI/180;
-        return {cx:rect.x+rect.w/2,cy:rect.y+rect.h/2,width:el.offsetWidth,height:el.offsetHeight,theta,
+        const screen=one('.printed-screen',el);
+        const display=screen && {
+          el:screen, x:screen.offsetLeft-el.offsetWidth/2, y:screen.offsetTop-el.offsetHeight/2,
+          w:screen.offsetWidth, h:screen.offsetHeight
+        };
+        return {cx:rect.x+rect.w/2,cy:rect.y+rect.h/2,width:el.offsetWidth,height:el.offsetHeight,theta,display,
           strokes:all('path',el).map(line=>({line,pen:penPath(line,bounds)}))};
       });
       const word='school', text=caption.lastChild, offset=text.data.indexOf(word);
@@ -332,8 +337,18 @@
       {pair:[3,6],start:1480,end:2360,dx:.04,dy:.32,turn:.29},
       {pair:[5,9],start:1990,end:3080,dx:-.04,dy:.43,turn:.49},
       {pair:[2,7],start:1360,end:2280,dx:.38,dy:-.06,turn:.38},
-      {pair:[1,4],start:2800,end:3690,dx:.27,dy:.18,turn:-.48}
+      {pair:[1,4],start:2800,end:3340,dx:-.17,dy:.18,turn:-.38}
     ];
+    // Reveal the launcher at its final resolution. The two tips stay on the
+    // corners of that same crop as the drawing rotates and moves.
+    function printScreen(display,progress,x,y,angle) {
+      const a=curve(progress,0,1);
+      display.el.style.clipPath=a===1?'':'inset('+(50*(1-a))+'%)';
+      return sign=>{
+        const u=display.x+sign*a*display.w/2,v=display.y+sign*a*display.h/2;
+        return {x:x+u*Math.cos(angle)-v*Math.sin(angle),y:y+u*Math.sin(angle)+v*Math.cos(angle)};
+      };
+    }
     function placeWork(t,points) {
       function work(id,tip,start,end) {
         const hand=points[id];
@@ -348,7 +363,7 @@
       }
       samples.forEach((el,i)=>{
         const {pair,start,end,dx,dy,turn}=actions[i];
-        const {cx,cy,width,height,theta,strokes}=art[i];
+        const {cx,cy,width,height,theta,strokes,display}=art[i];
         const left=1-settle(range(t,start,end));
         const x=w*dx*left,y=h*dy*left,r=turn*left,s=1-.48*left;
         const angle=theta+r;
@@ -356,10 +371,14 @@
         const yo=cy+x*Math.sin(theta)+y*Math.cos(theta);
         el.style.opacity=curve(t,start-52,start+191);
         el.style.transform=left?'translate('+x+'px,'+y+'px) rotate('+r+'rad) scale('+s+')':'';
+        const corner=display && printScreen(display,range(t,end+138,end+410),xo,yo,angle);
         pair.forEach((id,k)=>{
           const u=(width/2-5)*(k?1:-1)*s,v=(height/2-5)*(k?1:-1)*s;
           const grip={x:xo+u*Math.cos(angle)-v*Math.sin(angle),y:yo+u*Math.sin(angle)+v*Math.cos(angle)};
-          if (strokes[k]) {
+          if (corner) {
+            const tip=fly(grip,corner(k?1:-1),curve(t,end,end+138));
+            work(id,tip,start,end+410);
+          } else if (strokes[k]) {
             const begin=end+110,finish=begin+780+k*140;
             const pen=strokes[k].pen(curve(t,begin,finish));
             work(id,fly(grip,pen,curve(t,end,begin)),start,finish);
@@ -371,19 +390,22 @@
     // put them in exactly the same places without retriggering the intro.
     function fanOut(p) {
       samples.forEach((el,i)=>{
-        const {cx,cy,width,height,theta}=art[i];
-        const start=.018+i*.012;
-        const k=curve(p,start,.63), dx=k*(i-2)*width*.22, dy=-k*height*(.42+i*.08);
-        const r=k*(i-2)*.21;
+        const {cx,cy,width,height,theta,display}=art[i];
+        const start=display ? .16 : .018+i*.012;
+        const side=Math.max(-2,Math.min(2,(cx/w-.5)*8));
+        const k=curve(p,start,.63), dx=k*side*width*.22, dy=-k*height*(.42+i*.08);
+        const r=k*side*.21;
         el.style.transform=k?'translate('+dx+'px,'+dy+'px) rotate('+r+'rad)':'';
-        const opacity=windowed(p,start+.039,.5,.055)*curve(p,0,.05);
+        const opacity=windowed(p,display ? .035 : start+.039,.5,.055)*curve(p,0,.05);
         const x=cx+dx*Math.cos(theta)-dy*Math.sin(theta);
         const y=cy+dx*Math.sin(theta)+dy*Math.cos(theta);
         const angle=theta+r;
+        const corner=display && printScreen(display,1-range(p,.035,.115),x,y,angle);
         actions[i].pair.forEach((id,j)=>{
-          const sign=j?1:-1,reach=1-curve(p,0,start+.04);
+          const sign=j?1:-1,reach=display ? 0 : 1-curve(p,0,start+.04);
           const u=sign*(width/2-5+54*reach),v=sign*(height/2-5+36*reach);
-          const tip={x:x+u*Math.cos(angle)-v*Math.sin(angle),y:y+u*Math.sin(angle)+v*Math.cos(angle)};
+          const grip={x:x+u*Math.cos(angle)-v*Math.sin(angle),y:y+u*Math.sin(angle)+v*Math.cos(angle)};
+          const tip=corner ? fly(corner(sign),grip,curve(p,.115,.17)) : grip;
           team[id].point(tip,opacity,pulse(p,start+.045,.04),range(p,start+.045,start+.14));
         });
       });

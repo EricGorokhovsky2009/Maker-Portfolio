@@ -20,6 +20,18 @@ async function check(browser) {
   }
 
   await visit('/');
+  await page.locator('.replay:enabled').waitFor({ state:'visible', timeout:15000 });
+  const readScreen = fraction => page.locator('.printed-screen').evaluate(async (img, fraction) => {
+    scrollTo({ top:innerHeight*fraction, behavior:'instant' });
+    for (let i=0; i<6; i++) await new Promise(requestAnimationFrame);
+    return img.style.clipPath;
+  }, fraction);
+  const part = await readScreen(.075);
+  assert.match(part, /^inset/);
+  assert.notEqual(part, await readScreen(.3));
+  assert.equal(await readScreen(.075), part);
+  assert.equal(await readScreen(0), '');
+
   for (const name of ['wind-tunnel','penny-hockey','console','chemistry-station','lego-football']) {
     const section = page.locator('.reel .' + name);
     const seek = fraction => section.evaluate(async (el, fraction) => {
