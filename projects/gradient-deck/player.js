@@ -128,9 +128,89 @@
     step(performance.now(),true);
   });
   bindings.addEventListener("close", () => screen.focus({preventScroll:true}));
+  // Reveal the original 400 × 240 menu through a temporary mask. It never
+  // owns input or draws into the framebuffer the handheld code reads.
+  const menuMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const visited = new Set();
+  let curtain, animation;
+  function finishMenu() {
+    if (!curtain) return;
+    cancelAnimationFrame(animation);
+    curtain?.remove();
+    curtain = null;
+  }
+  function composeMenu(view) {
+    finishMenu();
+    if (menuMotion.matches || view>1 || visited.has(view)) return;
+    visited.add(view);
+    const mask = document.createElement('canvas');
+    curtain = mask;
+    mask.width = screen.width;
+    mask.height = screen.height;
+    mask.setAttribute('aria-hidden','true');
+    mask.style.cssText = 'position:absolute;inset:0;pointer-events:none';
+    screen.after(mask);
+    const c = mask.getContext('2d');
+    c.scale(mask.width/400,mask.height/240);
+    const colors = ['#70afff','#c4a4ff','#95dfff','#7de6c6','#ffa4cf'];
+    const arrow = new Path2D('M0 0v12l3-3 2.5 5 2-1L5.5 8H11Z');
+    const start = performance.now();
+    const ease = t => t*t*(3-2*t);
+    const range = t => Math.max(0,Math.min(1,t));
+    function draw(now) {
+      const t=now-start;
+      if (menuMotion.matches || t>=1230) return finishMenu();
+      const hands=[];
+      const line = (x,y,w,h,delay,duration,index,rows=1) => {
+        const k=range((t-delay)/duration);
+        const opened=ease(k);
+        const amount=rows===1?w*opened:w*Math.floor(opened*rows)/rows;
+        c.clearRect(x,y,Math.ceil(amount),h);
+        if (k>0 && k<1) hands.push([x+opened*w,y+.64*h,index,Math.min(1,k*8,(1-k)*7)]);
+      };
+      c.fillStyle='#111d2b';
+      c.fillRect(0,0,400,240);
+      // Use the same tile boundaries as the launcher in shell.cpp.
+      const split=view===0 ? 264 : 324;
+      line(0,0,split,35,0,540,2,view===0?31:18);
+      line(split,0,400-split,35,120,345,3);
+      if (view===0) {
+        line(0,35,400,117,10,635,0);
+        for(let i=0;i<5;i++) {
+          const x=i===0?0:i*76+8,w=i===0?84:i===4?88:76;
+          line(x,152,w,50,90+i*66,350,i);
+          line(x,202,w,38,410+i*66,470,i,15);
+        }
+      } else {
+        for(let i=0;i<5;i++) {
+          const x=12+i%3*128+(i>2?64:0),y=i<3?42:132;
+          line(x,y,121,59,50+i*63,350,i);
+          line(x,y+59,121,23,369+i*63,470,i,16);
+        }
+      }
+      for(const [x,y,index,opacity] of hands) {
+        c.save();
+        c.translate(x,y);
+        c.rotate(-.23);
+        c.globalAlpha=opacity;
+        c.fillStyle=colors[index]; c.strokeStyle='#0b0e14';
+        c.fill(arrow); c.stroke(arrow);
+        c.restore();
+      }
+      mask.style.opacity=range((1230-t)/150);
+      animation=requestAnimationFrame(draw);
+    }
+    draw(start);
+  }
+  // Browsing or pressing Play always wins over the first menu animation.
+  for(const action of ['keydown','pointerdown']) addEventListener(action,finishMenu,true);
+
+
   function updateScreenLabel(view, title, selected) {
     const lesson = view === 6 ? runtime._deck_preview_lesson_page() : -1;
     if (view === priorView && title === priorTitle && selected === priorSelected && lesson === priorLesson) return;
+    if (view!==priorView) composeMenu(view);
+    else if (selected!==priorSelected) finishMenu();
     priorView = view; priorTitle = title; priorSelected = selected; priorLesson = lesson;
     pause.hidden = ![2,3].includes(view);
     pause.querySelector('span').textContent = view === 3 ? 'Resume' : 'Pause';
@@ -329,6 +409,7 @@
     loopId=requestAnimationFrame(loop);
   }
   function sleep() {
+    finishMenu();
     asleep = true;
     audio.hush();
     if (bindings.open) bindings.close();

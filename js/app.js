@@ -1,5 +1,6 @@
 (() => {
   'use strict';
+  if (document.documentElement.classList.contains('embed')) return;
   const one = (s, root = document) => root.querySelector(s);
   const all = (s, root = document) => [...root.querySelectorAll(s)];
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -115,7 +116,7 @@
       const {x,y,h} = glyph || { x: 0, y: 0, h: 0 };
       // Font bounding boxes can overlap adjacent rows of large display type.
       // Clip at the line breaks so the next row never peeks through.
-      const step=leading||h||1;
+      const step=leading||box.height||h||1;
       const top=Math.max(0,Math.round((y+h*.5)/step-.5)*step);
       const bottom=top+step;
       el.style.clipPath = t === 1 ? '' : 'polygon(-5% -10%,105% -10%,105% '+top+'px,'+
@@ -718,14 +719,22 @@
     new ResizeObserver(measure).observe(target);
     // A deliberate navigation can revisit a finished section from either side.
     // Ordinary upward scrolling still reverses its current edit.
-    article?.addEventListener('compose',()=>{
+    function restart() {
       play(0,0,schedule,0);
       if(draw) {
         draw(0);
         last=0;
       }
       schedule();
-    });
+    }
+    article?.addEventListener('compose',restart);
+    // Changing an assembly step or file can replace the text without resizing it.
+    if(target.matches('#title,#text,#need,.files h2,.code-window')) {
+      new MutationObserver(()=>{
+        measure();
+        restart();
+      }).observe(target,{childList:true,subtree:true,characterData:true});
+    }
     target.addEventListener('focusin',schedule);
     target.addEventListener('focusout',schedule);
     addEventListener('scroll',schedule,{passive:true});
@@ -949,6 +958,32 @@
     const entry=one('.note,.hero');
     if(entry) pageEntry(entry);
     all('.games .shelf>a').forEach(drawGame);
+    const guide=one('.assembly-guide');
+    if(guide) {
+      writeBlocks(guide,all('h1,#text',guide));
+      all('.back,.stage,.step-bar,#need',guide).forEach((panel,i)=>drawPanel(panel,guide,i));
+    }
+    const source=one('.source-view');
+    if(source) {
+      writeBlocks(source,all('h1,h2,.files-nav a',source));
+      const files=one('article',source);
+      files.classList.add('edited');
+      drawPanel(one('[download]',files),files,1);
+      // Keep code selectable and searchable. Open the viewer with a horizontal
+      // pull, independent of how many lines are in the selected source file.
+      const pre=one('pre',files);
+      const pen=crew(files,1,4)[0];
+      animateOnScroll(pre.parentElement,()=>{
+        const root=files.getBoundingClientRect();
+        const rect=relative(pre,root);
+        const y=Math.max(rect.y+12,innerHeight*.13-root.top);
+        return t=>{
+          const w=curve(t,.04,.92);
+          pre.style.clipPath=t===1?'':'inset(0 '+(100-w*100)+'% 0 0)';
+          pen.point({x:rect.x+rect.w*w,y},windowed(t,.04,.92,.04),pulse(t,.06,.05),range(t,.06,.27));
+        };
+      },.91,925);
+    }
     for (const chapter of all('.chapter:not(.cost),.directory,.shelf.wrap,.spread.wrap,.build.wrap,.games.wrap,.split.wrap,.jump.wrap,.bench>.wrap')) {
       const heading=one('h2',chapter);
       if(!heading) continue;

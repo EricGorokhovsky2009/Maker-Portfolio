@@ -54,7 +54,7 @@ body>footer.wrap { padding-bottom:calc(34px + env(safe-area-inset-bottom)) }
 /* Don't paint the final text while deferred scripts are still loading.
    Keep the static site available on a failed request or without JavaScript. */
 @media (scripting:enabled) and (prefers-reduced-motion:no-preference) {
-  body:not(.composed)>:is(main,header,footer) { animation:wait-for-ink 0s 2s backwards }
+  html:not(.embed) body:not(.composed)>:is(main,header,footer) { animation:wait-for-ink 0s 2s backwards }
   @keyframes wait-for-ink { from { opacity:0 } }
 }
 .waiting-for-pen:not(:focus-within) { opacity:0!important }

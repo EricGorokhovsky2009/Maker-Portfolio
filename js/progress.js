@@ -1,10 +1,11 @@
 (() => {
+  if (document.documentElement.classList.contains('embed')) return;
   // A reload starts at the top. New links and Back/Forward still honour
   // their anchor or saved scroll position, including the project index.
   if (performance.getEntriesByType('navigation')[0]?.type === 'reload') {
     const restore = history.scrollRestoration;
     history.scrollRestoration = 'manual';
-    if (location.hash) history.replaceState(history.state,'',location.pathname + location.search);
+    if (location.hash && !document.querySelector('.source-view')) history.replaceState(history.state,'',location.pathname + location.search);
     scrollTo({top:0,behavior:'instant'});
     addEventListener('pageshow',() => {
       scrollTo({top:0,behavior:'instant'});

@@ -146,6 +146,21 @@ async function check(browser) {
   for (const name of ['arduino','baez','lantern','design-process','penny-hockey','smart-goals'])
     await checkEntrance('/notebook/' + name + '/');
 
+  await visit('/projects/gradient-deck/code/#main/loop');
+  await page.locator('code .focus').waitFor();
+  await page.waitForFunction(() => {
+    const pre=document.querySelector('pre');
+    const line=pre.querySelector('.focus').getBoundingClientRect();
+    return !pre.style.clipPath && getComputedStyle(pre.parentElement).opacity==='1' &&
+      line.top>0 && line.bottom<innerHeight;
+  });
+  await visit('/projects/gradient-deck/play.html');
+  const menu=page.locator('.deck-display canvas[aria-hidden]');
+  await menu.waitFor();
+  await page.keyboard.press('ArrowRight');
+  await menu.waitFor({state:'detached'});
+  await page.locator('#deck[aria-label*="Skyloom selected"]').waitFor();
+
   await page.emulateMedia({ reducedMotion:'reduce' });
   await visit('/');
   await scrollCover(.25);
