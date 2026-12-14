@@ -220,8 +220,8 @@
   // Use the trailing edge of the actual artwork. Long pictures stay intact
   // until their lower portion reaches the upper third of the viewport.
   const readerBar=one('.reader-nav');
-  function departure(top,height) {
-    const clearance=readerBar ? 114 : 76;
+  const headingEdge=readerBar ? 94 : one('.site-nav') ? 52 : 34;
+  function departure(top,height,clearance=readerBar ? 114 : 76) {
     const edge=Math.min(innerHeight*.34,Math.min(innerHeight*.14,clearance)+height*.72);
     return 1-(top+height)/edge;
   }
@@ -673,6 +673,8 @@
     // Prevent a flash of the finished content on a direct section link.
     target.classList.add('waiting-for-pen');
     const pinned=target.closest('header');
+    const article=target.closest('section[id]');
+    const edge=target.matches('h1,h2,h3,.heading-row p') ? headingEdge : undefined;
     const sticky=target.closest('.article-heading,.drawing,.test');
     let frame=0,visible=false,draw,last;
     function paint(now) {
@@ -684,8 +686,11 @@
       const force=focused ? 1 : (top+height<=0 || top>=innerHeight) ? 0 : undefined;
       const atEnd=scrollY+innerHeight>=document.documentElement.scrollHeight-1;
       const distance=Math.min(maxLead,trigger-top/innerHeight);
-      const exit=pinned || scrollY<=0 || (sticky && getComputedStyle(sticky).position==='sticky' && sticky.getBoundingClientRect().top>=0)
-        ? -1 : departure(top,height);
+      // A link can land right in the erase zone, especially with small
+      // screens. Keep its heading until the section itself has scrolled by.
+      const anchored=article && location.hash==='#'+article.id && article.getBoundingClientRect().top>=-1;
+      const fixed=sticky && getComputedStyle(sticky).position==='sticky' && sticky.getBoundingClientRect().top>=0;
+      const exit=pinned || scrollY<=0 || anchored || fixed ? -1 : departure(top,height,edge);
       const t=play(now,atEnd ? Math.max(0,distance) : distance,schedule,force,exit);
       if(last!==t) draw(t);
       target.classList.remove('waiting-for-pen');
@@ -713,7 +718,7 @@
     new ResizeObserver(measure).observe(target);
     // A deliberate navigation can revisit a finished section from either side.
     // Ordinary upward scrolling still reverses its current edit.
-    target.closest('#notebook,#about,#projects')?.addEventListener('compose',()=>{
+    article?.addEventListener('compose',()=>{
       play(0,0,schedule,0);
       if(draw) {
         draw(0);
@@ -948,11 +953,12 @@
       const heading=one('h2',chapter);
       if(!heading) continue;
       chapter.classList.add('edited');
-      const hand=crew(chapter,1,6)[0];
-      animateOnScroll(heading,()=>typeLine(heading,chapter,hand),.87,920);
+      const headingRoot=heading.closest('.article-heading')||chapter;
+      const hand=crew(headingRoot,1,6)[0];
+      animateOnScroll(heading,()=>typeLine(heading,headingRoot,hand),.87,920);
       writeBlocks(chapter,all('.prose p,.copy>p,.copy h3,.construction>p,.heading-row>p,.jump-copy p,:scope.jump>p',chapter));
       const panels=all('.cad-actions,.prose>.open,.airfoil,.article-heading figure>img,.packet ol,.article-heading>.source,.drawing,.workbench>.model,.parts summary,.files>a,.test,.runs video,.transport',chapter);
-      panels.forEach((panel,i)=>drawPanel(panel,chapter,i));
+      panels.forEach((panel,i)=>drawPanel(panel,panel.closest('.article-heading')||chapter,i));
       for(const group of all('.article-heading,.runs,.parts',chapter)) {
         writeBlocks(group,all('figcaption,details>p,pre',group));
       }
@@ -1001,15 +1007,21 @@
 
 
   document.body.classList.add('composed');
-  const stage = one('.stage');
+  if (!motion.matches) {
+    for(const link of all('a[href^="#"]')) {
+      const target=document.getElementById(link.hash.slice(1));
+      if(!target?.matches('section[id]')) continue;
+      link.addEventListener('click',event=>{
+        if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey) return;
+        target.dispatchEvent(new Event('compose'));
+      });
+    }
+  }
+  const stage = one('.sequence .stage');
   if (stage && !motion.matches) requestAnimationFrame(()=>opening(stage));
   if (stage) {
     const nav=one('.site-nav'), up=one('.up'), replay=one('.replay');
     const links=all('nav a',nav), sections=links.map(a=>one(a.hash));
-    if (!motion.matches) links.forEach((link,i)=>link.addEventListener('click',e=>{
-      if (e.ctrlKey||e.metaKey||e.shiftKey||e.altKey) return;
-      sections[i].dispatchEvent(new Event('compose'));
-    }));
     let previous,frame;
     function update() {
       frame=0;

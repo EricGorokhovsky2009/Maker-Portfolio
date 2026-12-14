@@ -114,12 +114,12 @@ async function check(browser) {
   await page.locator('.hud-progress[aria-valuenow="100"]').waitFor();
   await tip.waitFor({state:'hidden'});
 
-  await visit('/projects/gradient-deck/');
-  await showAt('#games',.1);
+  await visit('/projects/gradient-deck/#games');
   const cards = '.games .shelf>a';
   assert.equal(await page.locator(cards).count(),5);
   await Promise.all(Array.from({length:5},(_,i)=>writing(cards+':nth-child('+(i+1)+') span')));
   await writing(cards+' small');
+  await finished('#games h2');
   await finished(cards+' span,'+cards+' small');
   await showAt(cards,-.05);
   await writing(cards+' span');
@@ -133,6 +133,7 @@ async function check(browser) {
   await page.waitForFunction(() => [...document.querySelectorAll('.cost .mouse')].some(m => +m.style.opacity > .25));
   await page.waitForFunction(() => [...document.querySelectorAll('.cost-fill')].every(b => b.style.transform === 'scaleX(1)') &&
     [...document.querySelectorAll('.cost .mouse')].every(m => +m.style.opacity === 0));
+  await finished('#budget h2');
   const costs = await page.locator('.cost table').evaluateAll(tables => tables.map(table =>
     [...table.querySelectorAll('tbody td:last-child')].reduce((cents, cell) =>
       cents + Math.round(Number(cell.textContent.slice(1))*100), 0)
