@@ -1083,7 +1083,8 @@
         try { sessionStorage.setItem(preference,enabled ? 'off' : 'on') } catch {}
         setMotion(!enabled);
       });
-      document.body.append(toggle);
+      // Keep Play reachable by keyboard before the list of projects.
+      document.body.insertBefore(toggle, one('body > header, body > main'));
     }
     if (toggle) {
       toggle.hidden=!motion.matches;

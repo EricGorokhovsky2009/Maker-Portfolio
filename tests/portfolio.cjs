@@ -173,7 +173,7 @@ async function check(browser) {
   await menu.waitFor({state:'detached'});
   await page.locator('#deck[aria-label*="Skyloom selected"]').waitFor();
 
-  await page.emulateMedia({ reducedMotion:'reduce' });
+  await page.emulateMedia({ reducedMotion:'reduce', forcedColors:'active' });
   await visit('/');
   await scrollCover(.25);
   assert.equal(await tip.isVisible(),false);
@@ -182,7 +182,18 @@ async function check(browser) {
   await scrollCover(0);
   const play = page.getByRole('button',{name:'Play animations'});
   const stop = page.getByRole('button',{name:'Stop animations'});
-  await play.click();
+  // With Windows contrast themes the icon and progress must stay visible.
+  assert.ok(await play.evaluate(button => {
+    const icon = getComputedStyle(button, '::before').backgroundColor;
+    const face = getComputedStyle(button, '::after').backgroundColor;
+    const fill = getComputedStyle(document.querySelector('.progress-track i')).backgroundColor;
+    const track = getComputedStyle(document.querySelector('.progress-track span')).backgroundColor;
+    return icon!==face && fill!==track;
+  }));
+  await page.locator('.skip').focus();
+  await page.keyboard.press('Tab');
+  assert.ok(await play.evaluate(el => el===document.activeElement));
+  await page.keyboard.press('Enter');
   await coverMoving();
   await stop.click();
   await page.waitForFunction(() => !document.querySelector('.mast span').style.clipPath &&
