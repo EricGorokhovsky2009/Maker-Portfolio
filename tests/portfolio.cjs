@@ -28,9 +28,14 @@ async function check(browser) {
   const coverStopped = clip => page.waitForFunction(clip =>
     document.querySelector('.printed-screen').style.clipPath === clip &&
     [...document.querySelectorAll('.sequence .mouse')].every(m => +m.style.opacity === 0), clip);
+  const tip=page.locator('.progress-tip svg:last-child');
+  await tip.waitFor({state:'hidden'});
   await scrollCover(.19);
+  await tip.waitFor({state:'visible'});
   await coverMoving();
   await coverStopped('inset(50%)');
+  await tip.waitFor({state:'hidden'});
+  assert.ok(await page.locator('.progress-track i').evaluate(fill => fill.getBoundingClientRect().width>0));
   await scrollCover(0);
   await coverMoving();
   await coverStopped('');
@@ -71,12 +76,57 @@ async function check(browser) {
     assert.ok(Math.abs(offset)<1,name);
     await settled(true);
 
+    if(name==='wind-tunnel') {
+      // Continue down past the project. Hands must erase it while still visible.
+      await seek(-.48);
+      await moving();
+      await settled(false);
+      await seek(.14);
+      await moving();
+      await settled(true);
+    }
     const end = await seek(.74);
     await moving();
     await settled(false);
     assert.equal(await page.evaluate(() => scrollY),end,name);
   }
 
+
+  const showAt = (selector, y) => page.locator(selector).first().evaluate((el,y) => {
+    scrollTo({top:scrollY+el.getBoundingClientRect().top-innerHeight*y,behavior:'instant'});
+  },y);
+  const writing = selector => page.waitForFunction(sel => {
+    const target = document.querySelector(sel);
+    return target.style.clipPath.startsWith('polygon') && !target.style.opacity;
+  },selector);
+  const finished = selector => page.waitForFunction(sel =>
+    [...document.querySelectorAll(sel)].every(el => !el.style.clipPath && !el.style.opacity),selector);
+  await page.locator('nav a[href="#notebook"]').click();
+  await Promise.all([writing('.entry time'),writing('.entry span')]);
+  await finished('.entry time,.entry span');
+  await showAt('.entry',.025);
+  await writing('.entry span');
+  await page.waitForFunction(() => document.querySelector('.entry time').style.opacity==='0');
+  await showAt('.entry',.18);
+  await writing('.entry time');
+  await finished('.entry time,.entry span');
+  await page.evaluate(() => scrollTo({top:document.documentElement.scrollHeight,behavior:'instant'}));
+  await page.locator('.hud-progress[aria-valuenow="100"]').waitFor();
+  await tip.waitFor({state:'hidden'});
+
+  await visit('/projects/gradient-deck/');
+  await showAt('#games',.1);
+  const cards = '.games .shelf>a';
+  assert.equal(await page.locator(cards).count(),5);
+  await Promise.all(Array.from({length:5},(_,i)=>writing(cards+':nth-child('+(i+1)+') span')));
+  await writing(cards+' small');
+  await finished(cards+' span,'+cards+' small');
+  await showAt(cards,-.05);
+  await writing(cards+' span');
+  await page.waitForFunction(() => [...document.querySelectorAll('.games .shelf span')].every(el => el.style.opacity==='0'));
+  await showAt(cards,.2);
+  await writing(cards+' span');
+  await finished(cards+' span,'+cards+' small');
 
   await visit('/projects/penny-hockey/#budget');
   await page.waitForFunction(() => scrollY > 1000 && document.querySelector('.cost .mouse'));
@@ -97,6 +147,8 @@ async function check(browser) {
 
   await page.emulateMedia({ reducedMotion:'reduce' });
   await visit('/');
+  await scrollCover(.25);
+  assert.equal(await tip.isVisible(),false);
   assert.equal(await page.locator('.mouse').count(), 0);
   assert.equal(await page.locator('.project-list a').count(), 5);
   assert.deepEqual(errors, []);

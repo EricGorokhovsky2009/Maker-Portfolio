@@ -20,8 +20,8 @@
   meter.innerHTML = `
     <div class="progress-track">
       <span><i></i></span>
-      <div class="progress-tip" aria-hidden="true">
-        <svg class="crest" viewBox="-80 -10 80 12"><path/></svg>
+      <div class="progress-tip" aria-hidden="true" hidden>
+        <svg class="crest" viewBox="-88 -10 88 12"><path/></svg>
         ${hand}${hand}
       </div>
     </div>
@@ -34,59 +34,88 @@
   document.body.append(meter);
 
   let frame = 0, last = -1, previous, width, time;
-  let pull = 0, energy = 0, wake = 0;
+  let pull = 0, energy = 0, wake = 0, rise = 0, moved = -Infinity;
+  let x = 0, dirty = true;
+  const clamp = v => Math.min(1,Math.max(0,v));
+  const ease = v => { const t=clamp(v); return t*t*(3-2*t) };
+
+  // The tip stays in contact with the liquid. On release the shaft folds
+  // toward the tip, loses its outline and merges with the blue of the bar.
+  function pointer(el,dx,height,angle,amount,side) {
+    const open = ease(amount);
+    const stretch = open * (1 + .13*Math.sin(Math.PI*open));
+    el.style.transform = `translate(${dx}px,${1-open-height}px) rotate(${angle*open}deg) scale(${side*Math.sqrt(open)},${-stretch})`;
+    el.style.strokeOpacity = ease((open-.35)*2);
+    el.style.opacity = ease(open*5);
+    el.style.fill = `color-mix(in srgb, ${side===1?'#c1e1ff':'#c4a4ff'} ${open*100}%, currentColor)`;
+  }
+
   function paint(now) {
     frame = 0;
-    const length = document.documentElement.scrollHeight - innerHeight;
-    if (meter.hidden !== (length <= 0)) meter.hidden = length <= 0;
-    if (meter.hidden) return;
-    // At fractional zoom the last reachable scroll offset may be subpixel.
-    const fraction = scrollY >= length-.5 ? 1 : Math.max(0,scrollY / length);
-    const percent = fraction === 1 ? 100 : Math.min(99,Math.round(fraction * 100));
-    const size = track.getBoundingClientRect().width;
-    const x = fraction * size;
-    if (last !== percent) {
-      last = percent;
-      label.textContent = percent + '%';
-      meter.setAttribute('aria-valuenow',percent);
+    let dx = 0;
+    if (dirty) {
+      dirty = false;
+      const length = document.documentElement.scrollHeight - innerHeight;
+      meter.hidden = length <= 0;
+      if (meter.hidden) { previous = undefined; return }
+      // At fractional zoom the last reachable scroll offset may be subpixel.
+      const fraction = scrollY >= length-.5 ? 1 : Math.max(0,scrollY / length);
+      const percent = fraction === 1 ? 100 : Math.min(99,Math.round(fraction * 100));
+      const size = track.getBoundingClientRect().width;
+      const next = fraction * size;
+      if (width===size && previous!==undefined && scrollY!==previous) dx = next-x;
+      previous = scrollY;
+      width = size;
+      x = next;
+      if (last !== percent) {
+        last = percent;
+        label.textContent = percent + '%';
+        meter.setAttribute('aria-valuenow',percent);
+      }
+      fill.style.transform = 'scaleX(' + fraction + ')';
+      tip.style.transform = 'translate3d(' + x + 'px,0,0)';
     }
-    fill.style.transform = 'scaleX(' + fraction + ')';
-    tip.style.transform = 'translate3d(' + x + 'px,0,0)';
-
-    // The edge follows the page exactly. Only the two peaks behind it have
-    // inertia. Give the second cursor more work on longer strokes.
-    const dx = size === width ? x - previous : 0;
-    const dt = Math.min(50,Math.max(0,now - (time ?? now)));
-    width = size;
-    previous = x;
-    time = now;
     if (reduced.matches) {
-      pull = energy = wake = 0;
+      pull = energy = wake = rise = 0;
+      moved = -Infinity;
+      tip.hidden = true;
       return;
     }
-    // A second hand catches the wake a beat after the first tug.
-    wake += (energy-wake)*(1-Math.exp(-dt/68));
-    const decay = Math.exp(-dt/125);
-    pull = Math.max(-1,Math.min(1,pull*decay + dx/40));
-    energy = Math.min(1,energy*decay + Math.abs(dx)/40);
-    if (energy < .004) energy = pull = 0;
 
-    if (!energy) wake = 0;
-    const extra = Math.max(0,Math.min(1,(wake-.055)*3));
-    const height = 7*Math.sqrt(energy);
-    const gap = 28+25*wake;
-    const bulge = 4*extra;
-    // Keep the liquid inside the filled length, even in the first few pixels.
-    const scale = Math.min(1,x/80);
-    crest.style.transform = 'scaleX('+(energy ? scale : 0)+')';
-    wave.setAttribute('d',`M-80 1 Q-80 0 ${-gap-19} 0 C${-gap-8} 0 ${-gap-9} ${-bulge} ${-gap} ${-bulge}
-      S${-gap+9} 0 -17 0 C-8 0 -9 ${-height} -4 ${-height} Q0 ${-height} 0 2 H-80Z`);
-    lead.style.transform = `translate(${-4*scale}px,${-height}px) rotate(${-4+pull*18}deg) scaleY(-1)`;
-    helper.style.transform = `translate(${-gap*scale}px,${-bulge-9*(1-extra)}px) rotate(${2+pull*15}deg) scale(-1,-1)`;
-    helper.style.opacity = extra * Math.min(1,Math.max(0,(x-48)/32));
-    if (energy) schedule();
+    // The fill follows the page exactly. Only the hands and their wake have
+    // inertia. A new scroll reverses a half-finished dip instead of popping in.
+    const dt = Math.min(42,Math.max(0,now - (time ?? now)));
+    time = now;
+    if (dx) moved = now;
+    const active = now-moved < 122;
+    rise = clamp(rise + (active ? dt/116 : -dt/292));
+    if (!active && !rise) {
+      tip.hidden = true;
+      energy = pull = wake = 0;
+      return;
+    }
+    tip.hidden = false;
+    wake += (energy-wake)*(1-Math.exp(-dt/80));
+    const decay = Math.exp(-dt/142);
+    pull = Math.max(-1,Math.min(1,pull*decay + dx/36));
+    energy = Math.min(1,energy*decay + Math.abs(dx)/36);
+    const open = ease(rise);
+    const dip = active ? 0 : Math.sin(Math.PI*open);
+    const second = ease((wake-.055)*3)*ease((x-48)/32)*ease((rise-.15)/.78);
+    const height = (2.6+5.4*Math.sqrt(energy))*open + 1.6*dip;
+    const gap = 29+21*wake+16*dip;
+    const bulge = 4.7*second + 1.65*dip;
+    // The small outgoing ripple stays inside the filled length near 0%.
+    const scale = Math.min(1,x/88);
+    crest.style.transform = 'scaleX('+scale+')';
+    wave.setAttribute('d',`M-88 1 Q-88 0 ${-gap-20} 0 C${-gap-9} 0 ${-gap-8} ${-bulge} ${-gap} ${-bulge}
+      S${-gap+9} 0 -17 0 C-8 0 -9 ${-height} -4 ${-height} Q0 ${-height} 0 2 H-88Z`);
+    pointer(lead,-4*scale,height,-4+pull*19,rise,1);
+    pointer(helper,-gap*scale,bulge,2+pull*15,second,-1);
+    frame = requestAnimationFrame(paint);
   }
   function schedule() {
+    dirty = true;
     if (!frame) frame = requestAnimationFrame(paint);
   }
   addEventListener('scroll',schedule,{passive:true});
