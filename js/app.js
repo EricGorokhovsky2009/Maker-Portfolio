@@ -188,6 +188,33 @@
     };
   }
 
+  // A crossing starts a timed edit. Scrolling faster can hurry it along,
+  // but stopping the wheel never parks a cursor in the middle of a word.
+  // Distance is measured in viewport heights past the starting line.
+  function playThrough(duration,undo=duration*.55) {
+    let value=0,goal=0,last;
+    return (now,distance,schedule,force)=>{
+      if(force!==undefined) {
+        value=goal=force;
+      } else {
+        // Leave space between the two thresholds for touchpad bounce.
+        if(distance>=0) goal=1;
+        else if(distance<=-.06) goal=0;
+        const dt=last===undefined ? 0 : Math.max(0,Math.min(60,now-last));
+        if(goal===1) {
+          const lead=range(distance,.10,.75);
+          value=Math.min(1,value+dt*Math.max(1/duration,(lead-value)/365));
+        } else {
+          const lead=1-range(-distance,.065,.34);
+          value=Math.max(0,value-dt*Math.max(1/undo,(value-lead)/150));
+        }
+      }
+      last=value===goal ? undefined : now;
+      if(last!==undefined) schedule();
+      return value;
+    };
+  }
+
   function opening(stage) {
     const title = one('.mast');
     const words = all('span', title);
@@ -201,9 +228,10 @@
     const highlight=element(one('.crew',stage.parentElement),'highlight');
     let edit, downStroke, replayStrokes, art;
     const introLength = 4090;
+    const spread=playThrough(1080,920);
     let w,h,rects,writeCaption,previous=null,frame=0;
     let intro = (location.hash && location.hash!=='#home') || scrollY>innerHeight*.35 ? introLength : 0;
-    let visible=true,p=0,goal=0,lastIntro=-1;
+    let visible=true,goal=0,lastIntro=-1;
     function measure() {
       w=stage.clientWidth; h=stage.clientHeight;
       const elements=[title,...words,...samples];
@@ -393,7 +421,8 @@
         const {cx,cy,width,height,theta,display}=art[i];
         const start=display ? .16 : .018+i*.012;
         const side=Math.max(-2,Math.min(2,(cx/w-.5)*8));
-        const k=curve(p,start,.63), dx=k*side*width*.22, dy=-k*height*(.42+i*.08);
+        const k=curve(p,start,.63)*(.38+.62*curve(goal,.12,.65));
+        const dx=k*side*width*.22, dy=-k*height*(.42+i*.08);
         const r=k*side*.21;
         el.style.transform=k?'translate('+dx+'px,'+dy+'px) rotate('+r+'rad)':'';
         const opacity=windowed(p,display ? .035 : start+.039,.5,.055)*curve(p,0,.05);
@@ -416,23 +445,23 @@
       // and suspended tabs cannot silently eat the rest of the lettering.
       const dt=previous===null?0:Math.max(0,now-previous);
       previous=now;
-      p=goal;
-      intro=Math.min(introLength,Math.max(intro+Math.min(dt,34),introLength*curve(p,.28,.72)));
+      intro=Math.min(introLength,Math.max(intro+Math.min(dt,34),introLength*curve(goal,.24,.66)));
+      const p=intro===introLength ? spread(now,goal-.145,queue,goal>=.88 ? 1 : undefined) : 0;
       if (intro!==lastIntro) {
         placeWork(intro,compose(intro));
         lastIntro=intro;
         document.documentElement.classList.remove('opening');
         stage.classList.toggle('building',intro<introLength);
       }
-      const locked=intro<introLength||p>.02;
+      const locked=intro<introLength||p>0;
       if (replay.disabled!==locked) replay.disabled=locked;
 
-      const fade=curve(p,0,.6);
+      const fade=curve(goal,.08,.62);
       title.style.transform=fade?'translateY('+(-fade*40)+'%) scale('+(1+.18*fade)+')':'';
       title.style.opacity=1-fade;
       if (intro===introLength) {
-        stage.classList.toggle('building',p>.005);
-        fanOut(p);
+        stage.classList.toggle('building',p>0&&p<1);
+        fanOut(p*.63);
       }
       if (intro<introLength) queue();
     }
@@ -465,13 +494,17 @@
     const team=crew(stage,5+(consoleBuild?10:prints.length||lines.length),n+1);
     const article=document.body.classList.contains('story');
     let name,body,width,height,box,link,strokes,photos;
-    let model, mx=0, my=0;
+    let model, mx=0, my=0,dirty=true;
+    function invalidate() {
+      dirty=true;
+      schedule();
+    }
     // Only fetch the large CAD files as the reader approaches this project.
     if (consoleBuild) {
       const nearby=new IntersectionObserver(([entry])=>{
         if (!entry.isIntersecting) return;
         nearby.disconnect();
-        model=deckRenderer(visual,schedule);
+        model=deckRenderer(visual,invalidate);
         if (model) {
           measure();
           model.draw(box.w,box.h,0,0,0,0,Array(10).fill(0));
@@ -483,17 +516,20 @@
         const b=visual.getBoundingClientRect();
         mx=(e.clientX-b.left)/b.width-.5;
         my=(e.clientY-b.top)/b.height-.5;
-        schedule();
+        invalidate();
       });
-      visual.addEventListener('pointerleave',()=>{ mx=my=0; schedule() });
+      visual.addEventListener('pointerleave',()=>{ mx=my=0; invalidate() });
     }
-    let current=-1,frame=0,started,inView=false;
+    const build=playThrough(2220,1150);
+    let current=-1,frame=0,started,inView=false,firstY;
     function measure() {
+      dirty=true;
       visual.style.transform='';
       prints.forEach(el=>el.style.transform='');
       const root=stage.getBoundingClientRect(), bounds=visual.getBoundingClientRect();
       width=root.width; height=root.height;
       box=relative(visual,root);
+      firstY=Math.min(box.y,relative(heading,root).y);
       link=action&&relative(action,root);
       strokes=lines.map(el=>penPath(el,bounds));
       photos=prints.map((el,i)=>{
@@ -517,7 +553,7 @@
         const pos=fly({x:fromX,y:fromY},target,u,id%2 ? -.19:.17);
         const release=curve(t,b,b+.1);
         pos.x+=release*(id%2?-34:39); pos.y+=release*(id%3?34:-28);
-        team[id].point(pos,windowed(t,a,b,.1),pulse(t,a,.055),range(t,a,a+.102));
+        team[id].point(pos,windowed(t,a,b,Math.min(.1,a,1-b)),pulse(t,a,.055),range(t,a,a+.102));
       }
       [name,body].forEach((write,i)=>{
         const start=i?.30:.115,end=i?.83:.51;
@@ -571,20 +607,22 @@
     function advance(now) {
       frame=0;
       if (!inView) return;
+      const previous=current;
       if (article) {
         started ??= now;
         current=Math.max(current,range(now-started,0,1910));
         if (current<1) schedule();
       } else {
-        // Sample a single timeline in either direction, even halfway through
-        // a word, a pen stroke or the placement of a CAD component.
-        const bounds=section.getBoundingClientRect();
-        const pin=Math.min(innerHeight*.105,Math.max(0,bounds.height-height)*.55);
-        const approach=innerHeight*.64;
-        current=action?.matches(':focus-visible') ? 1 :
-          range(approach-bounds.top,0,approach+pin);
+        // Start when the first piece enters the lower fifth of the screen.
+        const top=section.getBoundingClientRect().top;
+        const trigger=Math.max(.5,Math.min(.65,.78-firstY/innerHeight));
+        const force=action?.matches(':focus-visible') || top+height<innerHeight*.35 ? 1 :
+          top>=innerHeight ? 0 : undefined;
+        current=build(now,trigger-top/innerHeight,schedule,force);
       }
-      draw(current);
+      // Moving the page alone doesn't change the finished CAD pose.
+      if (dirty || current!==previous) draw(current);
+      dirty=false;
     }
     function schedule() { if (!frame&&inView) frame=requestAnimationFrame(advance) }
     new IntersectionObserver(([entry])=>{
@@ -602,31 +640,29 @@
     new ResizeObserver(()=>{
       if (inView) { measure(); schedule() }
     }).observe(stage);
-    section.addEventListener('focusin',()=>{ if(!name)measure(); current=1; draw(1) });
+    section.addEventListener('focusin',()=>{
+      if(!name) measure();
+      current=build(0,0,schedule,1);
+      draw(1);
+    });
     section.addEventListener('focusout',schedule);
     if (document.fonts.status!=='loaded')
       document.fonts.ready.then(()=>{ if(inView){measure();schedule()} });
   }
 
-  // Everything below the fold is seekable. At the same scroll position the
-  // same letters, pen tips and drag handles are visible in either direction.
-  function scrub(target,prepare,from=.84,to=.34,enterFor=0) {
-    let frame=0,visible=false,draw,last,entered;
+  // The same timed motion drives headings, photos, index arrows and charts.
+  function animateOnScroll(target,prepare,trigger,duration) {
+    const play=playThrough(duration);
+    let frame=0,visible=false,draw,last;
     function paint(now) {
       frame=0;
       if(!visible) return;
       const top=target.getBoundingClientRect().top-(target.shiftY||0);
-      const end=Math.max(innerHeight*to,top+scrollY+innerHeight-document.documentElement.scrollHeight+1);
-      let t=range(innerHeight*from-top,0,Math.max(1,innerHeight*from-end));
-      // A direct link can put the chart on screen without a scroll.
-      // Limit the first edit once, then seek normally in either direction.
-      if(enterFor && t>0) {
-        entered ??= now;
-        t=Math.min(t,(now-entered)/enterFor);
-        if(now-entered<enterFor) schedule();
-        else enterFor=0;
-      }
-      if(target.contains(document.activeElement) && document.activeElement.matches(':focus-visible')) t=1;
+      const focused=target.contains(document.activeElement) && document.activeElement.matches(':focus-visible');
+      const force=focused||top+target.offsetHeight<0 ? 1 : top>=innerHeight ? 0 : undefined;
+      const atEnd=scrollY+innerHeight>=document.documentElement.scrollHeight-1;
+      const distance=trigger-top/innerHeight;
+      const t=play(now,atEnd ? Math.max(0,distance) : distance,schedule,force);
       if(last!==t) draw(t);
       last=t;
     }
@@ -639,10 +675,11 @@
       last=null;
       schedule();
     }
+    // A photo waiting below its final position must stay in range while it moves.
     new IntersectionObserver(([entry])=>{
       visible=entry.isIntersecting;
       if(visible) measure();
-    },{rootMargin:'16% 0px'}).observe(target);
+    },{rootMargin:'40% 0px'}).observe(target);
     new ResizeObserver(measure).observe(target);
     target.addEventListener('focusin',schedule);
     target.addEventListener('focusout',schedule);
@@ -654,7 +691,7 @@
   function traceDetails(section,selector) {
     const paths=all(selector,section);
     const team=crew(section,paths.length,1);
-    scrub(section,()=>{
+    animateOnScroll(section,()=>{
       const bounds=section.getBoundingClientRect();
       const tips=paths.map(path=>penPath(path,bounds));
       return t=>tips.forEach((pen,i)=>{
@@ -664,7 +701,7 @@
         const pt={x:tip.x-74*bow+18*end,y:tip.y+22*bow-22*end};
         team[i].point(pt,curve(time,0,140)*(1-end),pulse(time,190,64),range(time,620,830));
       });
-    },.93,.27);
+    },.85,1350);
   }
 
   // Both handles follow the same transform as the actual picture.
@@ -680,7 +717,7 @@
       const scale=1-.36*remaining,turn=.18*remaining;
       el.style.transform=remaining?'translate('+dx+'px,'+dy+'px) rotate('+turn+'rad) scale('+scale+')':'';
       el.style.opacity=t===1?'':curve(t,.09,.29);
-      // Use the untransformed top for seeking a photo by scroll position.
+      // The trigger follows the original layout, independent of the moving photo.
       if (angle===0) el.shiftY=dy+(h-scale*(h*Math.abs(Math.cos(turn))+w*Math.abs(Math.sin(turn))))/2;
       const x=box.x+box.w/2+dx*Math.cos(angle)-dy*Math.sin(angle);
       const y=box.y+box.h/2+dy*Math.cos(angle)+dx*Math.sin(angle);
@@ -698,7 +735,7 @@
   function placePortrait(container) {
     const photo=one('.portrait-print',container),tape=one('.tape',photo);
     const hands=crew(container,3,4);
-    scrub(container,()=>{
+    animateOnScroll(container,()=>{
       const place=gripPicture(photo,container,hands.slice(0,2),-5*Math.PI/180);
       return t=>{
         place(range(t,0,.78));
@@ -707,21 +744,20 @@
         const tip={x:container.clientWidth*(.245+.415*u),y:container.clientHeight*(.02+.017*u)};
         hands[2].point(tip,windowed(t,.68,.93,.065),pulse(t,.69,.05),range(t,.69,.8));
       };
-    },.93,.29);
+    },.83,1640);
   }
 
   function drawBudget(section) {
     const plot=one('.cost-plot',section), bars=all('.cost-fill',plot);
     const hands=crew(plot,bars.length);
     const heading=one('h2',section), writerHand=crew(section,1,4)[0];
-    const direct=location.hash==='#'+section.id;
-    scrub(heading,()=>typeLine(heading,section,writerHand),.995,.78,direct?1070:0);
+    animateOnScroll(heading,()=>typeLine(heading,section,writerHand),.87,1070);
     const totals=all('caption strong',section);
     const pens=crew(section,totals.length,3);
     totals.forEach((total,i)=>{
-      scrub(total,()=>typeLine(total,section,pens[i]),.97,.76,direct?1400+170*i:0);
+      animateOnScroll(total,()=>typeLine(total,section,pens[i]),.86,1160+170*i);
     });
-    scrub(plot,()=>{
+    animateOnScroll(plot,()=>{
       const rect=plot.getBoundingClientRect();
       const boxes=bars.map(bar=>relative(bar.parentElement,rect));
       return t=>bars.forEach((bar,i)=>{
@@ -731,7 +767,7 @@
         const tip={x:box.x+box.w*u,y:box.y+box.h/2};
         hands[i].point(tip,windowed(t,a,b,.09),pulse(t,a,.07),range(t,a,a+.15));
       });
-    },.91,.48,direct?1850:0);
+    },.83,1720);
   }
 
   function typeLine(el,container,hand) {
@@ -757,7 +793,7 @@
     // On a phone the picture may be a full screen below the title.
     const hands=team.slice(1+text.length,3+text.length);
     const belowFold=photo && photo.getBoundingClientRect().top>innerHeight*.86;
-    if(belowFold) scrub(photo,()=>gripPicture(photo,section,hands),.93,.52);
+    if(belowFold) animateOnScroll(photo,()=>gripPicture(photo,section,hands),.82,1420);
     let t=0,last,frame=0,write,titlePen,datePen,place;
     function measure() {
       titlePen=typeLine(title,section,team[0]);
@@ -805,11 +841,11 @@
       if(!heading) continue;
       chapter.classList.add('edited');
       const hand=crew(chapter,1,6)[0];
-      scrub(heading,()=>typeLine(heading,chapter,hand),1,.84);
+      animateOnScroll(heading,()=>typeLine(heading,chapter,hand),.87,920);
       const picture=one(':scope>.photo,:scope>.gallery',chapter);
       if(picture) {
         const corners=crew(chapter,2,3);
-        scrub(picture,()=>gripPicture(picture,chapter,corners),.91,.47);
+        animateOnScroll(picture,()=>gripPicture(picture,chapter,corners),.82,1420);
       }
     }
   }

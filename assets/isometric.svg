@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="332" height="192" viewBox="0 0 332 192">
+  <!-- Each module is two 30 degree triangles, repeated in four rows. -->
+  <defs>
+    <pattern id="fine" width="83" height="48" x="0.5" y="0.5" patternUnits="userSpaceOnUse">
+      <path fill="none" stroke="#88add3" stroke-width=".8" d="M0 0 83 48M0 48 83 0M.1 0v48M41.5 0v48M82.9 0v48"/>
+    </pattern>
+    <pattern id="guides" width="332" height="192" x="0.5" y="0.5" patternUnits="userSpaceOnUse">
+      <path fill="none" stroke="#97b9da" stroke-width="1" d="M0 0 332 192M0 192 332 0M0 0v192M166 0v192M332 0v192"/>
+      <circle cx="166" cy="96" r="1.8" fill="#aaceef"/>
+    </pattern>
+  </defs>
+  <path fill="url(#fine)" opacity=".12" d="M0 0H332V192H0Z"/>
+  <path fill="url(#guides)" opacity=".105" d="M0 0H332V192H0Z"/>
+</svg>

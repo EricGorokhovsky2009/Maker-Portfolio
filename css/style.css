@@ -87,11 +87,14 @@ footer a { padding-block: 15px }
 @keyframes restore-stage { to { visibility:visible } }
 .stage {
   isolation: isolate; position: relative; overflow: hidden; height: max(100svh,510px);
-  background: radial-gradient(ellipse 62% 60% at 52% 63%,#1b335d 0%,#111a2b 48%,#0b0e14 100%);
 }
-.stage::after, .film::after {
-  content:""; pointer-events: none; position: absolute; inset: 0; z-index: -1;
-  background: url(../assets/paper.svg) repeat; opacity: .085; mix-blend-mode: screen;
+
+/* One continuous sheet behind the project walkthroughs. */
+.stage, .reel, .story .film {
+  background:#0c1119 url(../assets/isometric.svg?v=f7927bccc7) center top / 332px 192px repeat;
+}
+@media(max-width:760px) {
+  .stage, .reel, .story .film { background-size:249px 144px }
 }
 .mast {
   position: absolute; inset: 16% 0 auto; margin: auto; line-height: 1;
@@ -178,24 +181,19 @@ footer a { padding-block: 15px }
 .visual .art { width: 100%; height: 100%; stroke-width: 2.4 }
 .reel .film:nth-child(even) .frame { grid-template-columns: 60% 36% }
 .reel .film:nth-child(even) .visual { grid-row: 1; grid-column: 1 }
-.wind-tunnel { background: radial-gradient(ellipse at 70% 50%,#142766 0%,#0a1020 49%,#0b0e14 78%) }
 .wind-tunnel .visual { aspect-ratio:1220/557; box-shadow:0 12px 64px #03061391 }
 .wind-tunnel .visual img,.wind-tunnel .art,.smoke { position:absolute; inset:0; width:100%; height:100%; pointer-events:none }
 .wind-tunnel .art { stroke:#d2f0ff; stroke-width:2; opacity:.54 }
 .wind-tunnel .visual.streaming .art { opacity:0 }
 .smoke { mix-blend-mode:screen }
-.console { background: radial-gradient(ellipse at 70% 52%,#182f53,#101a2b 47%,#0b0e14 78%) }
 .deck-link img, .model { width: 100%; height: 100%; object-fit: contain }
 .model { position: absolute; inset: 0; pointer-events: none }
 .model-ready img { visibility:hidden }
-.penny-hockey { background: radial-gradient(ellipse at 41% 50%,#26395c,#11192a 55%,#0b0e14 74%) }
 .print { position: absolute; top: 10%; left: 13%; width: 74%; aspect-ratio: 1.35; background: #e3dfd6; box-shadow: 0 16px 35px #0007; padding: 1.2%; rotate: -6deg }
 .print img { width: 100%; height: 100%; object-fit: cover }
 .print:first-child { rotate: -17deg; translate: -13% -4% }
 .print:nth-child(2) { rotate: 13deg; translate: 9% -7% }
 .print:last-child { translate: 0 6% }
-.chemistry-station { background: radial-gradient(ellipse at 36% 50%,#233957,#111827 49%,#0b0e14 76%) }
-.lego-football { background: radial-gradient(ellipse at 70% 45%,#183551 4%,#0b0e14 70%) }
 .lego-football .print:last-child { rotate: 5deg; translate: 8% 7% }
 .lego-football .print:nth-child(2) { rotate: -4deg; translate: -6% -7% }
 .lego-football .print:not(:first-child) img { object-fit: contain; background: white; mix-blend-mode: multiply }
@@ -342,7 +340,6 @@ footer a { padding-block: 15px }
 }
 
 @media(prefers-reduced-motion:no-preference) {
-  .reel .film { overflow:clip; min-height:116svh }
-  .reel .frame { position:sticky; top:0; min-height:96svh }
+  .reel .frame { position:relative; min-height:96svh }
   .reel .frame>.crew { overflow:visible }
 }

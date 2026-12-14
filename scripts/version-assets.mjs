@@ -23,6 +23,9 @@ function update(file, pattern, base=dirname(file)) {
 update(resolve(root,'js/deck.js'),/(import ')(\.\.\/projects\/gradient-deck\/geometry\.js)(?:\?v=\w+)?/g);
 update(resolve(root,'js/app.js'),/(')(js\/deck\.js|assets\/models\/deck\.json|assets\/img\/gradient-deck\/library\.webp)(?:\?v=\w+)?/g,root);
 const games=resolve(root,'projects/gradient-deck');
+for (const file of [resolve(root,'css/style.css'),resolve(games,'deck.css')]) {
+  update(file,/(url\()((?:\.\.)?\/assets\/isometric\.svg)(?:\?v=\w+)?(?=\))/g);
+}
 update(resolve(games,'player.js'),/(\?\s*')(runtime\.wasm)(?:\?v=\w+)?(?=')/g);
 update(resolve(games,'player.js'),/(')(\/assets\/img\/gradient-deck\/plays\/[\w-]+\.webp)(?:\?v=\w+)?(?=')/g);
 function pages(dir) {

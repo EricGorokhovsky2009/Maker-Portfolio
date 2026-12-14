@@ -21,42 +21,68 @@ async function check(browser) {
 
   await visit('/');
   await page.locator('.replay:enabled').waitFor({ state:'visible', timeout:15000 });
-  const readScreen = fraction => page.locator('.printed-screen').evaluate(async (img, fraction) => {
-    scrollTo({ top:innerHeight*fraction, behavior:'instant' });
-    for (let i=0; i<6; i++) await new Promise(requestAnimationFrame);
-    return img.style.clipPath;
-  }, fraction);
-  const part = await readScreen(.075);
-  assert.match(part, /^inset/);
-  assert.notEqual(part, await readScreen(.3));
-  assert.equal(await readScreen(.075), part);
-  assert.equal(await readScreen(0), '');
+  const scrollCover = fraction => page.evaluate(fraction =>
+    scrollTo({ top:innerHeight*fraction, behavior:'instant' }), fraction);
+  const coverMoving = () => page.waitForFunction(() =>
+    [...document.querySelectorAll('.sequence .mouse')].some(m => +m.style.opacity > .4));
+  const coverStopped = clip => page.waitForFunction(clip =>
+    document.querySelector('.printed-screen').style.clipPath === clip &&
+    [...document.querySelectorAll('.sequence .mouse')].every(m => +m.style.opacity === 0), clip);
+  await scrollCover(.19);
+  await coverMoving();
+  await coverStopped('inset(50%)');
+  await scrollCover(0);
+  await coverMoving();
+  await coverStopped('');
 
   for (const name of ['wind-tunnel','penny-hockey','console','chemistry-station','lego-football']) {
-    const section = page.locator('.reel .' + name);
-    const seek = fraction => section.evaluate(async (el, fraction) => {
+    const selector = '.reel .' + name;
+    const section = page.locator(selector);
+    const seek = fraction => section.evaluate((el, fraction) => {
       const top = scrollY + el.getBoundingClientRect().top - innerHeight * fraction;
       scrollTo({ top:Math.round(top), behavior:'instant' });
-      // Wait for intersection, measurement, and painting to settle.
-      for (let i=0; i<6; i++) await new Promise(requestAnimationFrame);
-      return {
-        heading: el.querySelector('h2').style.clipPath,
-        text: el.querySelector('p').style.clipPath,
-        photos: [...el.querySelectorAll('.print')].map(p => p.style.transform),
-        strokes: [...el.querySelectorAll('.jets path')].map(p => p.style.strokeDashoffset)
-      };
+      return scrollY;
     }, fraction);
-    const start = await seek(.41);
-    const middle = await seek(.22);
-    assert.notEqual(start.heading, middle.heading, name);
-    assert.notEqual(middle.text, '', name);
-    assert.equal((await seek(-.14)).text, '', name);
-    assert.deepEqual(await seek(.22), middle, name);
-    assert.deepEqual(await seek(.41), start, name);
+    const moving = () => page.waitForFunction(selector => {
+      const el = document.querySelector(selector);
+      return el.querySelector('p').style.clipPath &&
+        [...el.querySelectorAll('.mouse')].filter(m => +m.style.opacity > .25).length >= 2;
+    }, selector);
+    const settled = built => page.waitForFunction(({selector,built}) => {
+      const el = document.querySelector(selector);
+      const stopped = [...el.querySelectorAll('.mouse')].every(m => +m.style.opacity === 0);
+      if (!stopped || el.querySelector('.visual').style.opacity !== String(+built)) return false;
+      if (!built) return el.querySelector('h2').style.opacity === '0';
+      return [...el.querySelectorAll('h2,p,.open')].every(e => !e.style.clipPath) &&
+        [...el.querySelectorAll('.print,.visual')].every(e => !e.style.transform) &&
+        [...el.querySelectorAll('.jets path')].every(e => !e.style.strokeDashoffset);
+    }, {selector,built});
+
+    // One scroll event starts the whole composition, even away from the top.
+    const start = await seek(.45);
+    await moving();
+    await settled(true);
+    assert.equal(await page.evaluate(() => scrollY),start,name);
+    // Small movements in the reading area leave it intact and unpinned.
+    await seek(-.08);
+    await seek(-.03);
+    const offset = await section.evaluate(el =>
+      el.querySelector('.frame').getBoundingClientRect().top - el.getBoundingClientRect().top);
+    assert.ok(Math.abs(offset)<1,name);
+    await settled(true);
+
+    const end = await seek(.74);
+    await moving();
+    await settled(false);
+    assert.equal(await page.evaluate(() => scrollY),end,name);
   }
+
 
   await visit('/projects/penny-hockey/#budget');
   await page.waitForFunction(() => scrollY > 1000 && document.querySelector('.cost .mouse'));
+  await page.waitForFunction(() => [...document.querySelectorAll('.cost .mouse')].some(m => +m.style.opacity > .25));
+  await page.waitForFunction(() => [...document.querySelectorAll('.cost-fill')].every(b => b.style.transform === 'scaleX(1)') &&
+    [...document.querySelectorAll('.cost .mouse')].every(m => +m.style.opacity === 0));
   const costs = await page.locator('.cost table').evaluateAll(tables => tables.map(table =>
     [...table.querySelectorAll('tbody td:last-child')].reduce((cents, cell) =>
       cents + Math.round(Number(cell.textContent.slice(1))*100), 0)
@@ -74,7 +100,7 @@ async function check(browser) {
   assert.equal(await page.locator('.mouse').count(), 0);
   assert.equal(await page.locator('.project-list a').count(), 5);
   assert.deepEqual(errors, []);
-  console.log('Reverse scroll, budget, reload, page entrances and reduced motion passed.');
+  console.log('Timed builds, reverse scrolling, budget, reload, page entrances and reduced motion passed.');
 }
 
 chromium.launch().then(async browser => {
