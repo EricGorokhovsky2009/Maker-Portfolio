@@ -5,19 +5,21 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>LEGO Football Field · Eric Gorokhovsky</title>
   <meta name="description" content="I’ve always liked building with LEGO. This time my group had to make the bricks too.">
-  <meta name="theme-color" content="#0e0e0d">
+  <meta name="theme-color" content="#0b0e14">
   <link rel="canonical" href="https://ericmakes.dev/projects/lego-football/">
-  <link rel="icon" href="/assets/mark.svg?v=2ef0187179">
+  <link rel="icon" href="/assets/mark.svg?v=4aa774dd2b">
   <link rel="preload" href="/assets/fonts/anton.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/css/style.css?v=01da06ff66">
-  <link rel="stylesheet" href="/css/story.css?v=80dc67abeb">
-  <script src="/js/app.js?v=ea3c8cdf10" defer></script>
-  <script src="/js/story.js?v=361e292990" defer></script>
+  <link rel="stylesheet" href="/css/style.css?v=7eafc8b2e4">
+  <link rel="stylesheet" href="/css/story.css?v=3739ed76a2">
+  <script src="/js/app.js?v=af374890f7" defer></script>
+  <script src="/js/story.js?v=b50ad74d22" defer></script>
+  <link rel="stylesheet" href="/css/motion.css?v=2efcead2c9">
+  <script defer src="/js/progress.js?v=9788c67b43"></script>
 </head>
 <body class="story" id="top">
-  <header class="top wrap">
+  <header class="top wrap reader-nav">
     <a class="back" href="/#projects"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18m-7-7 7 7-7 7"/></svg>All projects</a>
-    <nav aria-label="Main"><a href="/">Home</a><a href="/#notebook">Notebook</a></nav>
+    <nav aria-label="Main"><a href="/">Home</a><a href="/#notebook">Notebook</a><a href="/#about">About</a></nav>
   </header>
   <main>
     <section class="film lego-football" aria-label="LEGO Football Field">
@@ -42,9 +44,12 @@
     <section class="chapter wrap">
       <div class="prose">
         <h2>Building it in Fusion</h2>
-        <p>We modeled the pieces in Fusion 360 and put <a data-show="0" href="/assets/img/lego-assembly.png">the whole field</a> together in CAD. The white lines are their own rows of bricks. If we changed where one went, we also had to change how many green pieces we needed.</p>
-        <p>I helped with the Fusion assembly. My favorite part is the goal posts. You can see in <a data-show="1" href="/assets/img/lego-parts.png">the drawing</a> how we built both of them out of the same little yellow pieces.</p>
-        <a class="open" href="https://a360.co/3DIVPFw">Open the assembly <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+        <p>We modeled the pieces in Fusion 360 and put the whole field together in CAD. The white lines are their own rows of bricks. If we changed where one went, we also had to change how many green pieces we needed.</p>
+        <p>I helped with the Fusion assembly. My favorite part is the goal posts. You can see in the drawing how we built both of them out of the same little yellow pieces.</p>
+        <div class="cad-actions" id="model">
+          <a class="orbit" href="https://glenbrook225750.autodesk360.com/g/shares/SH286ddQT78850c0d8a4b9b65ba879b69d2f?mode=embed"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10"/></svg>View in 3D</a>
+          <a class="export" href="https://glenbrook225750.autodesk360.com/g/shares/SH286ddQT78850c0d8a4b9b65ba879b69d2f"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M3 16v5h18v-5"/></svg>Download CAD</a>
+        </div>
       </div>
       <div class="gallery"><figure><a class="photo paper" href="/assets/img/lego-assembly.png"><img src="/assets/img/lego-assembly.png" alt="The assembled field in Fusion 360." loading="lazy" decoding="async"></a><figcaption>The assembled field in Fusion 360.</figcaption></figure><figure><a class="photo paper" href="/assets/img/lego-parts.png"><img src="/assets/img/lego-parts.png" alt="The drawing with the goal post detail and parts list." loading="lazy" decoding="async"></a><figcaption>The drawing with the goal post detail and parts list.</figcaption></figure></div>
     </section>

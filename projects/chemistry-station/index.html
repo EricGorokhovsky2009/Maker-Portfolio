@@ -5,19 +5,21 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Chemistry Test Station · Eric Gorokhovsky</title>
   <meta name="description" content="I wanted to see how much I was pouring into a beaker without having to move it back and forth between a stirrer and a scale.">
-  <meta name="theme-color" content="#0e0e0d">
+  <meta name="theme-color" content="#0b0e14">
   <link rel="canonical" href="https://ericmakes.dev/projects/chemistry-station/">
-  <link rel="icon" href="/assets/mark.svg?v=2ef0187179">
+  <link rel="icon" href="/assets/mark.svg?v=4aa774dd2b">
   <link rel="preload" href="/assets/fonts/anton.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/css/style.css?v=01da06ff66">
-  <link rel="stylesheet" href="/css/story.css?v=80dc67abeb">
-  <script src="/js/app.js?v=ea3c8cdf10" defer></script>
-  <script src="/js/story.js?v=361e292990" defer></script>
+  <link rel="stylesheet" href="/css/style.css?v=7eafc8b2e4">
+  <link rel="stylesheet" href="/css/story.css?v=3739ed76a2">
+  <script src="/js/app.js?v=af374890f7" defer></script>
+  <script src="/js/story.js?v=b50ad74d22" defer></script>
+  <link rel="stylesheet" href="/css/motion.css?v=2efcead2c9">
+  <script defer src="/js/progress.js?v=9788c67b43"></script>
 </head>
 <body class="story" id="top">
-  <header class="top wrap">
+  <header class="top wrap reader-nav">
     <a class="back" href="/#projects"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18m-7-7 7 7-7 7"/></svg>All projects</a>
-    <nav aria-label="Main"><a href="/">Home</a><a href="/#notebook">Notebook</a></nav>
+    <nav aria-label="Main"><a href="/">Home</a><a href="/#notebook">Notebook</a><a href="/#about">About</a></nav>
   </header>
   <main>
     <section class="film chemistry-station" aria-label="Chemistry Test Station">
@@ -44,7 +46,7 @@
     <section class="chapter wrap">
       <div class="prose">
         <h2>The five printed parts</h2>
-        <p>I split the CAD into five parts. <a data-show="0" href="/assets/img/chemistry/part-1.webp">The base</a> holds the motor, and <a data-show="1" href="/assets/img/chemistry/part-2.webp">a separate piece</a> holds the magnets on it. <a data-show="2" href="/assets/img/chemistry/part-3.webp">The scale</a> sits above that. The last two pieces are <a data-show="3" href="/assets/img/chemistry/part-4.webp">the vial pourer</a> and <a data-show="4" href="/assets/img/chemistry/part-5.webp">an insert</a> that changes the direction the servo turns.</p>
+        <p>I split the CAD into five parts. The base holds the motor, and a separate piece holds the magnets on it. The scale sits above that. The last two pieces are the vial pourer and an insert that changes the direction the servo turns.</p>
         <p>The idea is that the magnets spin under the beaker and the stir bar follows them inside it. That leaves the top open for the vial.</p>
       </div>
       <div class="gallery components">
@@ -55,7 +57,7 @@
         <figure><a class="photo" href="/assets/img/chemistry/part-5.webp"><img src="/assets/img/chemistry/part-5.webp?v=2c6e165dd6" alt="Servo insert" loading="lazy" decoding="async"></a><figcaption>Servo insert</figcaption></figure>
       </div>
     </section>
-    <section class="chapter wrap">
+    <section class="chapter wrap text-only">
       <div class="prose">
         <h2>What I’d check first</h2>
         <p>I wrote the code for one microcontroller to read the load cells, control the servo and update a 20 by 4 LCD. I had to calibrate the load cells so the numbers I was getting back meant something.</p>

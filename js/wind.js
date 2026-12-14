@@ -115,13 +115,40 @@
   const surface=profile.querySelector('.surface');
   const update=flow(profile.querySelector('.smoke'),680,360,false);
   const output=document.getElementById('reading');
+  // A qualitative polar for this illustration. No measured speed, area or
+  // polar is available, so only relative arrows are shown, never newtons.
+  function forces(degrees) {
+    const alpha=degrees+3; // cambered cross-section
+    const separation=smooth(clamp((Math.abs(alpha)-14)/11));
+    const lift=.086*clamp(alpha,-16,16)*(1-.51*separation);
+    const drag=.032+.075*lift*lift+1.72*Math.sin(degrees*Math.PI/180)**2+.39*separation;
+    const sign=Math.sign(lift), height=102*Math.abs(lift), width=148*Math.sqrt(drag);
+    const y=181-sign*(13+height), x=389-width;
+    const head=Math.min(9,height*.65);
+    profile.querySelector('.lift-vector').setAttribute('d',sign?
+      'M402 '+(181-sign*13)+'V'+y+'l-'+head+' '+sign*head+'M402 '+y+'l'+head+' '+sign*head:'');
+    const tip=Math.min(9,width*.87);
+    profile.querySelector('.drag-vector').setAttribute('d',
+      'M389 181H'+x+'l'+tip+' -'+tip+'M'+x+' 181l'+tip+' '+tip);
+    const label=profile.querySelector('.lift-label');
+    label.textContent=sign?'Lift':'Zero lift';
+    label.setAttribute('y',clamp(y+(sign<0?9:-2),30,343));
+    profile.querySelector('.drag-label').setAttribute('x',Math.min(354,x+4));
+    return separation;
+  }
   function tilt() {
     const degrees=Number(input.value);
     const angle=degrees*Math.PI/180,s=Math.sin(angle),c=Math.cos(angle);
     profile.querySelector('.wing').style.transform='rotate('+(-degrees)+'deg)';
     profile.querySelector('.angle-arc').setAttribute('d',
       'M583 181A181 181 0 0 '+(angle<0?1:0)+' '+(402+181*c)+' '+(181-181*s));
-    output.value=degrees+'°';
+    const stalled=forces(degrees);
+    const label=profile.querySelector('.angle-label');
+    label.textContent=output.value=degrees+'°';
+    label.setAttribute('y',degrees>=0 ? 211 : 161);
+    profile.querySelector('.art').setAttribute('aria-label','Air moves from right to left. Angle of attack '+degrees+
+      ' degrees. '+(degrees===-3?'Zero lift.':degrees<-3?'Lift points down.':'Lift points up.')+
+      (stalled>.5?' Flow is separating.':'')+' Drag points left.');
     input.setAttribute('aria-valuetext',degrees+' degrees');
 
     // The profile and the neighbouring streamlines use the same camber
@@ -140,7 +167,7 @@
     for(const side of [-1,1]) for(let row=0;row<4;row++) {
       const distance=12+row*24;
       const line=[];
-      const separation=clamp((degrees* -side-10)/14);
+      const separation=side*degrees<0?stalled:0;
       for(let k=0;k<=steps;k++) {
         const x=680*(1-k/steps);
         const local=clamp(((x-402)/c+288)/442);
@@ -149,7 +176,7 @@
         const nose=402+154*c,tail=402-288*c;
         const upstream=smooth(clamp((x-nose)/105));
         const wake=smooth(clamp((tail-x)/175));
-        const offset=distance+separation*42*(1-local)**2+14*Math.exp(-Math.abs(x-nose)/37);
+        const offset=distance+separation*64*(1-local)**2+14*Math.exp(-Math.abs(x-nose)/37);
         const free=181+side*(43+row*32);
         let y=(base+side*offset)*(1-upstream)+free*upstream;
         y+=wake*(free-y)*.42;
@@ -173,14 +200,17 @@
     if(!e.isPrimary||e.button!==0) return;
     const box=profile.getBoundingClientRect();
     const x=(e.clientX-box.left)/box.width*680;
-    grip={y:e.clientY,initial:+input.value,lever:x<402?Math.min(-90,x-402):Math.max(90,x-402),scale:360/box.height};
+    const side=x<402?-1:1;
+    const direction=e=>Math.atan2((181-(e.clientY-box.top)*360/box.height)*side,
+      Math.max(54,((e.clientX-box.left)*680/box.width-402)*side));
+    grip={direction,start:direction(e),initial:+input.value};
     profile.setPointerCapture(e.pointerId);
   });
   profile.addEventListener('pointermove',e=>{
     if(!grip||!profile.hasPointerCapture(e.pointerId)) return;
-    const delta=(grip.y-e.clientY)*grip.scale/grip.lever;
-    input.value=Math.round(grip.initial+Math.atan(delta)*180/Math.PI);
-    tilt();
+    const before=input.value;
+    input.value=Math.round(grip.initial+(grip.direction(e)-grip.start)*180/Math.PI);
+    if(input.value!==before) tilt();
   });
   profile.addEventListener('lostpointercapture',()=>{grip=null});
   input.addEventListener('input',tilt);

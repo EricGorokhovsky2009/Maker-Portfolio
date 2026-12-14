@@ -5,15 +5,18 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Gradient Deck · Eric Gorokhovsky</title>
   <meta name="description" content="I made a handheld game console around a 7-inch touchscreen and an Arduino Nano. Play all five games, pull apart the 3D model and see what happened when I wired up the joysticks.">
-  <meta name="theme-color" content="#10100f">
+  <meta name="theme-color" content="#0b0e14">
   <meta property="og:title" content="Gradient Deck · Eric Gorokhovsky">
   <meta property="og:description" content="Play the five games I made for my handheld and take the case apart in 3D.">
   <meta property="og:image" content="https://ericmakes.dev/assets/img/gradient-deck/hero.webp">
   <link rel="canonical" href="https://ericmakes.dev/projects/gradient-deck/">
-  <link rel="icon" href="/projects/gradient-deck/mark.svg?v=2c4fd9cef4" type="image/svg+xml">
+  <link rel="icon" href="/projects/gradient-deck/mark.svg?v=d75e72accf" type="image/svg+xml">
   <link rel="preload" href="/projects/gradient-deck/BricolageGrotesque.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/projects/gradient-deck/deck.css?v=2c5af921ff">
+  <link rel="stylesheet" href="/projects/gradient-deck/deck.css?v=5ad96858b6">
   <script defer src="/projects/gradient-deck/page.js?v=9dce88549c"></script>
+  <link rel="stylesheet" href="/css/motion.css?v=2efcead2c9">
+  <script defer src="/js/progress.js?v=9788c67b43"></script>
+  <script defer src="/js/app.js?v=af374890f7"></script>
 </head>
 <body>
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -36,11 +39,11 @@
         <h1 id="name">Gradient <br>Deck <span class="signal" aria-hidden="true"><i></i><i></i><i></i><i></i></span></h1>
         <p>I wanted to make my own Steam Deck. I ended up making a handheld with a 7″ touchscreen, two joysticks, four buttons and five games you can play right here.</p>
         <div class="actions">
-          <a class="pill" data-play href="/projects/gradient-deck/play.html?v=6c2eee8012"><svg aria-hidden="true"><use href="#play"/></svg>Play the Deck</a>
+          <a class="pill" data-play href="/projects/gradient-deck/play.html?v=0ee68c8939"><svg aria-hidden="true"><use href="#play"/></svg>Play the Deck</a>
           <a class="pill outline" href="#inside"><svg aria-hidden="true"><use href="#layers"/></svg>Take it apart</a>
         </div>
       </div>
-      <a class="product" href="/projects/gradient-deck/play.html?v=6c2eee8012" data-play aria-label="Open the playable handheld">
+      <a class="product" href="/projects/gradient-deck/play.html?v=0ee68c8939" data-play aria-label="Open the playable handheld">
         <img src="/assets/img/gradient-deck/hero.webp?v=6777ab4099" fetchpriority="high" width="2000" height="1280" alt="Render of the black handheld with its two joysticks and four buttons. The touchscreen shows all five game covers.">
         <svg class="measure" viewBox="0 0 900 576" aria-hidden="true">
           <g transform="translate(177,565) rotate(-18.65)">
@@ -58,27 +61,27 @@
         <p>Pick one to start playing. The tutorials are under Controls.</p>
       </div>
       <div class="shelf">
-        <a href="/projects/gradient-deck/play.html?game=0&v=6c2eee8012" data-play>
+        <a href="/projects/gradient-deck/play.html?game=0&v=0ee68c8939" data-play>
           <img src="/assets/img/gradient-deck/plays/lantern-tide.webp?v=f3aa98949f" data-clip="/assets/img/gradient-deck/plays/lantern-tide.mp4" width="720" height="432" loading="lazy" alt="">
           <span>Lantern Tide</span><svg aria-hidden="true"><use href="#play"/></svg>
           <small>I get three people to clear a whole dock. Do I grab the lamp for a free move or save it for whoever gets hurt?</small>
         </a>
-        <a href="/projects/gradient-deck/play.html?game=1&v=6c2eee8012" data-play>
+        <a href="/projects/gradient-deck/play.html?game=1&v=0ee68c8939" data-play>
           <img src="/assets/img/gradient-deck/plays/skyloom.webp?v=316c035d73" data-clip="/assets/img/gradient-deck/plays/skyloom.mp4" width="720" height="432" loading="lazy" alt="">
           <span>Skyloom</span><svg aria-hidden="true"><use href="#play"/></svg>
           <small>If I swing through a gold ring, I can burst again before I land. The next time I play, I can race my fastest run.</small>
         </a>
-        <a href="/projects/gradient-deck/play.html?game=2&v=6c2eee8012" data-play>
+        <a href="/projects/gradient-deck/play.html?game=2&v=0ee68c8939" data-play>
           <img src="/assets/img/gradient-deck/plays/rimehaven.webp?v=4c919c4258" data-clip="/assets/img/gradient-deck/plays/rimehaven.mp4" width="720" height="432" loading="lazy" alt="">
           <span>Rimehaven</span><svg aria-hidden="true"><use href="#play"/></svg>
           <small>I have 16 days to get five people on the ferry. Where I put one greenhouse changes how long the water lasts.</small>
         </a>
-        <a href="/projects/gradient-deck/play.html?game=3&v=6c2eee8012" data-play>
+        <a href="/projects/gradient-deck/play.html?game=3&v=0ee68c8939" data-play>
           <img src="/assets/img/gradient-deck/plays/ghostfreight.webp?v=b29dcfdf07" data-clip="/assets/img/gradient-deck/plays/ghostfreight.mp4" width="720" height="432" loading="lazy" alt="">
           <span>Ghostfreight</span><svg aria-hidden="true"><use href="#play"/></svg>
           <small>The core slows my boat down. If I time the trip back right, I can ride the current back to the dock.</small>
         </a>
-        <a href="/projects/gradient-deck/play.html?game=4&v=6c2eee8012" data-play>
+        <a href="/projects/gradient-deck/play.html?game=4&v=0ee68c8939" data-play>
           <img src="/assets/img/gradient-deck/plays/glass-meridian.webp?v=f3033d399d" data-clip="/assets/img/gradient-deck/plays/glass-meridian.mp4" width="720" height="432" loading="lazy" alt="">
           <span>Glass Meridian</span><svg aria-hidden="true"><use href="#play"/></svg>
           <small>I can link two mirrors and fix two beams in one turn. I can also mess up the one I already had.</small>
@@ -271,7 +274,7 @@
       <div class="transport">
         <button type="button" id="motion" aria-label="Play both runs"><svg aria-hidden="true"><use href="#play"/></svg></button>
         <input aria-label="Compare the two runs" type="range" min="0" max="70" value="43" id="frame">
-        <a class="text-link" data-play href="/projects/gradient-deck/play.html?game=1&v=6c2eee8012">Try Skyloom <svg aria-hidden="true"><use href="#play"/></svg></a>
+        <a class="text-link" data-play href="/projects/gradient-deck/play.html?game=1&v=0ee68c8939">Try Skyloom <svg aria-hidden="true"><use href="#play"/></svg></a>
       </div>
       <p>The first time I barely make it off the edge. The second time I skip an entire platform. When the rope goes tight I check how far I am from the anchor and move myself back to the end of the rope. If I stopped all of my movement there, I’d just hang underneath it. I only take away the part of my speed that would stretch the rope. I still have all the speed going around the anchor, and when I let go, that’s the direction I go flying in. <a href="/projects/gradient-deck/code/#skyloom/applyTether">Here’s the part of the code that does that.</a></p>
     </section>

@@ -5,20 +5,22 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Wind Tunnel · Eric Gorokhovsky</title>
   <meta name="description" content="I glued hundreds of straws together to get the air to go straight. It still blew the smoke away too fast.">
-  <meta name="theme-color" content="#0e0e0d">
+  <meta name="theme-color" content="#0b0e14">
   <link rel="canonical" href="https://ericmakes.dev/projects/wind-tunnel/">
-  <link rel="icon" href="/assets/mark.svg?v=2ef0187179">
+  <link rel="icon" href="/assets/mark.svg?v=4aa774dd2b">
   <link rel="preload" href="/assets/fonts/anton.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/css/style.css?v=01da06ff66">
-  <link rel="stylesheet" href="/css/story.css?v=80dc67abeb">
-  <script src="/js/app.js?v=ea3c8cdf10" defer></script>
-  <script src="/js/story.js?v=361e292990" defer></script>
-  <script defer src="/js/wind.js?v=6a1ca11dd1"></script>
+  <link rel="stylesheet" href="/css/style.css?v=7eafc8b2e4">
+  <link rel="stylesheet" href="/css/story.css?v=3739ed76a2">
+  <script src="/js/app.js?v=af374890f7" defer></script>
+  <script src="/js/story.js?v=b50ad74d22" defer></script>
+  <script defer src="/js/wind.js?v=0f3b9be004"></script>
+  <link rel="stylesheet" href="/css/motion.css?v=2efcead2c9">
+  <script defer src="/js/progress.js?v=9788c67b43"></script>
 </head>
 <body class="story" id="top">
-  <header class="top wrap">
+  <header class="top wrap reader-nav">
     <a class="back" href="/#projects"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18m-7-7 7 7-7 7"/></svg>All projects</a>
-    <nav aria-label="Main"><a href="/">Home</a><a href="/#notebook">Notebook</a></nav>
+    <nav aria-label="Main"><a href="/">Home</a><a href="/#notebook">Notebook</a><a href="/#about">About</a></nav>
   </header>
   <main>
     <section class="film wind-tunnel" aria-label="Wind Tunnel">
@@ -47,15 +49,18 @@
         <h2>Why all the straws?</h2>
         <p>For Maker Faire in 2025 I wanted people to be able to change the angle of a wing and actually see what happened to the air going over it.</p>
         <p>I made the tunnel out of foam board with acrylic windows so you could see inside. I 3D printed the adapter for the fan. Between the fan and the wing I put in a whole bunch of straws. Each one gives the air a straight path to follow before it gets to the wing.</p>
-        <a class="open" href="https://a360.co/3YvrCkQ">Open the Fusion model <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+        <div class="cad-actions" id="model">
+          <a class="orbit" href="https://glenbrook225741.autodesk360.com/g/shares/SH30dd5QT870c25f12fc24201e737237987e?mode=embed"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10"/></svg>View in 3D</a>
+          <a class="export" href="https://glenbrook225741.autodesk360.com/g/shares/SH30dd5QT870c25f12fc24201e737237987e"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M3 16v5h18v-5"/></svg>Download CAD</a>
+        </div>
       </div>
       <a class="photo paper" href="/assets/img/wind-photo.png"><img src="/assets/img/wind-photo.png" alt="My Fusion 360 assembly of the tunnel, fan, test section and base." loading="lazy" decoding="async"></a>
     </section>
     <section class="chapter wrap">
       <div class="prose">
         <h2>Tilting the wing</h2>
-        <p>I used a servo to change the angle of attack. That’s the angle between the wing’s chord line and the air coming toward it. Drag the nose of the wing or move the slider to see how the angle changes. I drew the airflow here to show what I wanted to see in the tunnel.</p>
-        <p>I also wanted to know how much force was on the wing. I mounted two load cells at a right angle to each other. One measured lift and the other measured drag. The Arduino plotted both readings as the angle changed.</p>
+        <p>I used a servo to change the angle of attack. That’s the angle between the wing’s chord line and the air coming toward it. Try dragging the nose of the wing up. At first the lift arrow gets longer. Keep going and the air starts to separate from the top of the wing. That’s where I wanted to see what happened to the smoke.</p>
+        <p>I also wanted to know how much force was on the wing. I mounted two load cells at a right angle to each other. One measured lift and the other measured drag. The Arduino plotted both readings as the angle changed. The arrows here illustrate the <a href="https://www.grc.nasa.gov/www/k-12/VirtualAero/BottleRocket/airplane/incline.html">lift</a> and <a href="https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/inclination-effects-on-drag/">drag</a> trends. I don’t have a set of readings from my tunnel for every angle.</p>
       </div>
       <div class="airfoil">
         <div class="profile">
@@ -71,17 +76,17 @@
             <g class="wing" fill="url(#foil)" stroke="#c6dcff" stroke-width="2">
               <path class="surface" d="M114 181Q387 55 529 137C605 184 523 231 417 221Q326 216 114 181Z"/>
               <path d="M114 181H556" stroke="#ddeaff" stroke-dasharray="10 6"/>
-              <path d="M556 181H622" stroke="#ff794d" stroke-dasharray="4 5"/>
+              <path d="M556 181H622" stroke="#86bdff" stroke-dasharray="4 5"/>
               <circle cx="402" cy="181" r="12" fill="#182238"/>
-              <circle cx="402" cy="181" r="5" fill="#ff5824" stroke="none"/>
+              <circle cx="402" cy="181" r="5" fill="#70afff" stroke="none"/>
             </g>
-            <path class="angle-arc" stroke="#ff6b38" stroke-width="4"/>
-            <g stroke-width="3" stroke="#eef5ff">
-              <path d="M402 157V23M393 32L402 23L411 32"/>
-              <path d="M399 181H270M282 172L270 181L282 190"/>
-            </g>
-            <g stroke="none" fill="#f2f6fc" font-size="22" font-weight="600">
-              <text x="420" y="39">Lift</text><text x="290" y="168">Drag</text>
+            <path class="angle-arc" stroke="#86bdff" stroke-width="4"/>
+            <g stroke-width="4" font-size="25" font-weight="680">
+              <path class="lift-vector" stroke="#86ffd5" d="M402 168V149l-6 6m6-6 6 6"/>
+              <path class="drag-vector" stroke="#96cfff" d="M389 181H367l6-6m-6 6 6 6"/>
+              <text class="lift-label" x="420" y="147" fill="#86ffd5">Lift</text>
+              <text class="drag-label" text-anchor="end" x="363" y="167" fill="#96cfff">Drag</text>
+              <text class="angle-label" x="605" y="169" fill="#b5d5ff" text-anchor="middle">0°</text>
             </g>
           </svg>
         </div>

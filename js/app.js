@@ -16,7 +16,7 @@
   const pulse = (t,center,radius) => 1-curve(Math.abs(t-center),0,radius);
   const windowed = (t,start,end,feather) => curve(t,start-feather,start)*(1-curve(t,end,end+feather));
   const settle = t => t<.78 ? 1.025*ease(t/.78) : 1+.025*(1-ease((t-.78)/.22));
-  const palette = ['#ff6e3e','#bf9eff','#fff7e4','#b3e698','#ffc471','#8acbff','#ff9ab4','#8bdfd0','#faf2cb','#ff8452'];
+  const palette = ['#65aeff','#bda6ff','#e3efff','#64e9c5','#82caff','#77e4ff','#ffa4cf','#8bdfd0','#fafcff','#899fff'];
   function element(parent, name, color) {
     const el = document.createElement('div');
     el.className = name;
@@ -100,6 +100,7 @@
     const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
     const r = document.createRange();
     const letters = [];
+    const leading=parseFloat(getComputedStyle(el).lineHeight);
     while (walk.nextNode()) {
       const node = walk.currentNode;
       for (let n=0; n<node.length; n++) {
@@ -112,14 +113,17 @@
       const count=t*letters.length, index=Math.max(0,Math.floor(count)-1);
       const glyph=letters[index];
       const {x,y,h} = glyph || { x: 0, y: 0, h: 0 };
-      const top = Math.max(0, y+1);
-      const bottom = y+h;
+      // Font bounding boxes can overlap adjacent rows of large display type.
+      // Clip at the line breaks so the next row never peeks through.
+      const step=leading||h||1;
+      const top=Math.max(0,Math.round((y+h*.5)/step-.5)*step);
+      const bottom=top+step;
       el.style.clipPath = t === 1 ? '' : 'polygon(-5% -10%,105% -10%,105% '+top+'px,'+
         x+'px '+top+'px,'+x+'px '+bottom+'px,-5% '+bottom+'px)';
-      el.style.visibility = t < 1/letters.length ? 'hidden' : '';
+      el.style.opacity = t < 1/letters.length ? '0' : '';
       const point={x:box.left-root.left+x,y:box.top-root.top+y+h*.7};
       const next=letters[index+1];
-      if (count<1) point.x=box.left-root.left+glyph.start;
+      if (count<1) point.x=box.left-root.left+(glyph?.start||0);
       else if (next) {
         const dest={x:box.left-root.left+next.x,y:box.top-root.top+next.y+h*.7};
         point.pointer=fly(point,dest,count%1,Math.abs(y-next.y)>1 ? .065:0);
@@ -363,6 +367,27 @@
         });
       });
     }
+    // When leaving the cover, hands pull the prints apart. Scroll back to
+    // put them in exactly the same places without retriggering the intro.
+    function fanOut(p) {
+      samples.forEach((el,i)=>{
+        const {cx,cy,width,height,theta}=art[i];
+        const start=.018+i*.012;
+        const k=curve(p,start,.63), dx=k*(i-2)*width*.22, dy=-k*height*(.42+i*.08);
+        const r=k*(i-2)*.21;
+        el.style.transform=k?'translate('+dx+'px,'+dy+'px) rotate('+r+'rad)':'';
+        const opacity=windowed(p,start+.039,.5,.055)*curve(p,0,.05);
+        const x=cx+dx*Math.cos(theta)-dy*Math.sin(theta);
+        const y=cy+dx*Math.sin(theta)+dy*Math.cos(theta);
+        const angle=theta+r;
+        actions[i].pair.forEach((id,j)=>{
+          const sign=j?1:-1,reach=1-curve(p,0,start+.04);
+          const u=sign*(width/2-5+54*reach),v=sign*(height/2-5+36*reach);
+          const tip={x:x+u*Math.cos(angle)-v*Math.sin(angle),y:y+u*Math.sin(angle)+v*Math.cos(angle)};
+          team[id].point(tip,opacity,pulse(p,start+.045,.04),range(p,start+.045,start+.14));
+        });
+      });
+    }
     function draw(now) {
       frame=0;
       // Advance only by frames we actually display. Expensive first paints
@@ -384,10 +409,8 @@
       title.style.transform=fade?'translateY('+(-fade*40)+'%) scale('+(1+.18*fade)+')':'';
       title.style.opacity=1-fade;
       if (intro===introLength) {
-        samples.forEach((el,i)=>{
-          const k=curve(p,.035+i*.02,.84);
-          el.style.transform=k?'translate('+(k*(i-2)*21)+'%,'+(-k*(48+i*14))+'%) rotate('+(k*(i-2)*13)+'deg)':'';
-        });
+        stage.classList.toggle('building',p>.005);
+        fanOut(p);
       }
       if (intro<introLength) queue();
     }
@@ -395,19 +418,10 @@
 
     addEventListener('scroll',scroll,{passive:true});
     document.addEventListener('visibilitychange',()=>{ previous=null; queue() });
-    let leftOpening=false;
+
     new IntersectionObserver(([entry]) => {
       visible=entry.isIntersecting;
-      if (!visible) {
-        previous=null;
-        leftOpening=entry.boundingClientRect.bottom<=0;
-      }
-      // Coming back from a different section replays the build once, without
-      // restarting it on small wheel movements or trapping the reader here.
-      if (leftOpening && entry.intersectionRatio>=.74) {
-        leftOpening=false;
-        intro=0; previous=null;
-      }
+      if (!visible) previous=null;
       document.body.classList.toggle('overview',entry.intersectionRatio>.5);
       queue();
     },{threshold:[0,.5,.75]}).observe(stage);
@@ -425,7 +439,8 @@
     const consoleBuild=section.classList.contains('console');
     const smoke=one('.smoke',visual);
     if(smoke) smoke.progress=Array(lines.length).fill(0);
-    const team=crew(section,5+(consoleBuild?10:prints.length||lines.length),n+1);
+    const stage=one('.frame',section);
+    const team=crew(stage,5+(consoleBuild?10:prints.length||lines.length),n+1);
     const article=document.body.classList.contains('story');
     let name,body,width,height,box,link,strokes,photos;
     let model, mx=0, my=0;
@@ -454,7 +469,7 @@
     function measure() {
       visual.style.transform='';
       prints.forEach(el=>el.style.transform='');
-      const root=section.getBoundingClientRect(), bounds=visual.getBoundingClientRect();
+      const root=stage.getBoundingClientRect(), bounds=visual.getBoundingClientRect();
       width=root.width; height=root.height;
       box=relative(visual,root);
       link=action&&relative(action,root);
@@ -466,8 +481,8 @@
         return {cx:r.x+r.w/2,cy:r.y+r.h/2,angle,side,
           dx:side*(el.offsetWidth/2-7),dy:(i===2?1:-1)*(el.offsetHeight/2-7)};
       });
-      name=writer(heading,section);
-      body=writer(one('p',section),section);
+      name=writer(heading,stage);
+      body=writer(one('p',stage),stage);
     }
     function draw(t) {
       const drag=settle(range(t,.08,.62));
@@ -503,7 +518,7 @@
       if (model) {
         const starts=[.29,.39,.21,.17,.27,.22,.46,.5,.14,.18];
         const built=starts.map((a,i)=>settle(range(t,a,a+.36+.04*(i%3))));
-        const parts=model.draw(box.w,box.h,curve(t,.13,.9),mx,my,performance.now(),built);
+        const parts=model.draw(box.w,box.h,curve(t,.13,.9),mx,my,2180*t,built);
         if (parts) {
           model.canvas.style.opacity=1;
           visual.classList.add('model-ready');
@@ -514,7 +529,7 @@
       prints.forEach((el,i)=>{
         const a=.1+.16*i,b=.55+.18*i,rem=1-settle(range(t,a,b));
         const {cx,cy,angle,side,dx,dy}=photos[i];
-        const x=side*box.w*.32*rem,y=box.h*.59*rem,r=side*.65*rem;
+        const x=side*box.w*.32*rem,y=box.h*(width<740?-.34:.59)*rem,r=side*.65*rem;
         // The parent already carries the final print rotation. Rotate both the
         // drag vector and grip about the same center as the photographed page.
         const px=cx+x*Math.cos(angle)-y*Math.sin(angle)+dx*Math.cos(r+angle)-dy*Math.sin(r+angle);
@@ -533,93 +548,250 @@
     }
     function advance(now) {
       frame=0;
-      const top=section.getBoundingClientRect().top;
-      const amount=Math.min(innerHeight,top+height)-Math.max(0,top);
-      const progress=range(amount,.32*Math.min(height,innerHeight),Math.min(height,innerHeight));
-      if (started==null && (progress>0||article)) started=now;
-      const elapsed=started==null ? 0:(now-started)/2180;
-      const scrub=article?0:Math.min(progress,elapsed*1.42);
-      current=Math.min(1,Math.max(current,elapsed,scrub));
+      if (!inView) return;
+      if (article) {
+        started ??= now;
+        current=Math.max(current,range(now-started,0,1910));
+        if (current<1) schedule();
+      } else {
+        // Sample a single timeline in either direction, even halfway through
+        // a word, a pen stroke or the placement of a CAD component.
+        const bounds=section.getBoundingClientRect();
+        const pin=Math.min(innerHeight*.105,Math.max(0,bounds.height-height)*.55);
+        const approach=innerHeight*.64;
+        current=action?.matches(':focus-visible') ? 1 :
+          range(approach-bounds.top,0,approach+pin);
+      }
       draw(current);
-      if (inView && current<1 && started!=null) frame=requestAnimationFrame(advance);
     }
     function schedule() { if (!frame&&inView) frame=requestAnimationFrame(advance) }
     new IntersectionObserver(([entry])=>{
-      // A sliver of the previous project can remain on screen even when
-      // its neighbour is centered. Rearm there so the return trip works too.
-      const visible=entry.isIntersecting && entry.intersectionRatio>=.06;
-      if (inView===visible) return;
-      inView=visible;
-      if (!inView) {
+      inView=entry.isIntersecting;
+      if (inView) {
+        measure();
+        schedule();
+      } else {
         cancelAnimationFrame(frame);
-        frame=0; current=-1; started=null;
-        return;
+        frame=0;
+        if (article && started!=null) current=1;
       }
-      measure();
-      schedule();
-    },{threshold:[0,.06]}).observe(section);
-    addEventListener('scroll',()=>{if(inView&&started==null)schedule()},{passive:true});
-    new ResizeObserver(([entry])=>{
-      const size=entry.contentRect;
-      if (inView&&(size.width!==width||size.height!==height)) { measure(); schedule() }
-    }).observe(section);
+    },{rootMargin:'12% 0px'}).observe(section);
+    if (!article) addEventListener('scroll',schedule,{passive:true});
+    new ResizeObserver(()=>{
+      if (inView) { measure(); schedule() }
+    }).observe(stage);
     section.addEventListener('focusin',()=>{ if(!name)measure(); current=1; draw(1) });
+    section.addEventListener('focusout',schedule);
     if (document.fonts.status!=='loaded')
       document.fonts.ready.then(()=>{ if(inView){measure();schedule()} });
   }
 
-  // Use the actual link arrows and the circle on the receipt as pen paths.
-  // The text and links stay available throughout, in either scroll direction.
-  function traceDetails(section,selector) {
-    const paths=all(selector,section);
-    let team,animation=0,started=false;
-    function trace() {
-      team ||= crew(section,paths.length,1);
-      const bounds=section.getBoundingClientRect();
-      const tips=paths.map(path=>penPath(path,bounds));
-      const start=performance.now();
-      function draw(now) {
-        let more=false;
-        tips.forEach((pen,i)=>{
-          const t=now-start-i*92;
-          const finish=tips.length===1?1080:620;
-          const tip=pen(curve(t,190,finish));
-          const bow=1-curve(t,0,180),end=curve(t,finish,finish+240);
-          const pt={x:tip.x-74*bow+18*end,y:tip.y+22*bow-22*end};
-          team[i].point(pt,curve(t,0,140)*(1-end),pulse(t,190,64),range(t,finish,finish+210));
-          more ||= t<finish+240;
-        });
-        animation=more ? requestAnimationFrame(draw):0;
+  // Everything below the fold is seekable. At the same scroll position the
+  // same letters, pen tips and drag handles are visible in either direction.
+  function scrub(target,prepare,from=.84,to=.34,enterFor=0) {
+    let frame=0,visible=false,draw,last,entered;
+    function paint(now) {
+      frame=0;
+      if(!visible) return;
+      const top=target.getBoundingClientRect().top-(target.shiftY||0);
+      const end=Math.max(innerHeight*to,top+scrollY+innerHeight-document.documentElement.scrollHeight+1);
+      let t=range(innerHeight*from-top,0,Math.max(1,innerHeight*from-end));
+      // A direct link can put the chart on screen without a scroll.
+      // Limit the first edit once, then seek normally in either direction.
+      if(enterFor && t>0) {
+        entered ??= now;
+        t=Math.min(t,(now-entered)/enterFor);
+        if(now-entered<enterFor) schedule();
+        else enterFor=0;
       }
-      animation=requestAnimationFrame(draw);
+      if(target.contains(document.activeElement) && document.activeElement.matches(':focus-visible')) t=1;
+      if(last!==t) draw(t);
+      last=t;
+    }
+    function schedule() {
+      if (!frame&&visible) frame=requestAnimationFrame(paint);
+    }
+    function measure(){
+      if(!visible) return;
+      draw=prepare();
+      last=null;
+      schedule();
     }
     new IntersectionObserver(([entry])=>{
-      if (!entry.isIntersecting) {
-        cancelAnimationFrame(animation);
-        paths.forEach(path=>{path.style.strokeDasharray='';path.style.strokeDashoffset=''});
-        team?.forEach(cursor=>cursor.point(null,0));
-        started=false;
-      } else if (!started && entry.intersectionRatio>=.43) {
-        started=true;
-        trace();
-      }
-    },{threshold:[0,.43]}).observe(one('tfoot',section)||section);
+      visible=entry.isIntersecting;
+      if(visible) measure();
+    },{rootMargin:'16% 0px'}).observe(target);
+    new ResizeObserver(measure).observe(target);
+    target.addEventListener('focusin',schedule);
+    target.addEventListener('focusout',schedule);
+    addEventListener('scroll',schedule,{passive:true});
+    addEventListener('resize',measure);
+    document.fonts.ready.then(measure);
   }
 
-
-  function revealNotes() {
-    const watch = new IntersectionObserver(list => {
-      list.forEach(({target,isIntersecting}) => {
-        if (!isIntersecting) return;
-        watch.unobserve(target);
-        target.animate([
-          { opacity:0, transform:'translateY(44px) rotate(1.6deg)', clipPath:'inset(0 100% 0 0)' },
-          { opacity:1, transform:'none', clipPath:'inset(0)' }
-        ],{duration:760,easing:'cubic-bezier(.16,.7,.16,1)'});
+  function traceDetails(section,selector) {
+    const paths=all(selector,section);
+    const team=crew(section,paths.length,1);
+    scrub(section,()=>{
+      const bounds=section.getBoundingClientRect();
+      const tips=paths.map(path=>penPath(path,bounds));
+      return t=>tips.forEach((pen,i)=>{
+        const time=t*(860+92*(tips.length-1))-i*92;
+        const tip=pen(curve(time,190,620));
+        const bow=1-curve(time,0,180),end=curve(time,620,860);
+        const pt={x:tip.x-74*bow+18*end,y:tip.y+22*bow-22*end};
+        team[i].point(pt,curve(time,0,140)*(1-end),pulse(time,190,64),range(time,620,830));
       });
-    });
-    all('.shelf h2,.bio p,.chapter:not(.cost),.note-art,.note-copy').forEach(el=>watch.observe(el));
+    },.93,.27);
   }
+
+  // Both handles follow the same transform as the actual picture.
+  function gripPicture(el,container,hands,angle=0) {
+    const old=el.style.transform;
+    el.style.transform='';
+    const box=relative(el,container.getBoundingClientRect());
+    el.style.transform=old;
+    const w=el.offsetWidth,h=el.offsetHeight;
+    return t=>{
+      const remaining=1-settle(range(t,.15,.86));
+      const dx=-Math.min(90,w*.15)*remaining,dy=h*.25*remaining;
+      const scale=1-.36*remaining,turn=.18*remaining;
+      el.style.transform=remaining?'translate('+dx+'px,'+dy+'px) rotate('+turn+'rad) scale('+scale+')':'';
+      el.style.opacity=t===1?'':curve(t,.09,.29);
+      // Use the untransformed top for seeking a photo by scroll position.
+      if (angle===0) el.shiftY=dy+(h-scale*(h*Math.abs(Math.cos(turn))+w*Math.abs(Math.sin(turn))))/2;
+      const x=box.x+box.w/2+dx*Math.cos(angle)-dy*Math.sin(angle);
+      const y=box.y+box.h/2+dy*Math.cos(angle)+dx*Math.sin(angle);
+      const a=angle+turn;
+      hands.forEach((hand,i)=>{
+        const sign=i?1:-1;
+        const reach=42*(1-curve(t,0,.15))+curve(t,.86,1)*42;
+        const u=sign*(scale*(w/2-3)+reach),v=sign*(scale*(h/2-3)+reach);
+        const tip={x:x+u*Math.cos(a)-v*Math.sin(a),y:y+u*Math.sin(a)+v*Math.cos(a)};
+        hand.point(tip,windowed(t,.1,.88,.1),pulse(t,.15,.075),range(t,.15,.31));
+      });
+    };
+  }
+
+  function placePortrait(container) {
+    const photo=one('.portrait-print',container),tape=one('.tape',photo);
+    const hands=crew(container,3,4);
+    scrub(container,()=>{
+      const place=gripPicture(photo,container,hands.slice(0,2),-5*Math.PI/180);
+      return t=>{
+        place(range(t,0,.78));
+        const u=curve(t,.68,.93);
+        tape.style.clipPath=u===1?'':'inset(0 '+((1-u)*100)+'% 0 0)';
+        const tip={x:container.clientWidth*(.245+.415*u),y:container.clientHeight*(.02+.017*u)};
+        hands[2].point(tip,windowed(t,.68,.93,.065),pulse(t,.69,.05),range(t,.69,.8));
+      };
+    },.93,.29);
+  }
+
+  function drawBudget(section) {
+    const plot=one('.cost-plot',section), bars=all('.cost-fill',plot);
+    const hands=crew(plot,bars.length);
+    const heading=one('h2',section), writerHand=crew(section,1,4)[0];
+    const direct=location.hash==='#'+section.id;
+    scrub(heading,()=>typeLine(heading,section,writerHand),.995,.78,direct?1070:0);
+    const totals=all('caption strong',section);
+    const pens=crew(section,totals.length,3);
+    totals.forEach((total,i)=>{
+      scrub(total,()=>typeLine(total,section,pens[i]),.97,.76,direct?1400+170*i:0);
+    });
+    scrub(plot,()=>{
+      const rect=plot.getBoundingClientRect();
+      const boxes=bars.map(bar=>relative(bar.parentElement,rect));
+      return t=>bars.forEach((bar,i)=>{
+        const a=.1+.19*i, b=.68+.21*i;
+        const u=curve(t,a,b),box=boxes[i];
+        bar.style.transform='scaleX('+u+')';
+        const tip={x:box.x+box.w*u,y:box.y+box.h/2};
+        hands[i].point(tip,windowed(t,a,b,.09),pulse(t,a,.07),range(t,a,a+.15));
+      });
+    },.91,.48,direct?1850:0);
+  }
+
+  function typeLine(el,container,hand) {
+    const text=writer(el,container);
+    return t=>{
+      const pen=text(range(t,.1,.9));
+      const alpha=windowed(t,.08,.91,.08);
+      hand.type(pen,pen.h*.84,alpha);
+      const tip=pen.pointer||pen;
+      const away=1-curve(t,0,.095)+curve(t,.9,1);
+      hand.point({x:tip.x+away*31,y:tip.y+away*28},alpha,pulse(t,.095,.055),range(t,.1,.24));
+    };
+  }
+
+  // A page which opens with content already in view gets a timed first
+  // composition. It only happens on entry, never on an upward scroll.
+  function pageEntry(section) {
+    const title=one('h1',section);
+    const text=all('.note-copy p,.intro p',section);
+    const photo=one('.note-art .photo,.product',section);
+    const stamp=one('time',section);
+    const team=crew(section,1+text.length+(photo?2:0)+(stamp?1:0));
+    // On a phone the picture may be a full screen below the title.
+    const hands=team.slice(1+text.length,3+text.length);
+    const belowFold=photo && photo.getBoundingClientRect().top>innerHeight*.86;
+    if(belowFold) scrub(photo,()=>gripPicture(photo,section,hands),.93,.52);
+    let t=0,last,frame=0,write,titlePen,datePen,place;
+    function measure() {
+      titlePen=typeLine(title,section,team[0]);
+      write=text.map((el,i)=>typeLine(el,section,team[i+1]));
+      if(photo&&!belowFold) place=gripPicture(photo,section,hands);
+      if(stamp) datePen=typeLine(stamp,section,team.at(-1));
+    }
+    function render() {
+      if(stamp) datePen(range(t,0,.31));
+      titlePen(range(t,.015,.51));
+      const stagger=Math.min(.105,.23/Math.max(1,write.length-1));
+      write.forEach((pen,i)=>pen(range(t,.19+i*stagger,.77+i*stagger)));
+      if(place) place(range(t,.09,.83));
+    }
+    function tick(now) {
+      frame=0;
+      t=Math.min(1,t+Math.min(42,now-(last??now))/2050);
+      last=now;
+      render();
+      if(t<1) frame=requestAnimationFrame(tick);
+    }
+    function finish() {
+      if(t===1) return;
+      cancelAnimationFrame(frame);
+      t=1;
+      render();
+    }
+    measure();
+    if (scrollY>innerHeight*.55||location.hash) finish();
+    else {
+      render();
+      frame=requestAnimationFrame(tick);
+      section.addEventListener('focusin',finish,{once:true});
+      document.fonts.ready.then(()=>{if(t<1)measure()});
+      const resize=new ResizeObserver(()=>{ if(t<1) measure(); else resize.disconnect() });
+      resize.observe(section);
+    }
+  }
+
+  function articleDetails() {
+    const entry=one('.note,.hero');
+    if(entry) pageEntry(entry);
+    for (const chapter of all('.chapter:not(.cost),.shelf,.spread.wrap,.build.wrap,.games.wrap,.split.wrap,.jump.wrap')) {
+      const heading=one('h2',chapter);
+      if(!heading) continue;
+      chapter.classList.add('edited');
+      const hand=crew(chapter,1,6)[0];
+      scrub(heading,()=>typeLine(heading,chapter,hand),1,.84);
+      const picture=one(':scope>.photo,:scope>.gallery',chapter);
+      if(picture) {
+        const corners=crew(chapter,2,3);
+        scrub(picture,()=>gripPicture(picture,chapter,corners),.91,.47);
+      }
+    }
+  }
+
 
   if (!motion.matches) {
     // Create the lower cursor layers shortly before they are visible.
@@ -631,11 +803,13 @@
     },{rootMargin:'85% 0px'});
     const films=all('.film');
     films.forEach(section=>watch.observe(section));
-    revealNotes();
+    articleDetails();
     const list=one('.project-list'), notes=one('#notebook .entries'), budget=one('.cost');
     if(list) traceDetails(list,'a svg path');
     if(notes) traceDetails(notes,'a svg path');
-    if(budget) traceDetails(budget,'.receipt svg path');
+    if(budget) drawBudget(budget);
+    const portrait=one('.portrait');
+    if(portrait) placePortrait(portrait);
   }
 
 

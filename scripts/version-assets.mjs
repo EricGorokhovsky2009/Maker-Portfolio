@@ -33,7 +33,7 @@ function pages(dir) {
   }
 }
 function page(file) {
-  update(file,/(<(?:script|link|img) [^>]*?(?:src|href)=")(?!https?:)([^"?#]+\.(?:js|css|svg|webp))(?:\?v=\w+)?(?=")/g);
+  update(file,/(<(?:script|link|img) [^>]*?(?:src|href)=")(?!https?:)([^"?#]+\.(?:js|css|svg|webp|jpg))(?:\?v=\w+)?(?=")/g);
 }
 // Hash the finished player, including its script and WebAssembly versions.
 page(resolve(games,'play.html'));

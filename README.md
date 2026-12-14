@@ -6,12 +6,16 @@ My maker portfolio at [ericmakes.dev](https://ericmakes.dev/). I’m Eric Gorokh
 
 Serve this directory at the root of a static HTTP server. There’s no build step. Projects live in `projects/` and class notes live in `notebook/`. Each article is a standalone HTML page. The older hash links are handled by `js/routes.js`.
 
+With Playwright and its Chromium browser installed, run `node tests/portfolio.cjs http://127.0.0.1:4173` against the running site. The checks cover reverse scrolling, project and notebook entrances, the Penny Hockey budget, reloads and reduced motion.
+
 ## The animations
 
 * `js/app.js` measures the actual letters, pictures and SVG paths on the page. The cursors use those positions to type, resize, trace drawings and place the photos.
-* Each item in the opening links to its project. The project index fits on one screen and leads into the animated walkthroughs. The cursors replay when a section comes back into view. The page waits until the reader approaches Gradient Deck before loading its 3D model.
+* Each item in the opening links to its project. The project index fits on one screen and leads into the animated walkthroughs. Scroll position controls the edits so scrolling up undoes them. Project and notebook introductions play once when the page opens. The page waits until the reader approaches Gradient Deck before loading its 3D model.
 * `js/deck.js` runs in a worker. It renders Gradient Deck and projects each part’s position back to the page for the cursors. If the CAD changes, copy the updated model data from the assembly guide to `assets/models/deck.json` and run `node scripts/prepare-deck.mjs` to bake its outlines.
-* `js/story.js` runs the photo galleries. `js/wind.js` draws the airflow on the tunnel photo and the adjustable wing diagram. The streamlines illustrate the intended flow.
+* `js/progress.js` updates the reading progress and starts a reload at the top. Links to specific sections still open at their anchors.
+* `js/story.js` runs the photo galleries and creates the embedded Autodesk viewer on demand. The Download CAD button uses the original share's export menu.
+* `js/wind.js` draws the airflow on the tunnel photo and the adjustable wing diagram. The streamlines and force arrows illustrate how flow changes with angle of attack. They aren't experimental measurements.
 
 After changing scripts, styles or artwork, run `node scripts/version-assets.mjs` and include the updated references in the same commit. This keeps cached files from different releases from getting mixed together.
 
