@@ -3,10 +3,8 @@
   if (document.documentElement.classList.contains('embed')) return;
   const one = (s, root = document) => root.querySelector(s);
   const all = (s, root = document) => [...root.querySelectorAll(s)];
-  const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const focusSelector = CSS.supports('selector(:focus-visible)') ? ':focus-visible' : ':focus';
   const stage = one('.sequence .stage');
-  let enabled=false, started=false;
   const range = (n, a, b) => Math.max(0, Math.min(1, (n - a) / (b - a)));
   const ease = n => n*n*(3-2*n);
   const curve = (n, a, b) => ease(range(n, a, b));
@@ -237,7 +235,7 @@
     const samples=all('.sample',stage);
     const caption = one('.byline p');
     const replay = one('.replay');
-    replay.hidden=!enabled;
+    replay.hidden=false;
     replay.disabled=true;
     const team=crew(stage.parentElement,10);
     const highlight=element(one('.crew',stage.parentElement),'highlight');
@@ -246,7 +244,7 @@
     const spread=playThrough(1080,920);
     const clearCaption=playThrough(740,810);
     let w,h,rects,writeCaption,previous=null,frame=0;
-    let intro = !enabled || (location.hash && location.hash!=='#home') || scrollY>innerHeight*.35 ? introLength : 0;
+    let intro = (location.hash && location.hash!=='#home') || scrollY>innerHeight*.35 ? introLength : 0;
     let visible=true,goal=0,lastIntro=-1;
     function measure() {
       w=stage.clientWidth; h=stage.clientHeight;
@@ -467,7 +465,7 @@
       const dt=previous===null?0:Math.max(0,now-previous);
       previous=now;
       intro=Math.min(introLength,Math.max(intro+Math.min(dt,34),introLength*curve(goal,.24,.66)));
-      const p=intro===introLength ? spread(now,goal-.145,queue,!enabled ? 0 : goal>=.88 ? 1 : undefined) : 0;
+      const p=intro===introLength ? spread(now,goal-.145,queue,goal>=.88 ? 1 : undefined) : 0;
       if (intro!==lastIntro) {
         placeWork(intro,compose(intro));
         lastIntro=intro;
@@ -477,13 +475,13 @@
       const locked=intro<introLength||p>0;
       if (replay.disabled!==locked) replay.disabled=locked;
 
-      const fade=enabled ? curve(goal,.08,.62) : 0;
+      const fade=curve(goal,.08,.62);
       title.style.transform=fade?'translateY('+(-fade*40)+'%) scale('+(1+.18*fade)+')':'';
       title.style.opacity=1-fade;
       if (intro===introLength) {
         stage.classList.toggle('building',p>0&&p<1);
         fanOut(p*.63);
-        const erase=clearCaption(now,goal-.61,queue,!enabled ? 0 : goal>=.96 ? 1 : undefined);
+        const erase=clearCaption(now,goal-.61,queue,goal>=.96 ? 1 : undefined);
         const tip=writeCaption(1-range(erase,.07,.92));
         const a=windowed(erase,.065,.93,.065);
         team[4].point(tip.pointer||tip,a);
@@ -493,13 +491,6 @@
       if (intro<introLength) queue();
     }
     replay.onclick=()=>{ intro=0; previous=null; queue() };
-    addEventListener('cursormotion',()=>{
-      replay.hidden=!enabled;
-      intro=enabled && scrollY<innerHeight*.35 ? 0 : introLength;
-      lastIntro=-1;
-      previous=null;
-      scroll();
-    });
 
     addEventListener('scroll',scroll,{passive:true});
     document.addEventListener('visibilitychange',()=>{ previous=null; queue() });
@@ -546,7 +537,7 @@
       },{rootMargin:'85% 0px'});
       nearby.observe(section);
       visual.addEventListener('pointermove',e=>{
-        if (!enabled || e.pointerType==='touch') return;
+        if (e.pointerType==='touch') return;
         const b=visual.getBoundingClientRect();
         mx=(e.clientX-b.left)/b.width-.5;
         my=(e.clientY-b.top)/b.height-.5;
@@ -646,7 +637,7 @@
       const previous=current;
       const top=section.getBoundingClientRect().top;
       const trigger=Math.max(.5,Math.min(.65,.78-firstY/innerHeight));
-      const force=!enabled || action?.matches(focusSelector) ? 1 :
+      const force=action?.matches(focusSelector) ? 1 :
         top+lastY<=0 || top>=innerHeight ? 0 : undefined;
       const exit=departure(top+firstY,lastY-firstY);
       current=build(now,article ? 0 : trigger-top/innerHeight,schedule,force,exit);
@@ -679,10 +670,6 @@
       draw(1);
     });
     section.addEventListener('focusout',schedule);
-    addEventListener('cursormotion',()=>{
-      if (enabled) build(0,0,schedule,0);
-      schedule();
-    });
     if (document.fonts.status!=='loaded')
       document.fonts.ready.then(()=>{ if(inView){measure();schedule()} });
   }
@@ -703,7 +690,7 @@
       const top=target.getBoundingClientRect().top-(target.shiftY||0);
       const focused=target.contains(document.activeElement) && document.activeElement.matches(focusSelector);
       const height=target.offsetHeight;
-      const force=!enabled || focused ? 1 : (top+height<=0 || top>=innerHeight) ? 0 : undefined;
+      const force=focused ? 1 : (top+height<=0 || top>=innerHeight) ? 0 : undefined;
       const atEnd=scrollY+innerHeight>=document.documentElement.scrollHeight-1;
       const distance=Math.min(maxLead,trigger-top/innerHeight);
       // A link can land right in the erase zone, especially with small
@@ -739,7 +726,6 @@
     // A deliberate navigation can revisit a finished section from either side.
     // Ordinary upward scrolling still reverses its current edit.
     function restart() {
-      if (!enabled) return schedule();
       play(0,0,schedule,0);
       if(draw) {
         draw(0);
@@ -747,7 +733,6 @@
       }
       schedule();
     }
-    addEventListener('cursormotion',()=>enabled ? restart() : schedule());
     article?.addEventListener('compose',restart);
     // Changing an assembly step or file can replace the text without resizing it.
     if(target.matches('#title,#text,#need,.files h2,.code-window')) {
@@ -1070,49 +1055,8 @@
     }
   }
 
-  // A system preference sets the default. An explicit opt-in follows the
-  // visitor between articles in this tab, even on a Back/Forward restore.
-  const preference='ericmakes:play-cursors';
-  let toggle;
-  function setMotion(play) {
-    if (motion.matches && !toggle) {
-      toggle=document.createElement('button');
-      toggle.type='button';
-      toggle.className='motion-toggle';
-      toggle.addEventListener('click',()=>{
-        try { sessionStorage.setItem(preference,enabled ? 'off' : 'on') } catch {}
-        setMotion(!enabled);
-      });
-      // Keep Play reachable by keyboard before the list of projects.
-      document.body.insertBefore(toggle, one('body > header, body > main'));
-    }
-    if (toggle) {
-      toggle.hidden=!motion.matches;
-      toggle.textContent=play ? 'Stop animations' : 'Play animations';
-    }
-    document.documentElement.classList.toggle('cursor-motion',play);
-    if (enabled===play) return;
-    enabled=play;
-    if (!started) {
-      started=true;
-      startMotion();
-    }
-    dispatchEvent(new Event('cursormotion'));
-  }
-  function restoreMotion() {
-    let optedIn=false;
-    try { optedIn=sessionStorage.getItem(preference)==='on' } catch {}
-    setMotion(!motion.matches || optedIn);
-  }
-  restoreMotion();
+  startMotion();
   document.body.classList.add('composed');
-  addEventListener('pageshow',event=>{ if (event.persisted) restoreMotion() });
-  function followSystem() {
-    try { sessionStorage.removeItem(preference) } catch {}
-    setMotion(!motion.matches);
-  }
-  if (motion.addEventListener) motion.addEventListener('change',followSystem);
-  else motion.addListener(followSystem);
 
   if (stage) {
     const nav=one('.site-nav'), up=one('.up'), replay=one('.replay');

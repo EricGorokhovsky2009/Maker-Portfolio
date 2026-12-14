@@ -12,7 +12,6 @@
       requestAnimationFrame(() => { history.scrollRestoration = restore });
     },{once:true});
   }
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const meter = document.createElement('div');
   meter.className = 'hud-progress';
   meter.setAttribute('role','progressbar');
@@ -76,12 +75,6 @@
       fill.style.transform = 'scaleX(' + fraction + ')';
       tip.style.transform = 'translate3d(' + x + 'px,0,0)';
     }
-    if (reduced.matches && !document.documentElement.classList.contains('cursor-motion')) {
-      pull = energy = wake = rise = 0;
-      moved = -Infinity;
-      tip.hidden = true;
-      return;
-    }
 
     // The fill follows the page exactly. Only the hands and their wake have
     // inertia. A new scroll reverses a half-finished dip instead of popping in.
@@ -122,7 +115,6 @@
   addEventListener('scroll',schedule,{passive:true});
   addEventListener('resize',schedule);
   addEventListener('pageshow',schedule);
-  addEventListener('cursormotion',schedule);
   new ResizeObserver(schedule).observe(document.body);
   paint(performance.now());
 })();

@@ -156,8 +156,7 @@ footer a { padding-block: 15px }
 @keyframes page-out { to { opacity: 0 } }
 @keyframes page-in { from { opacity: 0; clip-path: inset(0 0 50%); transform: translateY(3vh) } to { clip-path: inset(0) } }
 @media(prefers-reduced-motion:reduce) {
-  *, *::before, *::after { animation: none!important; transition: none!important }
-  .byline { bottom:max(5svh,calc(58px + env(safe-area-inset-bottom))) }
+  *, *::before, *::after { transition: none!important }
 }
 
 .mast span { transform-origin: 0 0 }
@@ -257,9 +256,6 @@ footer a { padding-block: 15px }
   .handheld { width:49%; left:5%; top:51% }
   .snapshot:not(.handheld) { padding:1% }
   .byline p { max-width:70vw }
-  @media(prefers-reduced-motion:reduce) {
-    .samples { top:min(62%,calc(80% - 135px)) }
-  }
 }
 @media (max-height:550px) and (orientation:landscape) {
   .stage { height:max(100svh,320px) }
@@ -342,8 +338,5 @@ footer a { padding-block: 15px }
   .portrait { width:min(56vw,260px) }
 }
 
-.reel .frame { position:relative }
+.reel .frame { position:relative; min-height:96svh }
 .reel .frame>.crew { overflow:visible }
-@media(prefers-reduced-motion:no-preference) {
-  .reel .frame { min-height:96svh }
-}

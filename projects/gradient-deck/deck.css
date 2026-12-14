@@ -243,7 +243,7 @@ body:has(#player[open]) { overflow:hidden }
 }
 @media (prefers-reduced-motion:reduce) {
   :root { scroll-behavior:auto }
-  *,*::before,*::after { transition:none!important; animation:none!important }
+  *,*::before,*::after { transition:none!important }
 }
 @media (prefers-reduced-motion:no-preference) {
   @view-transition { navigation:auto }

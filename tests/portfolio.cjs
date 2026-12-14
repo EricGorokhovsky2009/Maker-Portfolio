@@ -173,46 +173,28 @@ async function check(browser) {
   await menu.waitFor({state:'detached'});
   await page.locator('#deck[aria-label*="Skyloom selected"]').waitFor();
 
+  // Cursor work starts without input, including with Windows contrast themes
+  // or a saved Stop choice left behind by an older version of the site.
   await page.emulateMedia({ reducedMotion:'reduce', forcedColors:'active' });
+  await page.evaluate(() => sessionStorage.setItem('ericmakes:play-cursors','off'));
   await visit('/');
-  await scrollCover(.25);
-  assert.equal(await tip.isVisible(),false);
-  assert.equal(await page.locator('.mouse').count(), 0);
-  assert.equal(await page.locator('.project-list a').count(), 5);
-  await scrollCover(0);
-  const play = page.getByRole('button',{name:'Play animations'});
-  const stop = page.getByRole('button',{name:'Stop animations'});
-  // With Windows contrast themes the icon and progress must stay visible.
-  assert.ok(await play.evaluate(button => {
-    const icon = getComputedStyle(button, '::before').backgroundColor;
-    const face = getComputedStyle(button, '::after').backgroundColor;
+  await coverMoving();
+  assert.equal(await page.locator('.motion-toggle').count(),0);
+  await page.waitForFunction(() => [...document.querySelectorAll('.sequence .mouse')].some(m =>
+    +getComputedStyle(m).opacity>.4 && m.getBoundingClientRect().width>0));
+  assert.ok(await page.evaluate(() => {
     const fill = getComputedStyle(document.querySelector('.progress-track i')).backgroundColor;
     const track = getComputedStyle(document.querySelector('.progress-track span')).backgroundColor;
-    return icon!==face && fill!==track;
+    return fill!==track;
   }));
-  await page.locator('.skip').focus();
-  await page.keyboard.press('Tab');
-  assert.ok(await play.evaluate(el => el===document.activeElement));
-  await page.keyboard.press('Enter');
-  await coverMoving();
-  await stop.click();
-  await page.waitForFunction(() => !document.querySelector('.mast span').style.clipPath &&
-    [...document.querySelectorAll('.sample')].every(el => +el.style.opacity === 1));
-  assert.equal(await page.locator('.mouse:visible').count(),0);
-  await play.click();
-  await coverMoving();
   await scrollCover(.25);
   await tip.waitFor({state:'visible'});
   await checkEntrance('/notebook/arduino/');
-  await stop.click();
-  await visit('/projects/penny-hockey/');
-  await play.waitFor();
-  assert.equal(await page.locator('.mouse').count(),0);
-  await page.emulateMedia({reducedMotion:'no-preference'});
-  await page.locator('main .mouse').first().waitFor();
-  assert.equal(await play.isVisible(),false);
+  await checkEntrance('/projects/penny-hockey/');
+  await visit('/projects/gradient-deck/play.html');
+  await menu.waitFor();
   assert.deepEqual(errors, []);
-  console.log('Timed builds, reverse scrolling, links, source, budget, reload, entrances and motion controls passed.');
+  console.log('Timed builds, reverse scrolling, links, source, budget, reload, entrances and automatic cursor playback passed.');
 }
 
 async function checkPhone(browser) {
@@ -221,7 +203,7 @@ async function checkPhone(browser) {
   page.on('pageerror', error => errors.push(error.message));
   page.setDefaultTimeout(10000);
   await page.goto('/');
-  await page.getByRole('button',{name:'Play animations'}).tap();
+  assert.equal(await page.locator('.motion-toggle').count(),0);
   await page.waitForFunction(() => [...document.querySelectorAll('.sequence .mouse')].some(m => +m.style.opacity > .4));
   await page.locator('nav a[href="#notebook"]').tap();
   await page.waitForFunction(() => [...document.querySelectorAll('#notebook .mouse')].some(m => +m.style.opacity > .4));
@@ -229,10 +211,10 @@ async function checkPhone(browser) {
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth === document.documentElement.clientWidth));
   await page.locator('.entry').first().tap();
   await page.waitForURL('**/notebook/**');
-  await page.getByRole('button',{name:'Stop animations'}).tap();
-  await page.getByRole('button',{name:'Play animations'}).waitFor();
+  await page.waitForFunction(() => [...document.querySelectorAll('main .mouse')].some(m => +m.style.opacity > .4));
+  assert.equal(await page.locator('.motion-toggle').count(),0);
   assert.deepEqual(errors, []);
-  console.log('Phone tap navigation, cursor bounds and motion preference passed.');
+  console.log('Phone tap navigation, cursor bounds and autoplay passed.');
 }
 
 chromium.launch().then(async browser => {

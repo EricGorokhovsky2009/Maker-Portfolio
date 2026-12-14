@@ -22,7 +22,7 @@
     function draw(time) {
       frame=0;
       if(!visible||document.hidden) return;
-      const still=reduced.matches && !(photograph && document.documentElement.classList.contains('cursor-motion'));
+      const still=!photograph && reduced.matches;
       const tick=still?0:time*.001;
       const c=ctx;
       c.clearRect(0,0,width,height);
@@ -83,9 +83,10 @@
       if(visible) request();
       else {cancelAnimationFrame(frame);frame=0}
     }).observe(host);
-    if (photograph) addEventListener('cursormotion',request);
-    else if (reduced.addEventListener) reduced.addEventListener('change',request);
-    else reduced.addListener(request);
+    if (!photograph) {
+      if (reduced.addEventListener) reduced.addEventListener('change',request);
+      else reduced.addListener(request);
+    }
     document.addEventListener('visibilitychange',request);
     return next=>{paths=next;request()};
   }

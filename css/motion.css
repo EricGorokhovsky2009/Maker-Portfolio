@@ -33,31 +33,7 @@ body {
 }
 .progress-tip svg:nth-child(2) { width:16px; fill:#c4a4ff }
 body>footer.wrap { padding-bottom:calc(34px + env(safe-area-inset-bottom)) }
-/* Keep the motion choice in the progress strip, clear of the footer links. */
-.motion-toggle {
-  position:fixed; z-index:12; bottom:env(safe-area-inset-bottom); left:7px;
-  width:146px; height:44px; display:flex; gap:7px; align-items:center; justify-content:center;
-  font:650 14px/1 Bricolage,Arial,sans-serif; color:#0b0e14;
-}
-.motion-toggle::before {
-  content:""; width:10px; height:12px; background:currentColor; clip-path:polygon(0 0,100% 50%,0 100%);
-}
-.motion-toggle::after {
-  content:""; position:absolute; z-index:-1; inset:5px 0; border-radius:8px;
-  background:#81baff; border:1px solid transparent;
-}
-.motion-toggle:hover::after { background:#a9d0ff }
-.cursor-motion .motion-toggle { color:#f2f5fc }
-.cursor-motion .motion-toggle::before { height:10px; clip-path:none; border-radius:2px }
-.cursor-motion .motion-toggle::after { background:#111824; border-color:#ffffff40 }
-.cursor-motion .motion-toggle:hover::after { background:#24385b }
-.motion-toggle:focus-visible { outline-offset:-2px; border-radius:10px }
-@media(prefers-reduced-motion:reduce) {
-  html:not(.cursor-motion) :is(.progress-tip,.crew) { display:none }
-  .hud-progress { padding:15px 14px calc(14px + env(safe-area-inset-bottom)) 165px }
-  body>footer.wrap { padding-bottom:calc(52px + env(safe-area-inset-bottom)) }
-}
-@media print { .hud-progress,.motion-toggle { display:none } }
+@media print { .hud-progress { display:none } }
 
 /* The transient editing layer never captures a visitor’s pointer. */
 .crew { position: absolute; inset: 0; z-index: 8; pointer-events: none; overflow: hidden }
@@ -72,11 +48,8 @@ body>footer.wrap { padding-bottom:calc(34px + env(safe-area-inset-bottom)) }
 .highlight { position: absolute; background: #90dcff; transform-origin: left }
 .caret { background: currentColor; width: 2px }
 
-/* In Windows contrast themes, ordinary background fills disappear. Use the
-   visitor's system colors for the play icon, progress and cursor outlines. */
+/* Preserve cursor outlines and progress in Windows contrast themes. */
 @media (forced-colors:active) {
-  .motion-toggle::before { forced-color-adjust:none; background:ButtonText }
-  .motion-toggle::after { border-color:ButtonText }
   .progress-track { forced-color-adjust:none; color:Highlight }
   .progress-track span { background:Canvas; outline:1px solid GrayText }
   .crew .mouse svg, .progress-tip svg:not(.crest) {
@@ -93,7 +66,7 @@ body>footer.wrap { padding-bottom:calc(34px + env(safe-area-inset-bottom)) }
 
 /* Don't paint the final text while deferred scripts are still loading.
    Keep the static site available on a failed request or without JavaScript. */
-@media (scripting:enabled) and (prefers-reduced-motion:no-preference) {
+@media (scripting:enabled) {
   html:not(.embed) body:not(.composed)>:is(main,header,footer) { animation:wait-for-ink 0s 2s backwards }
   @keyframes wait-for-ink { from { opacity:0 } }
 }
